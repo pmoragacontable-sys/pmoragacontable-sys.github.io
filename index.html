@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 28-11-2026 · 18:00</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 28-11-2026 · 18:20</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -1041,7 +1041,7 @@ function toDocs(rows,forz){
   let kind=forz&&forz!=='auto'?forz:h.some(x=>x.includes('proveedor'))?'compras':h.some(x=>x.includes('cliente')||x.includes('receptor'))?'compras_o_ventas':null;
   if(kind==='compras_o_ventas')kind=h.some(x=>x.includes('cliente')||x.startsWith('rutreceptor'))?'ventas':null;
   if(!kind)throw new Error('No reconozco si es libro de compras o de ventas. Elige el tipo de libro arriba del botón y vuelve a subirlo.');
-  if(h.some(x=>x.startsWith('fechareclamo')))throw new Error('Este archivo es el de documentos RECLAMADOS (rechazados) del Registro de Compras y Ventas. No se carga: un documento reclamado no es compra ni venta válida y no da derecho a crédito fiscal. Descarga del SII el archivo de la pestaña «Registro».');
+  if(kind==='compras'&&h.some(x=>x.startsWith('fechareclamo'))&&!h.some(x=>x.startsWith('fecharecepcion')||x.startsWith('fechaacuse')))throw new Error('Este archivo es el de documentos RECLAMADOS (rechazados) del Registro de Compras y Ventas. No se carga: un documento reclamado no es compra ni venta válida y no da derecho a crédito fiscal. Descarga del SII el archivo de la pestaña «Registro».');
   const estC=kind==='compras'?h.findIndex(x=>/^estado/.test(x)):-1;const fi=h.indexOf('folio')>=0?h.indexOf('folio'):h.findIndex(x=>x!=='nro'&&isF(x))>=0?h.findIndex(x=>x!=='nro'&&isF(x)):h.findIndex(isF);
   const c={tipo:col('tipodoc','tipodocumento','tipodte','tipo','td','coddoc','codigo'),rut:col('rutproveedor','rutcliente','rutemisor','rutreceptor','rut'),raz:col('razonsocial','nombre','proveedor','cliente'),folio:fi,fecha:col('fechadocto','fechadocumento','fechaemision','fecha'),ex:col('montoexento','exento','exentos'),neto:col('montoneto','neto','afecto','montoafecto'),
     iva:kind==='ventas'?col('montoiva','iva','ivadebito','ivadebitofiscal'):col('montoivarecuperable','ivarecuperable','ivacredito','ivacreditofiscal','montoiva','iva'),ivaNR:col('montoivanorecuperable','ivanorecuperable','ivanorec'),ivaUC:col('montoivausocomun','ivausocomun'),netoAF:col('montonetoactivofijo','netoactivofijo'),total:col('montototal','total'),oic:col('codigootroimpuesto','codigootroimp','codotroimp'),oiv:col('valorotroimpuesto','valorotroimp','montootroimpuesto','montootroimp'),sdc:col('imptosinderechoacredito','impuestosinderechoacredito')};
@@ -1051,9 +1051,10 @@ function toDocs(rows,forz){
   if(!docs.length){const resto=rows.slice(hi+1).filter(r=>r.some(v=>String(v).trim()));
     if(!resto.length)throw new Error('El archivo trae solo la fila de títulos, sin documentos. Para períodos anteriores a agosto 2017 el SII no tiene RCV: usa el libro de compras de esa época (IECV o planilla).');
     throw new Error(`Hay ${resto.length} filas bajo los títulos, pero no reconocí el tipo de documento. Columna tipo: «${c.tipo>=0?rows[hi][c.tipo]:'no encontrada'}». Primera fila: ${resto[0].slice(0,8).join(' | ')}`)}
-  return{kind,docs}}
+  const fr=kind==='ventas'?h.findIndex(x=>x.startsWith('fechareclamo')):-1,recl=fr>=0?docs.length&&rows.slice(hi+1).filter(r=>String(r[fr]??'').trim()&&g(r,c.folio)!=='').map(r=>String(g(r,c.folio))):[];
+  return{kind,docs,recl:recl||[]}}
 async function cargarRCV(files){const out=[],años=new Set();$('msgRcv').className='msg';if(!files.length){$('msgRcv').textContent='No se recibió ningún archivo.';return}$('msgRcv').textContent='Leyendo '+files.map(f=>f.name).join(', ')+'…';
-  for(const f of files){if(/\.pdf$/i.test(f.name)){out.push(f.name+': es PDF. Por ahora sube el libro en Excel o CSV, o adjúntalo en el chat.');continue}try{const rws=await readRows(f);if(esReporteBol(rws)){out.push(cargarBolDocs(f.name,rws,años));continue}const{kind,docs}=toDocs(rws,$('selKind').value);const key=d=>d.tipo+'|'+d.rut+'|'+d.folio;
+  for(const f of files){if(/\.pdf$/i.test(f.name)){out.push(f.name+': es PDF. Por ahora sube el libro en Excel o CSV, o adjúntalo en el chat.');continue}try{const rws=await readRows(f);if(esReporteBol(rws)){out.push(cargarBolDocs(f.name,rws,años));continue}const{kind,docs,recl}=toDocs(rws,$('selKind').value);const key=d=>d.tipo+'|'+d.rut+'|'+d.folio;
       const pm=[...f.name.matchAll(/(?:^|[_\- ])(20\d{2})(0[1-9]|1[0-2])(?=[_\-. ]|$)/g)].pop(),pc=perCaratula(rws),per=pm?pm[1]+'-'+pm[2]:pc;let mov=0;
       if(per)docs.forEach(d=>{d.per=per;const fm=String(d.fecha).slice(0,7);if(fm<per){d.fdoc=d.fecha;d.fecha=per+'-01';mov++}});
       const perDoc=x=>x.per||(x.fdoc?String(x.fecha).slice(0,7):'');let reub=0,otro=0;const nuevos=[];
@@ -1062,7 +1063,7 @@ async function cargarRCV(files){const out=[],años=new Set();$('msgRcv').classNa
         if(sinPer&&!mismos.some(x=>x.per)){sinPer.per=per;if(sinPer.fecha!==d.fecha)reub++;sinPer.fecha=d.fecha;if(d.fdoc)sinPer.fdoc=d.fdoc;else delete sinPer.fdoc;return}
         if(mismos.length)otro++;nuevos.push(d)});
       S[kind].push(...nuevos);docs.forEach(d=>años.add(String(d.fecha).slice(0,4)));
-      out.push(`${f.name}: ${nuevos.length} documentos de ${kind}`+(per?` del período ${per.replace('-','')}`:'')+(docs.length-nuevos.length?` (${docs.length-nuevos.length} ya estaban cargados${reub?`; ${reub} se ubicaron en el período de este libro`:''})`:'')+(otro?`. ${otro} documento(s) también aparecen en el libro de otro período: quedaron en ambos, tal como vienen en cada libro`:'')+(mov?`. ${mov} documento(s) con fecha anterior quedaron en el período ${per.replace('-','')}, como en el RCV`:''))}
+      if(recl&&recl.length)out.push(`${f.name}: ojo, ${recl.length} factura(s) de venta tienen fecha de reclamo del cliente (folios ${recl.slice(0,10).join(', ')}${recl.length>10?'…':''}). Se cargaron igual: revisa si corresponde emitir nota de crédito.`);out.push(`${f.name}: ${nuevos.length} documentos de ${kind}`+(per?` del período ${per.replace('-','')}`:'')+(docs.length-nuevos.length?` (${docs.length-nuevos.length} ya estaban cargados${reub?`; ${reub} se ubicaron en el período de este libro`:''})`:'')+(otro?`. ${otro} documento(s) también aparecen en el libro de otro período: quedaron en ambos, tal como vienen en cada libro`:'')+(mov?`. ${mov} documento(s) con fecha anterior quedaron en el período ${per.replace('-','')}, como en el RCV`:''))}
     catch(e){out.push(`${f.name}: ${e.message}`)}}
   if(años.size===1){const a=[...años][0];if(+a>=2016)S.emp.per=a}else if(años.size>1)out.push('Años en los archivos: '+[...años].sort().join(', ')+'. Elige el año comercial arriba.');
   $('msgRcv').textContent=out.join(' · ');save();render()}
