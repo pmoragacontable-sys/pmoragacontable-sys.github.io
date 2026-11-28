@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 29-11-2026 · 00:40</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 29-11-2026 · 00:55</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -927,13 +927,13 @@ function lqEdRender(){const box=$('lqEd'),r=(S.rem||[]).find(x=>x.per===$('lqPer
     ${P?`<p class="note">Previred: imponible ${fmt(P.imp)}, AFP ${fmt(P.afp)}, salud ${fmt(P.sal)}, cesantía ${fmt(P.afcT)}. Reparte el imponible entre sueldo base, gratificación, etc. y agrega lo que Previred no trae (colación, movilización, anticipos).</p>`:''}
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><span class="note">Repartir el imponible en sueldo base + gratificación:</span><button class="btn alt" type="button" data-lqrep="50">Gratificación art. 50 (25%, con tope)</button><button class="btn alt" type="button" data-lqrep="25">25% sin tope (convencional)</button></div>
     <div class="grid" style="margin-top:6px"><label>Días trabajados<input data-lqf="dias" inputmode="numeric" value="${lqVal(w,'1115')||w.dias||30}"></label></div>
-    ${LQF.map(([g,fs])=>`<h4 style="margin:10px 0 4px">${g}</h4><div class="grid">${fs.map(([k,l,c])=>`<label>${l}<input data-lqf="${k}" inputmode="numeric" value="${fmt(lqVal(w,c))}"></label>`).join('')}</div>`).join('')}
+    ${LQF.map(([g,fs],gi)=>`<h4 style="margin:10px 0 4px">${g}</h4><div class="grid">${fs.map(([k,l,c])=>`<label>${l}<input data-lqf="${k}" inputmode="numeric" value="${fmt(lqVal(w,c))}"></label>`).join('')}${gi===0?`<label><b>Total imponible</b><input id="lqTI" readonly style="font-weight:700"></label>${P?`<label>Imponible según Previred<input id="lqTIP" readonly value="${fmt(P.imp)}"></label>`:''}`:''}${gi===1?'<label><b>Total no imponible</b><input id="lqTN" readonly style="font-weight:700"></label>':''}</div>`).join('')}
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="lqImpAuto" ${(r.impMan||{})[w.rut]?'':'checked'} style="width:auto"> Calcular el impuesto único automáticamente (tabla del mes)</label>
     <div class="kpis" id="lqEdK" style="margin-top:10px"></div><p class="msg" id="lqEdM"></p>`;lqEdCalc()}
 function lqEdLeer(){const o={};$('lqEd').querySelectorAll('[data-lqf]').forEach(el=>o[el.dataset.lqf]=num(el.value)||0);return o}
 function lqEdCalc(){const r=(S.rem||[]).find(x=>x.per===$('lqPer').value);if(!r||!$('lqEdK'))return;const o=lqEdLeer(),ti=o.base+o.grat+o.comis+o.bonos+o.hext,tn=o.colac+o.movil+o.herr+o.otrosNI,I=indMes(r.per)||{},tope=+I.tAFP||ti,s7=Math.round(Math.min(ti,tope)*0.07),trib=Math.max(0,ti-o.afp-Math.min(o.salud,s7)-o.afcT);
   if($('lqImpAuto').checked){o.imp=iuMes(trib,r.per);const el=$('lqEd').querySelector('[data-lqf="imp"]');if(el&&document.activeElement!==el)el.value=fmt(o.imp)}
-  const dl=o.afp+o.salud+o.afcT+o.imp,dot=o.ccaf+o.antic+o.otrosD,liq=ti+tn-dl-dot,P=((S.prev||{})[r.per]||{})[lqEdRut];
+  const dl=o.afp+o.salud+o.afcT+o.imp,dot=o.ccaf+o.antic+o.otrosD,liq=ti+tn-dl-dot,P=((S.prev||{})[r.per]||{})[lqEdRut];if($('lqTI')){$('lqTI').value=fmt(ti);$('lqTI').style.color=P&&Math.abs(ti-P.imp)>2?'var(--acc)':''}if($('lqTN'))$('lqTN').value=fmt(tn);
   $('lqEdK').innerHTML=[['Total imponible',ti],['Total no imponible',tn],['Renta tributable',trib],['Impuesto único',o.imp],['Total descuentos',dl+dot],['Alcance líquido',liq]].map(([l,v])=>`<div class="kpi${l==='Alcance líquido'&&v<0?' bad':''}"><span>${l}</span><strong>$${fmt(v)}</strong></div>`).join('');
   const av=[];if(P&&Math.abs(ti-P.imp)>2)av.push(`El total imponible (${fmt(ti)}) no cuadra con Previred (${fmt(P.imp)}).`);if(P&&Math.abs(o.afp-P.afp)>2)av.push(`AFP distinta a Previred (${fmt(P.afp)}).`);if(P&&Math.abs(o.salud-P.sal)>2)av.push(`Salud distinta a Previred (${fmt(P.sal)}).`);
   const gt=Math.round(4.75*(+I.min||0)/12);if(gt&&o.grat>gt+1)av.push(`La gratificación supera el tope mensual del art. 50 (${fmt(gt)}); está bien solo si es convencional.`);
