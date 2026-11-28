@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 28-11-2026 · 22:00</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 28-11-2026 · 22:20</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -436,7 +436,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
     <div class="scroll" style="margin-top:10px"><table class="stack" id="atTab"></table></div>
     <p class="note">Solo los correos de esta lista pueden marcar en esta empresa. Cada trabajador crea su cuenta con ese mismo correo en el enlace de arriba.</p>
   </div>
-  <div class="panel"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="margin:0">Informe mensual</h2><div class="row" style="gap:8px"><input type="month" id="asMes"><select id="asTrab" style="max-width:240px"></select></div></div>
+  <div class="panel"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="margin:0">Informe mensual</h2><div class="row" style="gap:8px"><input type="month" min="2000-01" max="2099-12" id="asMes"><select id="asTrab" style="max-width:240px"></select></div></div>
     <div class="row" style="margin-top:8px;gap:8px"><button class="btn alt" type="button" id="asRec2">↻ Actualizar informe</button><span class="note" id="asMsg2"></span></div><div class="kpis" id="asKpi" style="margin-top:10px"></div>
     <div class="scroll" style="margin-top:10px"><table class="stack" id="asTab"></table></div>
     <details style="margin-top:12px"><summary>Agregar una marca olvidada</summary>
@@ -502,7 +502,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
     <h2>Libro de remuneraciones</h2>
     <p class="note">Sube el libro en Excel o CSV (una fila por trabajador) o ingresa el resumen del mes a mano. Cada mes se centraliza solo en el libro diario al último día del mes.</p>
     <div class="grid">
-      <label>Mes del libro (si el archivo no lo trae)<input id="rPer" type="month"></label>
+      <label>Mes del libro (si el archivo no lo trae)<input id="rPer" type="month" min="2000-01" max="2099-12"></label>
     </div>
     <div class="row" style="margin-top:10px"><label class="btn" style="display:inline-block;color:var(--bg)">Subir libro de remuneraciones<input id="fRem" type="file" accept=".csv,.xlsx,.xls,.txt" class="hide"></label><button class="btn alt" id="remPlant" type="button">Descargar plantilla de centralización mensual (Excel)</button><button class="btn alt" id="remPlantW" type="button">Descargar plantilla por trabajador (Excel)</button></div>
     <p class="note" style="margin-top:6px">Puedes subir el LRE de la DT, un libro por trabajador (con RUT) o la plantilla de centralización con los totales de cada mes, útil para años antiguos sin LRE.</p>
@@ -541,7 +541,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
   <div class="panel">
     <details><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center"><h2 style="margin:0">Indicadores previsionales (parámetros por mes)</h2></summary>
     <p class="note" style="margin-top:8px">Valores de Previred para cada mes de remuneraciones. Vienen cargados enero 2017 a noviembre 2026, con la tasa de cada AFP por mes. Cada mes nuevo: toca "Agregar mes siguiente" y cambia solo lo que publique Previred. Lo que edites sirve para todas las empresas.</p>
-    <div class="row" style="margin:8px 0"><button class="btn acc" id="indAdd" type="button">Agregar mes siguiente</button><label style="margin:0">Año<select id="indY" style="max-width:110px"></select></label><label style="margin:0">u otro mes<input id="indMes" type="month" style="max-width:170px"></label><button class="btn alt" id="indAdd2" type="button">Agregar ese mes</button><span class="msg" id="indMsg" style="margin:0"></span></div>
+    <div class="row" style="margin:8px 0"><button class="btn acc" id="indAdd" type="button">Agregar mes siguiente</button><label style="margin:0">Año<select id="indY" style="max-width:110px"></select></label><label style="margin:0">u otro mes<input id="indMes" type="month" min="2000-01" max="2099-12" style="max-width:170px"></label><button class="btn alt" id="indAdd2" type="button">Agregar ese mes</button><span class="msg" id="indMsg" style="margin:0"></span></div>
     <div class="scroll"><table id="tInd"></table></div>
     <p class="note" style="margin-top:8px">Tasas fijas que usa la revisión: salud 7%; AFC indefinido 0,6% trabajador y 2,4% empleador; plazo fijo 3% empleador; 11 años o más 0,8%.</p>
     </details>
@@ -644,7 +644,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
   <div class="panel"><h2>F29 atrasado: reajuste, intereses y multas</h2>
     <p class="note">Calcula cuánto se paga si el F29 se declara o paga fuera de plazo. Reajuste según IPC (art. 53 inc. 1°), interés penal diario por semestre (art. 53, Ley 21.713) y multa del art. 97 N°2 o N°11 del Código Tributario. Los porcentajes se pueden corregir a mano.</p>
     <div class="grid">
-      <label>Período del F29<input type="month" id="atPer"></label>
+      <label>Período del F29<input type="month" min="2000-01" max="2099-12" id="atPer"></label>
       <label>Fecha de vencimiento<input type="date" id="atVen"></label>
       <label>Fecha de pago<input type="date" id="atPag"></label>
       <label>Situación<select id="atSit"><option value="decl">Se declaró a tiempo, pero no se pagó</option><option value="nodecl">No se declaró a tiempo</option></select></label>
@@ -815,8 +815,8 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
     <div class="grid">
       <div class="calc"><h3>IVA</h3><label>Monto<input id="cIvaM" inputmode="numeric"></label><label>El monto es<select id="cIvaT"><option value="n">Neto</option><option value="t">Total con IVA</option></select></label><p class="res" id="cIvaR"></p></div>
       <div class="calc"><h3>Boleta de honorarios</h3><label>Monto<input id="cHonM" inputmode="numeric"></label><label>El monto es<select id="cHonT"><option value="b">Bruto</option><option value="l">Líquido</option></select></label><label>Año<input id="cHonY" inputmode="numeric"></label><p class="res" id="cHonR"></p></div>
-      <div class="calc"><h3>UTM y UTA a pesos</h3><label>Cantidad<input id="cUtmC" inputmode="decimal" value="1"></label><label>Unidad<select id="cUtmU"><option value="utm">UTM</option><option value="uta">UTA (diciembre)</option></select></label><label>Mes<input id="cUtmM" type="month"></label><p class="res" id="cUtmR"></p></div>
-      <div class="calc"><h3>Vencimiento del F29</h3><label>Período<input id="cF29P" type="month"></label><p class="res" id="cF29R"></p></div>
+      <div class="calc"><h3>UTM y UTA a pesos</h3><label>Cantidad<input id="cUtmC" inputmode="decimal" value="1"></label><label>Unidad<select id="cUtmU"><option value="utm">UTM</option><option value="uta">UTA (diciembre)</option></select></label><label>Mes<input id="cUtmM" type="month" min="2000-01" max="2099-12"></label><p class="res" id="cUtmR"></p></div>
+      <div class="calc"><h3>Vencimiento del F29</h3><label>Período<input id="cF29P" type="month" min="2000-01" max="2099-12"></label><p class="res" id="cF29R"></p></div>
     </div>
   </div>
 </section>
@@ -891,6 +891,7 @@ async function sugerir(mail){const ov=document.createElement('div');ov.style.css
   ov.addEventListener('click',async e=>{if(e.target.id==='sgNo')return ov.remove();if(e.target.id!=='sgOk')return;const t=ov.querySelector('#sgTxt').value.trim();if(t.length<5)return msg('Escribe tu comentario antes de enviar.',true);msg('Enviando…');
     const{error}=await SB.from('sugerencias').insert({correo:mail,tipo:ov.querySelector('#sgTipo').value,texto:t,pantalla:(document.querySelector('nav .on, .tabs .on, [data-t].on')||{}).textContent||'',version:($('verApp').textContent||'').replace('Versión','').trim()});
     if(error)return msg('No se pudo enviar. '+trSupa(error.message),true);ov.querySelector('#sgTxt').value='';msg('¡Gracias! Tu comentario llegó. Puedes enviar otro o cerrar.')})}
+document.addEventListener('change',e=>{const el=e.target;if(el.type==='month'&&el.value){const y=+el.value.slice(0,4);if(y<2000||y>2099){el.value='';aviso(`El año ${y} no es válido. Escribe el mes y el año de nuevo (por ejemplo, enero de 2018).`)}}},true);
 /* ---------- fichas de trabajadores ---------- */
 const TB_AFP=['Capital','Cuprum','Habitat','PlanVital','ProVida','Modelo','Uno','IPS (ex INP)','No cotiza'],TB_SAL=['Fonasa','Banmédica','Colmena','Consalud','Cruz Blanca','Nueva Masvida','Vida Tres','Esencial','Isalud','Fundación','No cotiza'];
 let TF_=null;const tfGet=()=>TF_||(TF_=[['Datos personales',[['nom','Nombre completo','t',1],['rut','RUT','t',1],['fnac','Fecha de nacimiento','d'],['nac','Nacionalidad','t'],['sexo','Sexo','s',['','Femenino','Masculino']],['ecivil','Estado civil','s',['','Soltero/a','Casado/a','Conviviente civil','Divorciado/a','Viudo/a']],['dir','Dirección','t'],['comuna','Comuna','t'],['fono','Teléfono','t'],['mail','Correo electrónico','t']]],
@@ -1013,7 +1014,7 @@ function renderGsoc(){const M=gsMapa(),emp=rutN(S.emp.rut);$('gsLink').value=`${
   $('gsMapa').innerHTML=[['gasto','Gasto (si no está en el registro de compras)'],['prov','Proveedores (si ya está en el registro de compras)'],['don','Donación recibida del socio'],['cxp','Cuenta por pagar al socio (reembolso)'],['apo','Aportes por enterar (capital)']].map(([k,t])=>`<label>${t}<input list="dlPlan" data-gsmap="${k}" value="${esc(M[k])}"><span class="note">${enPlan(M[k])?esc(nom(M[k])):'<b style="color:var(--acc)">Falta elegir una cuenta del plan</b>'}</span></label>`).join('');
   const P={};GS.filter(g=>g.estado==='aprobado').forEach(g=>{const k=g.socio_rut||g.socio_nombre;P[k]=P[k]||{n:g.socio_nombre,r:g.socio_rut,donacion:0,reembolso:0,aporte:0};P[k][g.tratamiento]=(P[k][g.tratamiento]||0)+(+g.total||0)});
   const SO=socios().filter(x=>!x.rep||+x.cap),mk=x=>rutN(x.r)||norm(x.n),apo={};GS.filter(g=>g.estado==='aprobado'&&g.tratamiento==='aporte').forEach(g=>{const k=rutN(g.socio_rut)||norm(g.socio_nombre);apo[k]=(apo[k]||0)+(+g.total||0)});
-  const CC=S.emp.capCuotas=S.emp.capCuotas||{};$('capCfg').innerHTML=[['valor','Valor de cada cuota de capital','num'],['n','N° de cuotas','num'],['ini','Mes de la primera cuota','month']].map(([k,t,ty])=>`<label>${t}<input data-capc="${k}" ${ty==='month'?'type="month"':'inputmode="numeric"'} value="${esc(ty==='num'&&CC[k]?fmt(CC[k]):CC[k]||'')}"></label>`).join('');
+  const CC=S.emp.capCuotas=S.emp.capCuotas||{};$('capCfg').innerHTML=[['valor','Valor de cada cuota de capital','num'],['n','N° de cuotas','num'],['ini','Mes de la primera cuota','month']].map(([k,t,ty])=>`<label>${t}<input data-capc="${k}" ${ty==='month'?'type="month" min="2000-01" max="2099-12"':'inputmode="numeric"'} value="${esc(ty==='num'&&CC[k]?fmt(CC[k]):CC[k]||'')}"></label>`).join('');
   const hoyM=new Date().toISOString().slice(0,7),venc=CC.ini&&CC.n?Math.max(0,Math.min(+CC.n,(+hoyM.slice(0,4)-+CC.ini.slice(0,4))*12+(+hoyM.slice(5,7)-+CC.ini.slice(5,7))+1)):null;
   if(SO.some(x=>+x.cap)){let T=[0,0,0,0];$('gsCapN').textContent=`Capital suscrito y enterado según el traspaso${S.emp.capCorte?' al '+fdm(S.emp.capCorte):''}, más los gastos aprobados como aporte en el portal.`;
     $('gsCap').innerHTML='<thead><tr><th>Socio</th><th>RUT</th><th class="n">%</th><th class="n">Capital suscrito</th><th class="n">Enterado (traspaso)</th><th class="n">Aportes portal</th><th class="n">Por enterar</th>'+(+CC.valor?'<th class="n">Cuotas pagadas</th>':'')+(venc!==null&&+CC.valor?'<th class="n">Atraso</th>':'')+'</tr></thead><tbody>'+SO.map(x=>{const c=+x.cap||0,e0=+x.ent||0,a=apo[mk(x)]||0,pe=Math.max(0,c-e0-a);T[0]+=c;T[1]+=e0;T[2]+=a;T[3]+=pe;const cv=+CC.valor||0,cp=cv?Math.floor((c-pe)/cv+1e-9):0,at=venc!==null&&cv?Math.max(0,Math.min(c,venc*cv)-(c-pe)):0;return`<tr><td>${esc(x.n)}</td><td>${esc(x.r)||'<span class="note">sin RUT</span>'}</td><td class="n">${String(x.p).replace('.',',')}</td><td class="n">${fmt(c)}</td><td class="n">${fmt(e0)}</td><td class="n">${fmt(a)}</td><td class="n"${pe?' style="color:var(--acc);font-weight:700"':''}>${fmt(pe)}</td>${cv?`<td class="n">${cp} de ${+CC.n||Math.round(c/cv)}</td>`:''}${venc!==null&&cv?`<td class="n"${at?' style="color:var(--acc);font-weight:700"':''}>${at?fmt(at)+' ('+Math.ceil(at/cv)+' cuota'+(Math.ceil(at/cv)>1?'s':'')+')':'al día'}</td>`:''}</tr>`}).join('')+`<tr class="tot"><td colspan="3">Total</td><td class="n">${fmt(T[0])}</td><td class="n">${fmt(T[1])}</td><td class="n">${fmt(T[2])}</td><td class="n">${fmt(T[3])}</td>${+CC.valor?'<td></td>':''}${venc!==null&&+CC.valor?'<td></td>':''}</tr></tbody>`}
@@ -1255,7 +1256,7 @@ function render(){aplicarIVA();for(const k in memo)delete memo[k];for(const k in
   if(tab==='asis'){if(asOk()){renderAsis();asCargar()}}
   if(tab==='caja'){renderLC(e)}
 
-  if(tab==='rem'){if(!$('heFec').value){$('heFec').value=new Date().toISOString().slice(0,10);$('heJor').placeholder=jornadaLegal($('heFec').value)+' (legal)'}calcHE();renderLiq(e);renderInd();renderRev();renderVac();renderFini();if(!$('rPer').value)$('rPer').value=e.per+'-'+(S.mes||'01');if(!$('rForm').innerHTML){$('rForm').innerHTML=`<label>N° trabajadores<input id="rf_n" inputmode="numeric"></label>`+RCAMPOS.map(([k,t,g])=>`<label>${t}<span class="note"> · ${g==='H'?'haber':g==='D'?'descuento':'aporte empleador'}</span><input id="rf_${k}" inputmode="numeric" value="0"></label>`).join('')}rTotales();
+  if(tab==='rem'){if(!$('heFec').value){$('heFec').value=new Date().toISOString().slice(0,10);$('heJor').placeholder=jornadaLegal($('heFec').value)+' (legal)'}calcHE();renderLiq(e);renderInd();renderRev();renderVac();renderFini();if(!$('rPer').value&&+e.per>=2000&&+e.per<=2099)$('rPer').value=e.per+'-'+(S.mes||'01');if(!$('rForm').innerHTML){$('rForm').innerHTML=`<label>N° trabajadores<input id="rf_n" inputmode="numeric"></label>`+RCAMPOS.map(([k,t,g])=>`<label>${t}<span class="note"> · ${g==='H'?'haber':g==='D'?'descuento':'aporte empleador'}</span><input id="rf_${k}" inputmode="numeric" value="0"></label>`).join('')}rTotales();
     $('dlPlan').innerHTML=S.plan.map(p=>`<option value="${esc(p.c)}">${esc(p.n)}</option>`).join('');
     $('rMap').innerHTML=RMAP.map(([k,t])=>`<label>${t}<input list="dlPlan" data-rm="${k}" value="${esc(rc(k))}"><span class="note">${esc(nom(rc(k)))}</span></label>`).join('');
     const R=S.rem.filter(r=>r.per.slice(0,4)===e.per).sort((a,b)=>a.per<b.per?-1:1);$('hRem').textContent='Resumen remuneraciones '+e.per;const T={H:0,D:0,E:0,liq:0,imp:0};
@@ -2039,7 +2040,7 @@ $('rCalcE').addEventListener('click',()=>{const per=$('rPer').value,I=per&&indMe
 $('rSave').addEventListener('click',()=>{const per=$('rPer').value,msg=$('msgRem2');msg.className='msg err';if(!per){msg.textContent='Elige el mes arriba.';return}const t={};RCAMPOS.forEach(([k])=>t[k]=num($('rf_'+k).value));const T=remTot(t);if(!T.H){msg.textContent='Ingresa al menos el sueldo.';return}
   S.rem=S.rem.filter(x=>x.per!==per);S.rem.push({id:'r'+per,per,n:num($('rf_n').value)||'',src:'manual',t});msg.className='msg';msg.textContent=`Guardado ${per}: líquido ${fmt(T.liq)}.`;S.emp.per=per.slice(0,4);save();render()});
 $('rForm').addEventListener('input',()=>{const t={};RCAMPOS.forEach(([k])=>t[k]=num($('rf_'+k).value));const T=remTot(t);$('rLiq').textContent=`Haberes ${fmt(T.H)} − descuentos ${fmt(T.D)} = líquido ${fmt(T.liq)} · aporte empleador ${fmt(T.E)}`});
-$('rPer').addEventListener('change',e=>{$('rMutT').value=S.emp.mutT||'';const r=S.rem.find(x=>x.per===e.target.value);RCAMPOS.forEach(([k])=>$('rf_'+k).value=r?(r.t[k]||0):0);$('rf_n').value=r?r.n:'';rTotales()});
+$('rPer').addEventListener('change',e=>{$('rMutT').value=S.emp.mutT||'';const r=S.rem.find(x=>x.per===e.target.value);if($('rf_n')){RCAMPOS.forEach(([k])=>{const el=$('rf_'+k);if(el)el.value=r?(r.t[k]||0):0});$('rf_n').value=r?r.n:'';rTotales()}});
 $('tRem').addEventListener('click',e=>{const b=e.target.closest('[data-rdel]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='¿Seguro?';setTimeout(()=>{b.dataset.arm='';b.textContent='Quitar'},3000);return}S.rem=S.rem.filter(x=>x.per!==b.dataset.rdel);save();render()});
 $('fMap').addEventListener('change',e=>{const k=e.target.dataset.rm;if(!k)return;const v=e.target.value.trim();if(v)S.rmap[k]=v;else delete S.rmap[k];save();render()});
 $('rMap').addEventListener('change',e=>{const k=e.target.dataset.rm;if(!k)return;const v=e.target.value.trim();if(v)S.rmap[k]=v;else delete S.rmap[k];save();render()});
