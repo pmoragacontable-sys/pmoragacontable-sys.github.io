@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 29-11-2026 · 15:10</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 29-11-2026 · 15:20</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -1735,8 +1735,8 @@ const rpFecha=(ym,d)=>{const u=ultimoDia(ym);if(!d)return u;return ym+'-'+String
 const rpNom=w=>w.nom||((S.trab||{})[w.rut]||{}).nom||w.rut;
 const rpCot=r=>{const t=r.t||{},v=k=>Math.round(+t[k]||0);return[['afp','AFP',v('afp')+v('ciE')],['salud','salud (Isapre / Fonasa)',v('salud')],['afcT','AFC trabajador',v('afcT')],['afcE','AFC empleador',v('afcE')],['sis','SIS',v('sis')],['mutual','mutual',v('mutual')],['ssE','seguro social empleador',v('ssoc')+Math.round(+r.ssE||0)]].filter(x=>x[2])};
 function rpAsientos(r){const P=((S.remPago||{}).m||{})[r.per];if(!P)return[];const RP=S.remPago,cta=RP.cta||buscar('1010201|banco'),out=[],[yy,mm]=r.per.split('-'),pl=`${mm}/${yy}`;
-  if(P.s){const T=remTot(r.t||{}),liq=Math.round(T.liq);let ls=(r.w||[]).map(w=>{let l=0;try{l=liqDatos(r,w).liq}catch(x){}return{w,l:Math.round(l||+w.liq||0)}}).filter(x=>x.l);const sm=ls.reduce((a,x)=>a+x.l,0);
-    const lin=ls.length&&Math.abs(sm-liq)<=Math.max(5,r.n||0)?ls.map((x,i)=>({c:rc('liq'),d:i===ls.length-1?liq-(sm-x.l):x.l,h:0,g:`Pago remuneración ${pl} ${rpNom(x.w)}`})):[{c:rc('liq'),d:liq,h:0}];
+  if(P.s){const T=remTot(r.t||{}),liq=Math.round(T.liq);let ls=(r.w||[]).map(w=>{let l=0;try{l=liqDatos(r,w).liq}catch(x){}l=Math.round(l||+w.liq||((+w.haberes||0)-(+w.desc||0))||0);return{w,l:Math.max(0,l),p:Math.max(0,l)||Math.max(1,+w.imponible||0)}});const sp=ls.reduce((a,x)=>a+x.p,0);let acu=0;
+    const lin=ls.length&&sp?ls.map((x,i)=>{const v=i===ls.length-1?liq-acu:Math.round(liq*x.p/sp);acu+=v;return{c:rc('liq'),d:v,h:0,g:`Pago remuneración ${pl} ${rpNom(x.w)}`}}).filter(l=>l.d):[{c:rc('liq'),d:liq,h:0}];
     if(liq)out.push({k:'X',fecha:P.fs||rpFecha(r.per,RP.diaS),glosa:`Pago remuneraciones ${pl}`,lineas:[...lin,{c:cta,d:0,h:liq}]})}
   if(P.c){const C=rpCot(r),tot=C.reduce((a,x)=>a+x[2],0);if(tot)out.push({k:'X',fecha:P.fc||rpFecha(ymAdd(r.per,1),RP.diaC||13),glosa:`Pago cotizaciones previsionales ${pl}`,lineas:[...C.map(([k,n,v])=>({c:rc(k),d:v,h:0,g:`Pago cotización ${n} ${pl}`})),{c:cta,d:0,h:tot}]})}
   return out}
