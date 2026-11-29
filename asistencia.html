@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Control de asistencia</title>
+<title>Portal del trabajador</title>
 <style>
 :root{--bg:#f6f5f1;--pan:#fff;--ink:#1d2421;--mut:#5f6b66;--lin:#dcdcd4;--acc:#b8361e;--ok:#2f7d4f;--chip:#efeee8}
 @media (prefers-color-scheme:dark){:root{--bg:#161a18;--pan:#1f2422;--ink:#ecefe9;--mut:#a3ada7;--lin:#36403b;--acc:#e0603f;--ok:#5fbf86;--chip:#2a312e}}
@@ -23,7 +23,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;b
 </head>
 <body>
 <main>
-  <h1>Control de asistencia</h1><p class="sub" id="emp">Marca tu entrada y salida</p>
+  <h1>Portal del trabajador</h1><p class="sub" id="emp">Marca tu entrada y salida</p>
   <div id="vLogin" class="panel">
     <h2>Ingreso</h2><p class="note" id="lgMsg">Entra con tu correo y clave. Si es tu primera vez, escribe tu correo, inventa una clave de al menos 8 caracteres y aprieta «Crear cuenta».</p>
     <div class="grid"><label>Correo<input id="lgMail" type="email" autocomplete="username"></label><label>Clave<input id="lgPass" type="password" autocomplete="current-password"></label></div>
@@ -37,6 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;b
       <p class="note">Al marcar, el celular pide tu ubicación <b>solo en ese momento</b> y la hora la pone el sistema (no el teléfono). Las marcas no se pueden borrar ni cambiar.</p></div>
     <div class="panel"><h2>Mis marcas de hoy</h2><div style="overflow-x:auto"><table id="tHoy"></table></div></div>
     <div class="panel"><h2>Este mes</h2><div style="overflow-x:auto"><table id="tMes"></table></div></div>
+    <div class="panel" id="pLiq"><h2>Mis liquidaciones de sueldo</h2><div style="overflow-x:auto"><table id="tLiqW"></table></div><p class="msg" id="lMsg"></p><p class="note">Al apretar «Recibí conforme» queda registrada la fecha en que recibiste tu liquidación.</p></div>
   </div>
 </main>
 <script>
@@ -57,7 +58,10 @@ async function entrar(u){U=u;if(KIO)return kiosco(u);$('vLogin').classList.add('
   const{data,error}=await SB.from('asist_trab').select('owner,empresa,correo,nombre,rut,activo').eq('owner',OWN).eq('empresa',EMP).ilike('correo',u.email);
   T=(data||[]).find(x=>x.activo)||null;$('tNom').textContent=T?(T.nombre||''):'';
   if(error||!T){$('pMarcar').innerHTML='<h2>Sin habilitación</h2><p class="err">Tu correo ('+esc(u.email)+') no está habilitado para marcar en esta empresa. Pide a la contadora que te agregue y vuelve a entrar.</p>';}
-  await cargar()}
+  await cargar();cargarLiq()}
+const MESN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],fmtN=n=>Math.round(+n||0).toLocaleString('es-CL');
+async function cargarLiq(){const{data,error}=await SB.from('liq_pub').select('per,nombre,liquido,path,publicado,recibido').eq('owner',OWN).eq('empresa',EMP).order('per',{ascending:false});if(error){$('tLiqW').innerHTML='<tr><td class="note">Las liquidaciones aún no están disponibles.</td></tr>';return}
+  $('tLiqW').innerHTML='<tr><th>Mes</th><th style="text-align:right">Líquido</th><th></th><th></th></tr>'+((data||[]).map(l=>`<tr><td>${MESN[+l.per.slice(5)-1]} ${l.per.slice(0,4)}</td><td style="text-align:right">$${fmtN(l.liquido)}</td><td><button class="btn sm" type="button" data-lp="${esc(l.path)}">Descargar PDF</button></td><td>${l.recibido?`<span class="chip ok">Recibida ${new Date(l.recibido).toLocaleDateString('es-CL')}</span>`:`<button class="btn sm acc" type="button" data-lr="${l.per}">Recibí conforme</button>`}</td></tr>`).join('')||'<tr><td colspan="4" class="note">Aún no hay liquidaciones publicadas.</td></tr>')}
 async function cargar(){const ini=new Date();ini.setDate(1);ini.setHours(0,0,0,0);const{data}=await SB.from('asistencia').select('*').eq('owner',OWN).eq('empresa',EMP).eq('trab_uid',U.id).gte('hora',new Date(ini.getTime()-864e5).toISOString()).order('hora');M=data||[];pintar()}
 function pintar(){const hoy=dia(new Date()),H=M.filter(m=>dia(m.hora)===hoy),ult=H.length?H[H.length-1].tipo:null,sig=ult?ORD[Math.min(3,ORD.indexOf(ult)+1)]:'entrada';
   document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('sug',b.dataset.t===sig&&ult!=='salida'));
@@ -88,7 +92,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
   finally{document.querySelectorAll('[data-k]').forEach(x=>x.disabled=false);KTMR=setTimeout(()=>{R.textContent='';$('kRut').focus()},6000)}});
 function kFoto(){const v=$('kVid');if(!KCAM||!v||!v.videoWidth)return null;const w=480,h=Math.round(v.videoHeight*w/v.videoWidth),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(v,0,0,w,h);return new Promise(ok=>c.toBlob(ok,'image/jpeg',0.7))}
 function ubicar(){return new Promise((ok,ko)=>{if(!navigator.geolocation)return ko(new Error('Este teléfono no permite obtener la ubicación.'));navigator.geolocation.getCurrentPosition(ok,e=>ko(new Error(e.code===1?'Debes permitir el acceso a la ubicación para marcar (revisa los permisos del navegador).':'No se pudo obtener la ubicación. Sal a un lugar con mejor señal e inténtalo de nuevo.')),{enableHighAccuracy:true,timeout:20000,maximumAge:0})})}
-document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-t]');if(!b||!T)return;const t=b.dataset.t;
+document.addEventListener('click',async e=>{const lp=e.target.closest&&e.target.closest('[data-lp]');if(lp){const w=window.open('','_blank');const{data,error}=await SB.storage.from('liquidaciones').createSignedUrl(lp.dataset.lp,300);if(error||!data){if(w)w.close();$('lMsg').className='msg err';$('lMsg').textContent='No se pudo abrir la liquidación.';return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl;return}
+  const lr=e.target.closest&&e.target.closest('[data-lr]');if(lr){if(!confirm('¿Confirmas que recibiste esta liquidación y estás conforme?'))return;const{error}=await SB.rpc('liq_recibir',{p_owner:OWN,p_empresa:EMP,p_per:lr.dataset.lr});$('lMsg').className='msg '+(error?'err':'ok');$('lMsg').textContent=error?'No se pudo registrar: '+tr(error.message):'✔ Quedó registrado que la recibiste.';cargarLiq();return}
+  const b=e.target.closest&&e.target.closest('[data-t]');if(!b||!T)return;const t=b.dataset.t;
   if(!confirm(`¿Marcar «${TIP[t]}» ahora?`))return;document.querySelectorAll('[data-t]').forEach(x=>x.disabled=true);mmsg('Obteniendo tu ubicación…');
   try{const p=await ubicar();mmsg('Guardando…');const{data,error}=await SB.from('asistencia').insert({owner:OWN,empresa:EMP,tipo:t,lat:p.coords.latitude,lng:p.coords.longitude,precision_m:Math.round(p.coords.accuracy),nombre:T.nombre||'',rut:T.rut||''}).select().single();
     if(error)throw error;mmsg(`✔ ${TIP[t]} marcada a las ${hm(data.hora)}`+(data.dentro===false?` — ojo: quedó FUERA del lugar de trabajo (${data.distancia_m} m).`:''),data.dentro===false?'err':'ok');await cargar()}
