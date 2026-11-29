@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 29-11-2026 · 05:45</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 29-11-2026 · 12:55</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -2529,7 +2529,7 @@ function renderAU(e){const y=e.per,TIT={chk:['INFORME DE REVISIÓN DE AUDITORÍA
   if(auV==='chk'){const L=asientos(+y,true),D=sum(L,'d'),H=sum(L,'h'),R=[];const add=(area,prueba,ok,det)=>R.push({area,prueba,ok,det});
     add('Libros','El libro diario cuadra (Debe = Haber)',Math.round(D-H)===0,`Debe ${fmt(D)} · Haber ${fmt(H)}`);
     const tiene=c=>S.plan.some(p=>p.c===c),noPlan=[...new Set(L.map(l=>l.c).filter(c=>c&&!tiene(c)))];add('Libros','Todas las cuentas usadas existen en el plan de cuentas',!noPlan.length,noPlan.length?'Faltan: '+noPlan.join(', '):'Sin observaciones');
-    const dup=k=>{const m={};S[k].filter(d=>d.fecha.slice(0,4)===y).forEach(d=>{const x=d.tipo+'|'+d.rut+'|'+d.folio;m[x]=(m[x]||0)+1});return Object.entries(m).filter(([,n])=>n>1).map(([x])=>x)};const dv=dup('ventas'),dc=dup('compras');add('Documentos','Sin documentos duplicados en compras y ventas',!dv.length&&!dc.length,(dv.length+dc.length)?`${dv.length+dc.length} duplicados: ${[...dv,...dc].slice(0,5).join('; ')}`:'Sin observaciones');
+    const dup=k=>{const m={};S[k].filter(d=>d.fecha.slice(0,4)===y).forEach(d=>{const x=d.tipo+'|'+d.rut+'|'+d.folio;(m[x]=m[x]||[]).push(d.fecha)});return Object.entries(m).filter(([,f])=>f.length>1).map(([x,f])=>`${k==='ventas'?'Venta':'Compra'} folio ${x.split('|')[2]} RUT ${x.split('|')[1]} (${f.sort().join(' y ')})`)};const dv=dup('ventas'),dc=dup('compras');add('Documentos','Sin documentos duplicados en compras y ventas',!dv.length&&!dc.length,(dv.length+dc.length)?`${dv.length+dc.length} duplicados: ${[...dv,...dc].slice(0,5).join('; ')}`:'Sin observaciones');
     const malR=[...new Set([...S.ventas,...S.compras].filter(d=>d.fecha.slice(0,4)===y&&d.rut&&!dvRut(d.rut)).map(d=>d.rut+' '+d.raz))];add('Documentos','RUT de clientes y proveedores con dígito verificador válido',!malR.length,malR.length?`${malR.length} RUT inválidos: ${malR.slice(0,4).join('; ')}`:'Sin observaciones');
     const pb=(S.banco||[]).filter(b=>b.fecha.slice(0,4)===y&&!b.m&&!b.c&&!b.liq&&!b.ok).length;add('Bancos','Movimientos bancarios contabilizados',!pb,pb?`${pb} movimientos sin contabilizar`:((S.banco||[]).some(b=>b.fecha.slice(0,4)===y)?'Sin observaciones':'No hay cartolas cargadas para el año'));
     const sal=saldos(asientos(+y,false)),contra=Object.keys(sal).filter(c=>{const v=sal[c];if(esRes(c)||Math.abs(v)<1)return false;const cl=claseBal(c);if(/deprec|dep\.? ?acum|amort|provisi/i.test(nom(c)+' '+nomG(lv(c,3))))return false;return (cl==='ac'||cl==='anc')?v<-1:(cl==='pc'||cl==='pnc')?v>1:false});add('Saldos','Cuentas sin saldo contrario a su naturaleza',!contra.length,contra.length?contra.slice(0,6).map(c=>`${c} ${nom(c)}: ${fmt(sal[c])}`).join('; '):'Sin observaciones');
