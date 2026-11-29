@@ -38,7 +38,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;b
         <label>RUT del proveedor<input id="gProvR" placeholder="si aparece en el documento"></label>
         <label>¿En qué se usó?<input id="gDet" placeholder="Ej: municiones para práctica"></label>
         <label>Monto total pagado<input id="gTot" inputmode="numeric"></label>
-        <label>¿Cómo prefieres que quede?<select id="gTr"><option value="">Que lo decida la contadora</option><option value="reembolso">Que me lo devuelvan</option><option value="aporte">Como aporte a mi capital</option><option value="donacion">Como donación (no lo recupero)</option></select></label>
+        <label>¿Cómo se pagó?<select id="gTr"><option value="">Que lo decida la contadora</option><option value="club">Se pagó con dinero de la empresa o club (caja o cuenta)</option><option value="reembolso">Lo pagué yo: que me lo devuelvan</option><option value="aporte">Como aporte a mi capital</option><option value="donacion">Como donación (no lo recupero)</option></select></label>
         <label>¿La factura salió a nombre de la empresa?<select id="gRcv"><option value="0">No / no sé</option><option value="1">Sí, a nombre de la empresa</option></select></label>
       </div>
       <div class="row" style="margin-top:12px"><button class="btn acc" id="bGuardar" type="button">Guardar gasto</button></div><p class="msg" id="gMsg"></p>
@@ -53,7 +53,7 @@ const SUPA={url:'https://rtvedgrgqoamrmvqwayh.supabase.co',key:'sb_publishable_A
 const $=id=>document.getElementById(id),fmt=n=>Math.round(+n||0).toLocaleString('es-CL'),num=v=>+String(v??'').replace(/[^\d]/g,'')||0,esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hoy=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)},fdm=f=>f?String(f).slice(0,10).split('-').reverse().join('-'):'';
 const P=new URLSearchParams(location.search),EMP=(P.get('e')||'').toUpperCase(),OWN=P.get('o')||'',NOM=P.get('n')||'';
-const TR={reembolso:'Por cobrar (reembolso)',aporte:'Aporte de capital',donacion:'Donación','':'Por definir'};
+const TR={club:'Pagado con fondos de la empresa o club',reembolso:'Por cobrar (reembolso)',aporte:'Aporte de capital',donacion:'Donación','':'Por definir'};
 function tr(m){m=String(m||'');let x;if(x=m.match(/after (\d+) seconds?/i))return`Por seguridad, espera ${x[1]} segundos antes de intentarlo de nuevo.`;const T=[[/invalid login credentials/i,'Correo o clave incorrectos.'],[/email not confirmed/i,'Primero confirma tu correo con el enlace que te llegó (revisa también Spam) y vuelve a esta página.'],[/already (registered|been registered)|user already exists/i,'Ese correo ya tiene cuenta: usa «Entrar».'],[/password should be at least/i,'La clave es muy corta.'],[/failed to fetch|network/i,'Sin conexión a internet.']];for(const[r,t]of T)if(r.test(m))return t;return'Ocurrió un problema: '+m}
 let SB,U,G=[];
 if(!EMP||!OWN){document.querySelector('main').innerHTML='<div class="panel"><h2>Enlace incompleto</h2><p>Este enlace no indica la empresa. Pide a la contadora el enlace del portal de socios.</p></div>';return}
