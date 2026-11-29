@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 29-11-2026 · 05:30</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 29-11-2026 · 05:45</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -1231,7 +1231,7 @@ function movs(y,n0){const L=[];
     const add=(c,amt,lado)=>{const a=amt*d.s;if(!Math.round(a))return;const side=a<0?(lado==='D'?'H':'D'):lado;L.push({n,f:d.fecha,c,g:gl,t:'M',d:side==='D'?Math.abs(a):0,h:side==='H'?Math.abs(a):0})};
     const M=S.map;
     if(d.k==='V'){add([35,38,39,41].includes(d.tipo)?(M.boletas||M.clientes):d.tipo===48?(M.vouchers||M.clientes):M.clientes,d.total,'D');add(M.ventas,d.total-d.iva-d.ex,'H');add(M.ventasEx,d.ex,'H');add(M.ivaDF,d.iva,'H')}
-    else{const an=antDe(d);add(S.prov[d.rut]||M.compras,d.total-d.iva-d.netoAF-an,'D');add(M.activoFijo,d.netoAF,'D');add(M.ivaCF,d.iva,'D');add(rc('antCS')||M.ivaCF,an,'D');add(M.proveedores,d.total,'H')}};
+    else{const an=antDe(d);add(S.prov[d.rut]||M.compras,d.total-d.iva-d.netoAF-an,'D');{const kk=dkey('compras',d),bb=(S.af||[]).find(a=>a.cta&&(a.compra===kk||(a.ncs||[]).includes(kk)));add(bb?bb.cta:M.activoFijo,d.netoAF,'D')}add(M.ivaCF,d.iva,'D');add(rc('antCS')||M.ivaCF,an,'D');add(M.proveedores,d.total,'H')}};
   const RE=S.reemp||{},EK={};
   docs.forEach((d,i)=>{const rk=reempKey(d),st=L.length,rp=rk&&RE[rk];if(rp){rp.lineas.forEach(l=>{if(Math.round(l.d)||Math.round(l.h))L.push({n:n0+i,f:rp.fecha,c:l.c,g:rp.glosa,t:'M',d:+l.d||0,h:+l.h||0,o:'R|'+rk})});return}proc(d,i);if(rk)for(let j=st;j<L.length;j++)L[j].rk=rk;{const dd=d.k==='V'||d.k==='C'?d:d.k==='B'&&d.m?docPorKey(d.m):null;if(dd)for(let j=st;j<L.length;j++){L[j].td=dd.tipo;L[j].num=dd.folio;L[j].rut=dd.rut}}if(L.length>st)EK[n0+i]={k:d.k,f:d.fecha};const o=d.k==='A'?'A|'+d.id:d.k==='V'||d.k==='C'?d.k+'|'+(TIPOS[d.tipo]||'Doc '+d.tipo)+' N°'+d.folio+(d.raz?' '+d.raz:''):d.k==='X'?'X|'+d.glosa:d.k;for(let j=st;j<L.length;j++)L[j].o=o});
   if(S.centMes){const E={};L.forEach(l=>{(E[l.n]=E[l.n]||[]).push(l)});const out=[],G={};
@@ -2155,7 +2155,7 @@ function depAF(a,y,tipo){y=+y;const V=+a.valor,y0=+a.fecha.slice(0,4),yIni=a.y1?
     d=Math.max(0,Math.min(Math.round(d),vla-1));usados+=m;if(yy===y)res={ini:acc,dep:d,fin:acc+d,neto:vla-d,vli,cm,vla,cmAc:cmAc+cm,baja:!!(a.baja&&a.baja.slice(0,4)===String(y))};acc+=d;cmAc+=cm;vl=vla-d}
   return res}
 function afAsientos(y){const out=[],tipo=S.afLibro||'trib',gas=buscar('3020801|depreciaci[oó]n del ejercicio'),per=buscar('3020701|costo vta activo fijo|p[eé]rdida.*activo');
-  (S.af||[]).forEach(a=>{if(a.fecha.slice(0,4)===y&&a.compra&&a.cta&&String(a.cta).trim()!==String(S.map.activoFijo).trim())out.push({k:'X',fecha:a.fecha,glosa:`Reclasificación activo fijo: ${a.nom}`,lineas:[{c:a.cta,d:+a.valor,h:0},{c:S.map.activoFijo,d:0,h:+a.valor}]})});
+  
   const G={};(S.af||[]).forEach(a=>{const d=depAF(a,y,tipo);if(d.dep){const c=ctaDep(a.gru);G[c]=(G[c]||0)+d.dep}
     if(d.baja){const vt=+a.valor+(tipo==='trib'?d.cmAc:0);const lin=[{c:ctaDep(a.gru),d:d.fin,h:0},{c:per,d:vt-d.fin,h:0},{c:a.cta,d:0,h:vt}].filter(l=>Math.round(l.d)||Math.round(l.h));out.push({k:'X',fecha:a.baja,glosa:`Baja de activo fijo: ${a.nom}`,lineas:lin,orden:1})}});
   const tot=Object.values(G).reduce((s,v)=>s+v,0);if(tot){out.push({k:'X',fecha:`${y}-12-31`,glosa:`Depreciación del ejercicio ${y} (${tipo==='trib'?'tributaria':'financiera'})`,lineas:[{c:gas,d:tot,h:0},...Object.entries(G).map(([c,v])=>({c,d:0,h:v}))]})}
@@ -2166,9 +2166,9 @@ $('aGru').addEventListener('change',afSetG);
 $('afForm').addEventListener('submit',e=>{e.preventDefault();const msg=$('msgAF');msg.className='msg';const v=num($('aVal').value);if(!v){msg.className='msg err';msg.textContent='Falta el valor.';return}
   S.af.push({id:'a'+Date.now().toString(36),nom:$('aNom').value.trim(),gru:$('aGru').value,cta:$('aCta').value.trim(),fecha:$('aFecA').value,valor:v,vn:num($('aVN').value),va:num($('aVA').value),met:$('aMet').value,baja:$('aBaja').value||'',...($('aY1').value?{y1:num($('aY1').value),vli:num($('aVli').value),vr:+$('aVr').value.replace(',','.')||0}:{})});
   msg.textContent=`Agregado: ${$('aNom').value}.`;['aNom','aVal','aBaja','aY1','aVli','aVr'].forEach(i=>$(i).value='');save();render()});
-$('afTraer').addEventListener('click',()=>{const ya=new Set(S.af.map(a=>a.compra).filter(Boolean));let n=0;let nc=0,ncSin=[];S.compras.filter(d=>d.netoAF>0&&d.s===-1).forEach(d=>{const k=dkey('compras',d);if(S.af.some(a=>(a.ncs||[]).includes(k)))return;const b=S.af.filter(a=>a.compra&&a.compra.includes('|'+d.rut+'|')&&a.fecha<=d.fecha&&+a.valor>=+d.netoAF).sort((x,y)=>x.fecha<y.fecha?1:-1)[0];if(!b){ncSin.push(d.folio);return}b.valor=+b.valor-(+d.netoAF);b.ncs=[...(b.ncs||[]),k];nc++});
-  S.compras.filter(d=>d.netoAF>0&&d.s===1).forEach(d=>{const k=dkey('compras',d);if(ya.has(k))return;const G=GRUPOS[GRUPOS.length-1];
+$('afTraer').addEventListener('click',()=>{const ya=new Set(S.af.map(a=>a.compra).filter(Boolean));let n=0;S.compras.filter(d=>d.netoAF>0&&d.s===1).forEach(d=>{const k=dkey('compras',d);if(ya.has(k))return;const G=GRUPOS[GRUPOS.length-1];
   S.af.push({id:'a'+Math.random().toString(36).slice(2,9),nom:`${d.raz} factura N°${d.folio}`,gru:G[0],cta:S.map.activoFijo,fecha:d.fecha,valor:d.netoAF,vn:G[1],va:G[2],met:/N°3|N°8/.test(S.emp.reg)&&+d.fecha.slice(0,4)>=2020?'instantanea':'normal',baja:'',compra:k});n++});
+  let nc=0,ncSin=[];S.compras.filter(d=>d.netoAF>0&&d.s===-1).forEach(d=>{const k=dkey('compras',d);if(S.af.some(a=>(a.ncs||[]).includes(k)))return;const b=S.af.filter(a=>a.compra&&a.compra.includes('|'+d.rut+'|')&&a.fecha<=d.fecha&&+a.valor>=+d.netoAF).sort((x,y)=>x.fecha<y.fecha?1:-1)[0];if(!b){ncSin.push(d.folio);return}b.valor=+b.valor-(+d.netoAF);b.ncs=[...(b.ncs||[]),k];nc++});
   $('msgAF').className='msg';$('msgAF').textContent=(n?`${n} bienes traídos desde compras. Revisa su grupo y cuenta en la tabla.`:'No hay compras nuevas con monto de activo fijo.')+(nc?` ${nc} notas de crédito rebajadas del valor del bien.`:'')+(ncSin.length?` Notas de crédito sin factura de activo fijo del mismo proveedor: N° ${ncSin.join(', ')}.`:'');save();render()});
 $('afLibro').addEventListener('change',e=>{S.afLibro=e.target.value;save();render()});
 $('tAF').addEventListener('change',e=>{const id=e.target.dataset.aid,f=e.target.dataset.af;if(!id)return;const a=S.af.find(x=>x.id===id);if(!a)return;let v=e.target.value;if(f==='gru'){const G=GRUPOS.find(x=>x[0]===v);a.vn=G[1];a.va=G[2];if(!a.compra||a.cta===S.map.activoFijo)a.cta=buscar(G[3])}if(['valor','vn','va'].includes(f))v=num(v);a[f]=v;save();render()});
