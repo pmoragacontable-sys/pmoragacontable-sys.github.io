@@ -39,7 +39,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rep h3{margin:14px 0 6px}.rep table{font-size:12px}.rep th,.rep td{border-bottom:1px solid #999;padding:4px}
 .blq{break-inside:avoid;page-break-inside:avoid}@media print{@page{size:letter;margin:12mm}}
 </style></head><body>
-<header><img id="hLogo" class="hide" alt="Logo"><div><h1 id="hNom">Inventario</h1><p class="sub">Armerías, desarmadurías, botillerías y comercio: stock, ventas con ticket y catálogo web · <span id="ver">Versión 30-11-2026 · 15:30</span></p></div>
+<header><img id="hLogo" class="hide" alt="Logo"><div><h1 id="hNom">Inventario</h1><p class="sub">Armerías, desarmadurías, botillerías y comercio: stock, ventas con ticket y catálogo web · <span id="ver">Versión 30-11-2026 · 16:00</span></p></div>
 <div class="row" style="margin-left:auto" id="hBtns"><button class="btn" id="bResp" type="button">💾 Respaldo</button><label class="btn" style="flex-direction:row;color:var(--ink)">📂 Restaurar<input type="file" id="fResp" accept=".json" class="hide"></label></div></header>
 <nav id="tabs"><button data-t="ini" class="on">Inicio</button><button data-t="ven">Ventas</button><button data-t="pro">Productos</button><button data-t="mov">Entradas y salidas</button><button data-t="kar">Kárdex</button><button data-t="rep">Reportes</button><button data-t="con">Para el contador</button><button data-t="inf">Informe mensual (AF)</button><button data-t="web">Catálogo web</button><button data-t="cfg">Configuración</button></nav>
 <main>
@@ -116,10 +116,10 @@ async function iniciarSupa(){if(!window.supabase)await cargarLib('https://cdn.js
     ov.addEventListener('click',async e=>{const id=e.target.id,m=ov.querySelector('#lgMail').value.trim(),p=ov.querySelector('#lgPass').value;
       if(id==='lgIn'){if(!m||!p)return msg('Escribe el correo y la clave.',true);msg('Entrando…');const{data,error}=await SB.auth.signInWithPassword({email:m,password:p});if(error)return msg(trSupa(error.message),true);listo(data.user)}
       if(id==='lgUp'){if(!m||p.length<8)return msg('Escribe un correo y una clave de al menos 8 caracteres.',true);const{error}=await SB.auth.signUp({email:m,password:p});if(error)return msg('No se pudo crear la cuenta. '+trSupa(error.message),true);msg('Cuenta creada. Avisa a quien te entregó el programa para que la active y luego aprieta Entrar.')}})})}
-async function cargar(){if(SB){const{data,error}=await SB.from('docs').select('data').eq('owner',UID).eq('col','inv').eq('id','datos').maybeSingle();if(error)throw error;return data&&data.data}
+async function cargar(){if(SB){const{data,error}=await SB.from('docs').select('data,updated_at').eq('owner',UID).eq('col','inv').eq('id','datos').maybeSingle();if(error)throw error;REMOTE_AT=data&&data.updated_at||'';return data&&data.data}
   try{const t=localStorage.getItem('inventarioArmeria');return t?JSON.parse(t):null}catch(_){return null}}
-function guardar(){clearTimeout(tGuardar);tGuardar=setTimeout(guardarYa,600)}
-async function guardarYa(){try{if(SB){const{error}=await SB.from('docs').upsert({owner:UID,col:'inv',id:'datos',data:S,updated_at:new Date().toISOString()});if(error)throw error}else localStorage.setItem('inventarioArmeria',JSON.stringify(S));estado('')}catch(e){estado('⚠️ No se pudo guardar: '+(e.message||e))}}
+function guardar(){PEND=true;clearTimeout(tGuardar);tGuardar=setTimeout(guardarYa,600)}
+async function guardarYa(){PEND=false;try{if(SB){const{data:rm}=await SB.from('docs').select('data,updated_at').eq('owner',UID).eq('col','inv').eq('id','datos').maybeSingle();if(rm&&rm.updated_at&&REMOTE_AT&&rm.updated_at>REMOTE_AT&&rm.data)S=mezclar(rm.data,S);const at=new Date().toISOString();const{error}=await SB.from('docs').upsert({owner:UID,col:'inv',id:'datos',data:S,updated_at:at});if(error)throw error;REMOTE_AT=at}else localStorage.setItem('inventarioArmeria',JSON.stringify(S));estado('')}catch(e){estado('⚠️ No se pudo guardar: '+(e.message||e))}}
 function estado(t){let el=$('estGuard');if(!el){el=document.createElement('span');el.id='estGuard';el.className='note';$('hBtns').prepend(el)}el.textContent=t||(SB?'Guardado en la nube':'Guardado en este computador')}
 
 
@@ -178,7 +178,7 @@ function fichaPro(id){const n=!id,p=n?{id:uid(),origen:'',estado:'',ubic:'',cod:
     <p class="msg err" id="oMsg"></p><div class="row" style="justify-content:flex-end"><button class="btn acc" data-x="ok" type="button">Guardar</button>${n?'':'<button class="btn" data-x="del" type="button">Eliminar</button>'}<button class="btn" data-x="no" type="button">Cerrar</button></div>`);
   o.querySelector('#pFoto').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader(),img=new Image();r.onload=()=>{img.onload=()=>{const k=Math.min(1,480/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);p.foto=c.toDataURL('image/jpeg',.72);const pv=o.querySelector('#pPrev');pv.src=p.foto;pv.classList.remove('hide')};img.src=r.result};r.readAsDataURL(f)});
   o.addEventListener('click',e=>{const x=e.target.dataset.x;if(x==='no')o.remove();
-    if(x==='del'){if(S.mov.some(m=>m.prod===p.id)){o.querySelector('#oMsg').textContent='Tiene movimientos: no se puede eliminar. Puedes quitarle «Mostrar en el catálogo web».';return}S.prods=S.prods.filter(z=>z.id!==p.id);guardar();o.remove();render()}
+    if(x==='del'){if(S.mov.some(m=>m.prod===p.id)){o.querySelector('#oMsg').textContent='Tiene movimientos: no se puede eliminar. Puedes quitarle «Mostrar en el catálogo web».';return}tumba(p.id);S.prods=S.prods.filter(z=>z.id!==p.id);guardar();o.remove();render()}
     if(x==='ok'){o.querySelectorAll('[data-f]').forEach(i=>{const k=i.dataset.f;p[k]=i.type==='checkbox'?i.checked:/precio|costo|min|ini/.test(k)?num(i.value):i.value.trim()});if(!p.nom){o.querySelector('#oMsg').textContent='Escribe el nombre del producto.';return}
       const i=S.prods.findIndex(z=>z.id===p.id);if(i>=0)S.prods[i]=p;else S.prods.push(p);guardar();o.remove();render()}})}
 /* ---------- movimientos ---------- */
@@ -226,7 +226,7 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!
 ['qPro','fCat','fMesM','kPro'].forEach(i=>$(i).addEventListener('input',render));['mTipo','mPro'].forEach(i=>$(i).addEventListener('change',pintarMovForm));
 $('bProNew').addEventListener('click',()=>fichaPro());
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.pro)fichaPro(b.dataset.pro);
-  if(b.dataset.movdel&&confirm('¿Quitar este movimiento?')){S.mov=S.mov.filter(m=>m.id!==b.dataset.movdel);guardar();render()}
+  if(b.dataset.movdel&&confirm('¿Quitar este movimiento?')){tumba(b.dataset.movdel);S.mov=S.mov.filter(m=>m.id!==b.dataset.movdel);guardar();render()}
   if(b.dataset.catdel!==undefined){const c=S.cats[+b.dataset.catdel];if(S.prods.some(p=>p.cat===c.n)){alert('Hay productos en esta categoría.');return}S.cats.splice(+b.dataset.catdel,1);guardar();render()}});
 $('bMov').addEventListener('click',()=>{const m=$('msgMov'),t=$('mTipo').value,p=prod($('mPro').value),c=num($('mCant').value);m.className='msg err';if(!p.id){m.textContent='Elige el producto.';return}if(!c){m.textContent='Escribe la cantidad.';return}
   if(t==='S'&&p.cat!=='Servicios'&&c>stock(p.id)&&!confirm(`El stock de «${p.nom}» es ${fmt(stock(p.id))}. ¿Registrar igual la salida?`))return;
@@ -237,6 +237,21 @@ $('bMov').addEventListener('click',()=>{const m=$('msgMov'),t=$('mTipo').value,p
   guardar();m.className='msg';m.textContent=`${t==='E'?'Entrada':'Salida'} registrada: ${fmt(c)} × ${p.nom}. Stock ahora: ${fmt(stock(p.id))}.`;['mCant','mUnit','mFol','mRut','mNom','mAut','mSer','mObs'].forEach(i=>$(i).value='');render()});
 
 
+
+/* ---------- sincronización entre computadores ---------- */
+let REMOTE_AT='',PEND=false,RENDER_PEND=false;
+const tumba=id=>{if(!id)return;S._del=S._del||[];if(!S._del.includes(id))S._del.push(id);if(S._del.length>3000)S._del=S._del.slice(-3000)};
+function mezclar(R,L){R=R||{};const del=new Set([...(R._del||[]),...(L._del||[])]),out={...L};
+  ['prods','mov','ventas','res'].forEach(k=>{const loc=(L[k]||[]).filter(x=>!del.has(x.id)),ids=new Set(loc.map(x=>x.id));out[k]=[...loc,...(R[k]||[]).filter(x=>x&&!ids.has(x.id)&&!del.has(x.id))]});
+  const lc=L.caja||{abierta:null,cierres:[]},rc=R.caja||{abierta:null,cierres:[]},cid=new Set((lc.cierres||[]).map(c=>c.id));out.caja={abierta:lc.abierta||rc.abierta||null,cierres:[...(lc.cierres||[]),...(rc.cierres||[]).filter(c=>!cid.has(c.id))]};
+  if(out.caja.abierta&&out.caja.cierres.some(c=>c.id===out.caja.abierta.id))out.caja.abierta=null;
+  const cn=new Set((L.cats||[]).map(c=>JSON.stringify(c&&c.n||c)));out.cats=[...(L.cats||[]),...(R.cats||[]).filter(c=>!cn.has(JSON.stringify(c&&c.n||c)))];
+  out.sigTk=Math.max(+L.sigTk||1,+R.sigTk||1);out.sigRes=Math.max(+L.sigRes||1,+R.sigRes||1);out._del=[...del].slice(-3000);return out}
+async function sincronizar(){if(!SB||!UID||PEND||document.hidden)return;try{const{data:h}=await SB.from('docs').select('updated_at').eq('owner',UID).eq('col','inv').eq('id','datos').maybeSingle();if(!h||!h.updated_at||(REMOTE_AT&&h.updated_at<=REMOTE_AT))return;
+  const{data:rm}=await SB.from('docs').select('data,updated_at').eq('owner',UID).eq('col','inv').eq('id','datos').maybeSingle();if(!rm||!rm.data||PEND)return;S=mezclar(rm.data,S);S.cfg={...ini().cfg,...(rm.data.cfg||{}),...S.cfg};REMOTE_AT=rm.updated_at;estado('Actualizado con otro computador '+new Date().toTimeString().slice(0,5));
+  const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))RENDER_PEND=true;else render()}catch(_){}}
+setInterval(()=>{sincronizar();const a=document.activeElement;if(RENDER_PEND&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){RENDER_PEND=false;render()}},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincronizar()});
 /* ---------- reservas con abono ---------- */
 const reservado=id=>(S.res||[]).filter(r=>r.estado==='abierta').reduce((a,r)=>a+r.items.filter(x=>x.prod===id).reduce((b,x)=>b+x.cant,0),0);
 const dispo=id=>stock(id)-reservado(id);
@@ -370,7 +385,7 @@ $('bVender').addEventListener('click',()=>{const m=$('msgVen');m.className='msg 
   S.ventas=S.ventas||[];S.ventas.push(v);CARRO.forEach(x=>{const p=prod(x.prod);if(p.cat==='Servicios')return;const c2=cat(p.cat).ctrl;S.mov.push({id:uid(),t:Date.now(),fecha:f,tipo:'S',motivo:'Venta',prod:p.id,cant:x.cant,unit:Math.round(x.precio*fk/1.19),td:'TK',folio:tk,rut,nom:v.cli,af:c2&&af?String(+af):'',aut:v.aut,serie:x.serie,obs:'',venta:vid})});
   CARRO=[];['cCli','cRut','cAut','cDesc','cPaga','cRaz','cGiro','cDir','cMail'].forEach(i=>$(i).value='');guardar();m.className='msg';m.textContent=`Venta ${tk} registrada por $${fmt(v.total)}${v.vuelto?` · vuelto $${fmt(v.vuelto)}`:''}. Emite la ${doc==='Factura'?'factura':'boleta'} en el SII y anota su número en la lista.`;render();imprimir(ticketHTML(v),'Ticket '+tk)});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.tk){const v=(S.ventas||[]).find(z=>z.id===b.dataset.tk);if(v)imprimir(ticketHTML(v),'Ticket '+v.tk)}
-  if(b.dataset.vdel&&confirm('¿Anular esta venta? Se devuelve el stock.')){S.mov=S.mov.filter(m=>m.venta!==b.dataset.vdel);S.ventas=S.ventas.filter(v=>v.id!==b.dataset.vdel);guardar();render()}});
+  if(b.dataset.vdel&&confirm('¿Anular esta venta? Se devuelve el stock.')){S.mov.filter(m=>m.venta===b.dataset.vdel).forEach(m=>tumba(m.id));tumba(b.dataset.vdel);S.mov=S.mov.filter(m=>m.venta!==b.dataset.vdel);S.ventas=S.ventas.filter(v=>v.id!==b.dataset.vdel);guardar();render()}});
 document.addEventListener('change',e=>{const i=e.target.dataset&&e.target.dataset.bol;if(!i)return;const v=(S.ventas||[]).find(z=>z.id===i),n=e.target.value.trim();if(!v||!n)return;v.bol=n;S.mov.forEach(m=>{if(m.venta===v.id){m.td='BE';m.folio=n}});guardar();setTimeout(render,0)});
 $('vMes').addEventListener('input',render);['rDes','rHas'].forEach(i=>$(i).addEventListener('change',pintarCont));$('bCsv').addEventListener('click',csvCont);$('bContImp').addEventListener('click',()=>{pintarCont();imprimir(`<h2 style="text-align:center">${esc(S.cfg.nombre||'')}</h2><h3 style="text-align:center">Movimiento de inventario por centro de costo · ${fdm($('rDes').value)} al ${fdm($('rHas').value)}</h3><table border="1" cellpadding="4" style="width:100%;border-collapse:collapse;font-size:11px"><tr><th>Categoría</th><th>Inv. inicial</th><th>Compras</th><th>Otras entradas</th><th>Costo de ventas</th><th>Otras salidas</th><th>Inv. final</th><th>Ventas netas</th><th>Margen</th></tr>${$('tCont').innerHTML}</table><p style="font-size:11px">Valorización a costo promedio ponderado. Montos netos de IVA. Documento de apoyo interno.</p>`,'Inventario para el contador')});
 $('bInf').addEventListener('click',()=>{const mes=$('iMes').value||hoy().slice(0,7),[y,m]=mes.split('-');imprimir(informeHTML(mes,$('iGru').value,$('iSolo').checked),`Informe armería ${MESN[+m-1].toLowerCase()} ${y}${$('iGru').value?' - '+$('iGru').value:''}`)});
