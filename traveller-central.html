@@ -269,8 +269,8 @@ viajes(){
 },
 conductores(){
   return `<div class="bar"><h2>Conductores</h2><button class="btn p" data-newc>+ Agregar conductor</button></div>
-  ${db.conductores.length?`<table class="stack"><thead><tr><th>Nombre</th><th>RUT</th><th>Teléfono</th><th>Licencia</th><th>Viajes</th><th></th></tr></thead><tbody>
-  ${db.conductores.map(c=>`<tr><td>${esc(c.nombre)}</td><td>${esc(c.rut)}</td><td>${esc(c.telefono)}</td><td>${esc(c.licencia)}</td><td>${db.viajes.filter(t=>t.conductor_id===c.id&&t.estado!=='Cancelado').length}</td><td><button class="btn s" data-editc="${esc(c.id)}">Editar</button></td></tr>`).join('')}
+  ${db.conductores.length?`<table class="stack"><thead><tr><th>Nombre</th><th>RUT</th><th>Teléfono</th><th>Licencia</th><th>App del celular</th><th>Viajes</th><th></th></tr></thead><tbody>
+  ${db.conductores.map(c=>`<tr><td>${esc(c.nombre)}</td><td>${esc(c.rut)}</td><td>${esc(c.telefono)}</td><td>${esc(c.licencia)}</td><td>${c.usuario_id?'✓ Ya entró':c.email?'Correo: '+esc(c.email)+' (aún no entra)':'Sin correo'}</td><td>${db.viajes.filter(t=>t.conductor_id===c.id&&t.estado!=='Cancelado').length}</td><td><button class="btn s" data-editc="${esc(c.id)}">Editar</button></td></tr>`).join('')}
   </tbody></table>`:'<div class="empty">Aún no hay conductores. Agrega el primero.</div>'}`;
 },
 vehiculos(){
@@ -388,9 +388,9 @@ function formViaje(t){
 }
 let formGeo=null;
 function formConductor(c){
-  const n=!c;c=c||{nombre:'',rut:'',telefono:'',licencia:'',activo:true};
-  abrir(`<h2>${n?'Nuevo conductor':'Editar conductor'}</h2><div class="f2">${campo('nombre','Nombre completo *',c.nombre,'text','full')}${campo('rut','RUT',c.rut)}${campo('telefono','Teléfono',c.telefono,'tel')}${campo('licencia','Clase de licencia',c.licencia)}${sel('activo','¿Trabaja actualmente?',[['si','Sí'],['no','No']],c.activo===false?'no':'si')}</div>${pie(!n)}`,async()=>{
-    const o={nombre:fv('nombre'),rut:fv('rut'),telefono:fv('telefono'),licencia:fv('licencia'),activo:fv('activo')==='si'};if(!o.nombre)return 'Escribe el nombre.';
+  const n=!c;c=c||{nombre:'',rut:'',telefono:'',licencia:'',email:'',activo:true};
+  abrir(`<h2>${n?'Nuevo conductor':'Editar conductor'}</h2><div class="f2">${campo('nombre','Nombre completo *',c.nombre,'text','full')}${campo('rut','RUT',c.rut)}${campo('telefono','Teléfono',c.telefono,'tel')}${campo('licencia','Clase de licencia',c.licencia)}${campo('email','Correo para entrar a la app del celular',c.email,'email','full')}${sel('activo','¿Trabaja actualmente?',[['si','Sí'],['no','No']],c.activo===false?'no':'si')}</div>${pie(!n)}`,async()=>{
+    const o={nombre:fv('nombre'),rut:fv('rut'),telefono:fv('telefono'),licencia:fv('licencia'),email:fv('email').toLowerCase()||null,activo:fv('activo')==='si'};if(!o.nombre)return 'Escribe el nombre.';
     return guardar('conductores',n?null:c.id,o)});
   if(!n)botonBorrar('conductores',c.id,'Conductor eliminado');
 }
