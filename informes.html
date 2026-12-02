@@ -32,6 +32,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 #ov{position:fixed;inset:0;z-index:50;background:rgba(10,12,18,.82);display:flex;align-items:center;justify-content:center;padding:16px}
 #ov .panel{max-width:440px;width:100%}
 #print{display:none}
+.items td{padding:4px}.items input,.items select{width:100%}
+.chk{flex-direction:row!important;align-items:center;gap:8px;font-weight:400!important;color:var(--ink)!important}.chk input{min-height:18px;width:18px}
+.ocf{font:11px/1.35 Arial,sans-serif;color:#000;max-width:720px;margin:0 auto}.ocf h3{text-align:center;font-size:12.5px;margin:0 0 14px;font-weight:400}.ocf table{width:100%;border-collapse:collapse;margin-bottom:6px}.ocf td{border:1px solid #000;padding:3px 5px;vertical-align:top}.ocf .sin td{border:none}.ocf .sin .fe td{border:1px solid #000}.ocf .c{text-align:center}.ocf .sec{font-weight:700;margin:10px 0 4px}.ocf .lb{width:30%}.ocf .x{width:18px;text-align:center;font-weight:700}.ocf p{margin:8px 0;text-align:justify}.ocf .fir{display:flex;justify-content:space-between;margin-top:60px;text-align:center}.ocf .fir div{width:42%;border-top:1px solid #000;padding-top:4px}
 @media print{@page{size:letter;margin:12mm 12mm 14mm}#print{padding:0!important}.blq{break-inside:avoid;page-break-inside:avoid}body>*:not(#print){display:none!important}#print{display:block;color:#000;background:#fff;font:13px/1.45 Arial,sans-serif}}
 </style>
 </head>
@@ -41,7 +44,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <div class="row" style="margin-left:auto" id="hBtns"><span class="note" id="estGuard"></span><select id="selArm" title="Cambiar de armería" style="max-width:260px"></select><button class="btn" id="bNueva" type="button">+ Nueva armería</button></div>
 </header>
 <nav id="tabs">
-  <button data-t="todas" class="on">Todas las armerías</button><button data-t="datos">Datos de la armería</button><button data-t="mov">Movimientos</button><button data-t="prod">Productos y saldos</button><button data-t="inf">Informe del mes</button>
+  <button data-t="todas" class="on">Todas las armerías</button><button data-t="datos">Datos de la armería</button><button data-t="mov">Movimientos</button><button data-t="prod">Productos y saldos</button><button data-t="inf">Informe del mes</button><button data-t="oc">Órdenes de compra</button>
 </nav>
 <main>
 <section data-v="todas">
@@ -80,6 +83,23 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <div class="row" style="margin-top:8px"><button class="btn" id="bPres" type="button"></button><span class="note" id="presTxt"></span></div></div>
   <div class="panel"><h2>Vista previa</h2><div id="iPrev" style="background:#fff;color:#000;padding:12px;border-radius:8px;max-height:70vh;overflow:auto"></div></div>
 </section>
+<section data-v="oc" class="hide">
+  <div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0" id="ocTit">Nueva orden de compra</h2><span class="note" id="ocNum"></span></div>
+    <p class="note">Formulario «Solicitud de autorización para compra e inscripción de arma de fuego y/o munición». El vendedor es la armería; el comprador es el club o la persona. Los compradores se guardan solos para la próxima vez.</p>
+    <div class="grid"><label>Fecha<input type="date" id="oFec"></label><label>Autoridad fiscalizadora<select id="oAF"></select></label><label>Vendedor (armería)<select id="oVen"></select></label></div>
+    <h2 style="margin-top:14px">Datos del comprador</h2>
+    <div class="grid"><label>Buscar comprador guardado<input id="oBus" list="dlComp" placeholder="RUT o nombre"></label><datalist id="dlComp"></datalist>
+      <label>Nombre o razón social<input id="cNom"></label><label>RUT<input id="cRut"></label><label>Dirección<input id="cDir"></label><label>Región<input id="cReg" value="METROPOLITANA"></label><label>Ciudad<input id="cCiu" value="SANTIAGO"></label><label>Comuna<input id="cCom"></label></div>
+    <h2 style="margin-top:14px">Productos</h2>
+    <div class="scroll"><table class="items"><thead><tr><th style="width:110px">Cantidad</th><th>Descripción del producto</th><th style="width:260px">Producto del informe (opcional)</th><th></th></tr></thead><tbody id="oItems"></tbody></table></div>
+    <div class="row" style="margin-top:6px"><button class="btn sm" id="bItem" type="button">+ Agregar producto</button></div>
+    <h2 style="margin-top:14px">Documentos que se adjuntan</h2><div id="oDocs"></div>
+    <div class="row" style="margin-top:12px"><button class="btn acc" id="bOC" type="button">💾 Guardar e imprimir</button><button class="btn" id="bOCLimpiar" type="button">Limpiar / nueva</button><span class="msg" id="msgOC"></span></div>
+  </div>
+  <div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Órdenes emitidas</h2><input id="qOC" placeholder="Buscar comprador, RUT o armería"></div>
+    <div class="scroll" style="margin-top:10px"><table><thead><tr><th>N°</th><th>Fecha</th><th>Comprador</th><th>Vendedor</th><th>Productos</th><th>Estado</th><th></th></tr></thead><tbody id="tOC"></tbody></table></div>
+    <p class="note">«Al informe» anota la venta como salida (TD «OC») en el informe mensual de la armería, para los productos que tengan elegido su «producto del informe».</p></div>
+</section>
 </main>
 <div id="print"></div>
 
@@ -99,7 +119,7 @@ const mesTit=ym=>{const[y,m]=String(ym).split('-');return MESN[+m-1].toLowerCase
 const PROD_DEF=[['Munición proyectil único',['PROYECTIL UNICO CALIBRE 9mm.','PROYECTIL UNICO CALIBRE 22','PROYECTIL UNICO CALIBRE 38','PROYECTIL UNICO CALIBRE 6,35','PROYECTIL UNICO CALIBRE 7,65','PROYECTIL UNICO CALIBRE 32','PROYECTIL UNICO CALIBRE 380','PROYECTIL UNICO CALIBRE 40','PROYECTIL UNICO CALIBRE 45','PROYECTIL UNICO CALIBRE 44','PROYECTIL UNICO CALIBRE 308','PROYECTIL UNICO CALIBRE 357','PROYECTIL UNICO CALIBRE 44-40']],['Proyectil múltiple',['PROYECTILES CALIBRE 12','PROYECTILES CALIBRE 16','PROYECTILES CALIBRE 20','PROYECTILES CALIBRE 32','PROYECTILES CALIBRE 28','PROYECTILES CALIBRE 36']],['Pistolas y revólveres',['PISTOLA CALIBRE .22','PISTOLA CALIBRE 40','PISTOLA CALIBRE 380','PISTOLA CALIBRE 9mm.','REVOLVER CALIBRE 22','REVOLVER CALIBRE 38']],['Escopetas y rifles',['ESCOPETA CALIBRE 12','ESCOPETA CALIBRE 16','ESCOPETA CALIBRE 20','ESCOPETA CALIBRE 36','RIFLE CALIBRE 22']],['Cargadores',['CARGADORES']],['Gas',['AEROSOLES LACRIMOGENOS']],['Electroshock',['ELECTROSHOCK']]];
 const INF_G=[['Balas',['Munición proyectil único']],['Cartuchos',['Proyectil múltiple']],['Armas largas',['Escopetas y rifles']],['Armas cortas, gas pimienta y electroshock',['Pistolas y revólveres','Cargadores','Gas','Electroshock']]];
 const prodIni=()=>PROD_DEF.flatMap(([h,L])=>L.map(n=>({id:uid(),hoja:h,nom:n,ini:0,desde:''})));
-const nueva=raz=>({cab:{raz:raz||'',rut:'',rubro:'COMERCIANTE DE MUNICION',resol:'',dir:'',ciudad:'',insc:'',reg:'',rep:'',af:'',emi:''},prods:prodIni(),mov:[],pres:{}});
+const nueva=raz=>({cab:{raz:raz||'',rut:'',rubro:'COMERCIANTE DE MUNICION',resol:'',dir:'',region:'METROPOLITANA',ciudad:'SANTIAGO',comuna:'',insc:'',reg:'',rep:'',af:'',emi:''},prods:prodIni(),mov:[],pres:{}});
 
 /* ---------- nube ---------- */
 const SUPA={url:'https://rtvedgrgqoamrmvqwayh.supabase.co',key:'sb_publishable_ArR2hcpJtuLqBZFt2wfqTQ_-TwvnM8b'};
@@ -125,7 +145,7 @@ window.addEventListener('pagehide',()=>{if(tG){clearTimeout(tG);guardarYa()}});
 
 /* ---------- cálculos ---------- */
 const afDeComuna=c=>{const n=norm(c).trim();return AF.find(a=>a.comunas.some(x=>norm(x)===n))};
-function cabD(X){const K=X.cab||{};return{...K,rubro:K.rubro||'COMERCIANTE DE MUNICION',af:K.af||((afDeComuna(K.ciudad)||{}).cod||''),emi:K.emi||hoy()}}
+function cabD(X){const K=X.cab||{};return{...K,rubro:K.rubro||'COMERCIANTE DE MUNICION',af:K.af||((afDeComuna(K.comuna)||afDeComuna(K.ciudad)||{}).cod||''),emi:K.emi||hoy()}}
 function saldoAntes(X,pr,mes){let x=+pr.ini||0;X.mov.forEach(m=>{if(m.prod===pr.id&&m.mes<mes&&(!pr.desde||m.mes>=pr.desde))x+=(+m.ent||0)-(+m.sal||0)});return x}
 const movMes=(X,mes)=>X.mov.filter(m=>m.mes===mes).sort((a,b)=>a.fecha.localeCompare(b.fecha));
 const negativos=(X,mes)=>X.prods.filter(p=>{let x=saldoAntes(X,p,mes);return movMes(X,mes).filter(m=>m.prod===p.id).some(m=>(x+=(+m.ent||0)-(+m.sal||0))<0)});
@@ -138,6 +158,30 @@ function informeHTML(X,mes,solo,grupo){const K=cabD(X),[y,m]=mes.split('-'),mesT
     return`<div class="blq"><div style="font-weight:700;margin:12px 0 4px">${esc(p.nom)}</div><table style="width:100%;border-collapse:collapse;font-size:11px" border="1" cellpadding="3"><tr><th colspan="4">DOCUMENTO</th><th rowspan="2">NOMBRE</th><th rowspan="2">SALDO INICIAL</th><th rowspan="2">ENTRADAS</th><th rowspan="2">SALIDAS</th><th rowspan="2">SALDO FINAL</th></tr><tr><th>FECHA</th><th>TD</th><th>AUTOR. FISC.</th><th>RUT</th></tr>${L.length?L.map(mv=>{const si=x;x+=(+mv.ent||0)-(+mv.sal||0);return`<tr><td>${fdm(mv.fecha)}</td><td>${esc(mv.td)}</td><td>${esc(mv.af)}</td><td>${esc(mv.rut)}</td><td>${esc(mv.nom)}</td><td align="right">${fmt(si)}</td><td align="right">${fmt(mv.ent)}</td><td align="right">${fmt(mv.sal)}</td><td align="right">${fmt(x)}</td></tr>`}).join(''):`<tr><td colspan="5" align="center">SIN MOV.</td><td align="right">${fmt(x)}</td><td align="right">0</td><td align="right">0</td><td align="right">${fmt(x)}</td></tr>`}</table></div>`}).join('')}<div class="blq">${firma}</div></div>`:''}).join('')}
 function imprimir(html,tit){$('print').innerHTML=html;const t0=document.title;if(tit)document.title=tit;setTimeout(()=>{window.print();setTimeout(()=>{document.title=t0},800)},150)}
 
+/* ---------- órdenes de compra ---------- */
+const DOCS=['CERTIFICADO DE ANTECEDENTES PARA FINES ESPECIALES.','EXAMEN DE CONOCIMIENTO SOBRE USO Y CONSERVACIÓN DE ARMA DE FUEGO, RENDIDO Y APROBADO.','CERTIFICADO MEDICO QUE ACREDITA BUENA SALUD FÍSICA Y MENTAL','FOTOCOPIA CERTIFICADO DE ASISTENCIA TÉCNICA DEL BPCH. (El que debe ser adjuntado por la Casa Comercial)'];
+let CFG={comp:[],ocs:[],sigOC:1},tC=null,ocEdit=null,ocItems=[{c:'',d:'',p:''}],ocDocs=[true,true,true,true];
+async function cargarCfg(){const{data}=await SB.from('docs').select('data').eq('owner',UID).eq('col','infcfg').eq('id','datos').maybeSingle();if(data&&data.data)CFG={comp:[],ocs:[],sigOC:1,...data.data}}
+function guardarCfg(){estado('Guardando…');clearTimeout(tC);tC=setTimeout(async()=>{const{error}=await SB.from('docs').upsert({owner:UID,col:'infcfg',id:'datos',data:CFG,updated_at:new Date().toISOString()});estado(error?'⚠️ No se pudo guardar: '+error.message:'Guardado en la nube')},400)}
+const rutN=r=>norm(r).replace(/[^0-9k]/g,'');
+function ocHTML(o){const V=o.ven||{},C=o.comp||{},[y,m,d]=(o.fecha||'--').split('-'),af=AF.find(a=>+a.cod===+o.af),it=o.items.filter(x=>x.c||x.d);while(it.length<3)it.push({c:'',d:''});
+  const lugar=X=>`<table><tr><td class="c" style="width:33%">${esc((X.region||'').toUpperCase())}</td><td class="c" style="width:33%">${esc((X.ciudad||'').toUpperCase())}</td><td class="c">${esc((X.comuna||'').toUpperCase())}</td></tr><tr><td class="c">REGIÓN</td><td class="c">CIUDAD</td><td class="c">COMUNA</td></tr></table>`;
+  return`<div class="ocf"><h3>SOLICITUD DE AUTORIZACIÓN PARA COMPRA E INSCRIPCIÓN DE ARMA DE FUEGO Y/O MUNICIÓN</h3>
+  <table class="sin"><tr><td style="width:46%;padding:0"><table class="fe"><tr><td style="width:70px">FECHA:</td><td class="c">${esc(d)}</td><td class="c">${esc(m)}</td><td class="c">${esc(y)}</td></tr></table></td><td style="padding-left:16px">AUTORIDAD FISCALIZADORA: <b>${af?'AF '+(+af.cod)+' '+esc(af.nom):''}</b></td></tr></table>
+  <div class="sec">DATOS DEL COMPRADOR</div><table><tr><td class="lb">NOMBRE O RAZON SOCIAL:</td><td>${esc((C.nom||'').toUpperCase())}</td><td style="width:40px">RUT:</td><td style="width:110px">${esc(C.rut)}</td></tr><tr><td>DIRECCIÓN:</td><td colspan="3">${esc((C.dir||'').toUpperCase())}</td></tr></table>${lugar(C)}
+  <div class="sec">DATOS DEL VENDEDOR</div><table><tr><td class="lb">NOMBRE O RAZON SOCIAL</td><td>${esc((V.raz||'').toUpperCase())}</td><td style="width:40px">RUT.:</td><td style="width:110px">${esc(V.rut)}</td></tr><tr><td>DIRECCIÓN:</td><td colspan="3">${esc((V.dir||'').toUpperCase())}</td></tr></table>${lugar(V)}
+  <table style="margin-top:8px"><tr><td class="c" style="width:22%">CANTIDAD<br>AUTORIZADA</td><td class="c">DESCRIPCIÓN Y CANTIDAD DEL PRODUCTO AUTORIZADO</td></tr>${it.map(x=>`<tr><td class="c" style="height:24px">${x.c?fmt(x.c):''}</td><td>${esc((x.d||'').toUpperCase())}</td></tr>`).join('')}</table>
+  <div class="sec" style="font-weight:400;margin-top:16px">DOCUMENTOS QUE SE ADJUNTAN CONFORME A REQUISITOS</div><table>${DOCS.map((t,i)=>`<tr><td class="x">${o.docs&&o.docs[i]?'X':''}</td><td>${esc(t)}</td></tr>`).join('')}</table>
+  <p>Nota: La Autoridad Fiscalizadora entregará al solicitante una copia de la solicitud y toda la documentación, la que deberá ser presentada incluyendo el Banco de Pruebas, por el solicitante o quién lo represente con poder notarial, al momento de solicitar la Autorización para Comprar.</p>
+  <p>El domicilio indicado en los “Datos del Comprador”, constituye declaración jurada simple, para acreditar domicilio, según lo establece la letra b) del artículo 5 A de la Ley de Control de Armas, emitida en forma voluntaria, para el sólo efecto de ser presentada ante la Autoridad Fiscalizadora correspondiente y sin responsabilidad ulterior para esa autoridad, asumiendo la veracidad de lo dicho, para todos los efectos legales.</p>
+  <div class="fir"><div>FIRMA OPERADOR MODULO DE<br>ATENCIÓN DE PÚBLICO</div><div>FIRMA SOLICITANTE</div></div></div>`}
+function pintarItems(){const X=A[$('oVen').value]||S();const ops=X?X.prods:[];
+  $('oItems').innerHTML=ocItems.map((x,i)=>`<tr><td><input data-oi="${i}|c" value="${esc(x.c)}" inputmode="numeric"></td><td><input data-oi="${i}|d" value="${esc(x.d)}" placeholder="Ej: MUNICIÓN CALIBRE 9 MM, 500 UNIDADES"></td><td><select data-oi="${i}|p"><option value="">—</option>${ops.map(p=>`<option value="${p.id}" ${p.id===x.p?'selected':''}>${esc(p.nom)}</option>`).join('')}</select></td><td><button class="btn sm" data-oidel="${i}" type="button">Quitar</button></td></tr>`).join('');
+  $('oDocs').innerHTML=DOCS.map((t,i)=>`<label class="chk"><input type="checkbox" data-odoc="${i}" ${ocDocs[i]?'checked':''}> ${esc(t)}</label>`).join('')}
+function ocLimpiar(){ocEdit=null;ocItems=[{c:'',d:'',p:''}];ocDocs=[true,true,true,true];['oBus','cNom','cRut','cDir','cCom'].forEach(i=>$(i).value='');$('cReg').value='METROPOLITANA';$('cCiu').value='SANTIAGO';$('oFec').value=hoy();$('oAF').value='';$('msgOC').textContent='';render()}
+function ocCargar(o){ocEdit=o.id;$('oFec').value=o.fecha;$('oAF').value=o.af||'';if(A[o.venId])$('oVen').value=o.venId;const C=o.comp||{};$('cNom').value=C.nom||'';$('cRut').value=C.rut||'';$('cDir').value=C.dir||'';$('cReg').value=C.region||'';$('cCiu').value=C.ciudad||'';$('cCom').value=C.comuna||'';ocItems=o.items.map(x=>({...x}));ocDocs=(o.docs||[]).slice();tab='oc';render();scrollTo(0,0)}
+const ESTOC=['Borrador','Presentada','Autorizada','Rechazada','Comprada'];
+
 /* ---------- pantallas ---------- */
 const kp=a=>a.map(([l,v,c])=>`<div class="kpi"><span>${l}</span><strong class="${c||''}">${v}</strong></div>`).join('');
 const ids=()=>Object.keys(A).sort((a,b)=>(A[a].cab.raz||'').localeCompare(A[b].cab.raz||''));
@@ -148,7 +192,7 @@ function render(){pintarSel();$('hNom').textContent=CID&&S()?S().cab.raz||'Infor
   if(tab==='todas'){const mes=$('tMes').value||(()=>{const d=new Date();d.setMonth(d.getMonth()-1);return d.toISOString().slice(0,7)})();$('tMes').value=mes;const L=ids();
     const pres=L.filter(i=>A[i].pres[mes]).length;$('tKpi').innerHTML=kp([['Armerías',L.length],['Informes presentados',`${pres} de ${L.length}`,pres===L.length&&L.length?'t-ok':'t-warn'],['Con saldos negativos',L.filter(i=>negativos(A[i],mes).length).length]]);
     $('tTodas').innerHTML=L.map(i=>{const X=A[i],M=movMes(X,mes),K=cabD(X),neg=negativos(X,mes);return`<tr><td><b>${esc(X.cab.raz||'(sin nombre)')}</b></td><td>${esc(X.cab.rut)}</td><td>${K.af?'AF '+(+K.af):'<span class="t-warn">falta</span>'}</td><td class="n">${M.length}</td><td class="n">${fmt(M.reduce((a,m)=>a+(+m.ent||0),0))}</td><td class="n">${fmt(M.reduce((a,m)=>a+(+m.sal||0),0))}</td><td>${neg.length?`<span class="t-bad">⚠ saldo negativo (${neg.length})</span>`:'<span class="t-ok">✔ ok</span>'}</td><td>${X.pres[mes]?`<span class="tag t-ok">Presentado ${fdm(X.pres[mes])}</span>`:'<span class="tag t-warn">Pendiente</span>'}</td><td style="white-space:nowrap"><button class="btn sm" data-abrir="${esc(i)}" type="button">Abrir</button> <button class="btn sm" data-imp="${esc(i)}" type="button">🖨️ Informe</button></td></tr>`}).join('')||'<tr><td colspan="9" class="note">Todavía no hay armerías. Aprieta «+ Nueva armería» arriba.</td></tr>'}
-  if(tab==='datos'){const K=S().cab,F=[['raz','Razón social'],['rut','RUT'],['rubro','Rubro'],['resol','Resolución'],['dir','Dirección'],['ciudad','Ciudad / comuna'],['insc','Inscripción anual'],['reg','Registro nacional'],['rep','Representante legal'],['emi','Fecha de emisión (vacío = hoy)']],afS=cabD(S()).af;
+  if(tab==='datos'){const K=S().cab,F=[['raz','Razón social'],['rut','RUT'],['rubro','Rubro'],['resol','Resolución'],['dir','Dirección'],['region','Región'],['ciudad','Ciudad'],['comuna','Comuna'],['insc','Inscripción anual'],['reg','Registro nacional'],['rep','Representante legal'],['emi','Fecha de emisión (vacío = hoy)']],afS=cabD(S()).af;
     $('dCab').innerHTML=F.map(([k,t])=>`<label>${t}<input data-cab="${k}" ${k==='emi'?'type="date"':''} value="${esc(K[k])}"></label>`).join('')+`<label>Autoridad fiscalizadora<select data-cab="af"><option value="">— elegir —</option>${AF.map(a=>`<option value="${a.cod}" ${a.cod===afS?'selected':''}>AF ${+a.cod} · ${esc(a.nom)}</option>`).join('')}</select><span class="note">${K.af?'':afS?'Propuesta según la ciudad':'Escribe la ciudad y se propone sola'}</span></label>`}
   if(tab==='mov'){const X=S();if(!$('mFec').value)$('mFec').value=hoy();if(!$('mMes').value)$('mMes').value=hoy().slice(0,7);if(!$('lMes').value)$('lMes').value=$('mMes').value;
     const v=$('mProd').value;$('mProd').innerHTML=X.prods.map(p=>`<option value="${p.id}">${esc(p.hoja)} · ${esc(p.nom)}</option>`).join('');if(v)$('mProd').value=v;
@@ -163,7 +207,12 @@ function render(){pintarSel();$('hNom').textContent=CID&&S()?S().cab.raz||'Infor
     $('iKpi').innerHTML=kp([['Movimientos del mes',L.length],['Entradas',fmt(L.reduce((a,m)=>a+(+m.ent||0),0))],['Salidas',fmt(L.reduce((a,m)=>a+(+m.sal||0),0))]]);
     $('iRev').innerHTML=(neg.length?`<p class="t-bad">⚠ REVISAR: saldo negativo en ${neg.map(p=>esc(p.nom)).join(', ')}.</p>`:'<p class="t-ok">✔ Sin saldos negativos.</p>')+(otro?`<p class="note">ℹ ${otro} documento(s) de otro mes informado(s) en este mes.</p>`:'')+(!X.cab.raz||!X.cab.rut?'<p class="t-warn">Faltan datos del encabezado (razón social o RUT): complétalos en «Datos de la armería».</p>':'');
     $('bPres').textContent=X.pres[mes]?'Marcar como pendiente':'✔ Marcar como presentado';$('presTxt').textContent=X.pres[mes]?'Presentado el '+fdm(X.pres[mes]):'';
-    $('iPrev').innerHTML=informeHTML(X,mes,$('iSolo').checked,s.value)||'<p>No hay productos para mostrar.</p>'}}
+    $('iPrev').innerHTML=informeHTML(X,mes,$('iSolo').checked,s.value)||'<p>No hay productos para mostrar.</p>'}
+  if(tab==='oc'){if(!$('oFec').value)$('oFec').value=hoy();if(!$('oAF').options.length)$('oAF').innerHTML='<option value="">— elegir —</option>'+AF.map(a=>`<option value="${+a.cod}">AF ${+a.cod} · ${esc(a.nom)}</option>`).join('');
+    const vv=$('oVen').value||CID;$('oVen').innerHTML=ids().map(i=>`<option value="${esc(i)}">${esc(A[i].cab.raz||'(sin nombre)')}</option>`).join('');$('oVen').value=A[vv]?vv:CID;
+    $('dlComp').innerHTML=CFG.comp.map(c=>`<option value="${esc(c.rut)} · ${esc(c.nom)}">`).join('');
+    $('ocTit').textContent=ocEdit?'Editar orden de compra':'Nueva orden de compra';const oe=CFG.ocs.find(o=>o.id===ocEdit);$('ocNum').textContent=oe?'N° '+oe.num:'Se numerará al guardar: OC-'+String(CFG.sigOC||1).padStart(4,'0');pintarItems();
+    const q=norm($('qOC').value);$('tOC').innerHTML=CFG.ocs.filter(o=>!q||norm([o.num,o.comp.nom,o.comp.rut,o.ven.raz].join(' ')).includes(q)).slice().reverse().map(o=>`<tr><td>${esc(o.num)}</td><td>${fdm(o.fecha)}</td><td>${esc(o.comp.nom)}<br><span class="note">${esc(o.comp.rut)}</span></td><td>${esc(o.ven.raz)}</td><td>${o.items.filter(x=>x.c||x.d).map(x=>esc((x.c?fmt(x.c)+' · ':'')+x.d)).join('<br>')}</td><td><select data-oest="${esc(o.id)}">${ESTOC.map(e=>`<option ${e===o.estado?'selected':''}>${e}</option>`).join('')}</select>${o.reg?'<br><span class="note t-ok">✔ en el informe</span>':''}</td><td style="white-space:nowrap"><button class="btn sm" data-ocp="${esc(o.id)}" type="button">🖨️</button> <button class="btn sm" data-oced="${esc(o.id)}" type="button">Editar</button> ${!o.reg&&o.items.some(x=>x.p&&+x.c)?`<button class="btn sm" data-ocreg="${esc(o.id)}" type="button">Al informe</button> `:''}<button class="btn sm" data-ocdel="${esc(o.id)}" type="button">Quitar</button></td></tr>`).join('')||'<tr><td colspan="7" class="note">Todavía no hay órdenes de compra.</td></tr>'}}
 
 async function abrir(id){if(tG){clearTimeout(tG);tG=null;await guardarYa()}CID=id;try{localStorage.setItem('infArm',id)}catch(_){}}
 
@@ -192,9 +241,38 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(t.dataset.movdel){S().mov=S().mov.filter(m=>m.id!==t.dataset.movdel);guardar();render()}
   if(t.dataset.pdel){if(S().mov.some(m=>m.prod===t.dataset.pdel)){alert('Ese producto tiene movimientos: no se puede quitar.');return}S().prods=S().prods.filter(p=>p.id!==t.dataset.pdel);guardar();render()}});
 
+$('bItem').addEventListener('click',()=>{ocItems.push({c:'',d:'',p:''});pintarItems()});
+$('oVen').addEventListener('change',pintarItems);
+$('qOC').addEventListener('input',render);
+$('oBus').addEventListener('change',()=>{const v=$('oBus').value,r=rutN(v.split('·')[0]),c=CFG.comp.find(x=>rutN(x.rut)===r)||CFG.comp.find(x=>norm(x.nom)===norm(v));if(!c)return;$('cNom').value=c.nom;$('cRut').value=c.rut;$('cDir').value=c.dir||'';$('cReg').value=c.region||'';$('cCiu').value=c.ciudad||'';$('cCom').value=c.comuna||'';const a=afDeComuna(c.comuna)||afDeComuna(c.ciudad);if(a&&!$('oAF').value)$('oAF').value=+a.cod});
+$('cCom').addEventListener('change',()=>{const a=afDeComuna($('cCom').value);if(a)$('oAF').value=+a.cod});
+$('bOCLimpiar').addEventListener('click',ocLimpiar);
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.oi){const[i,k]=t.dataset.oi.split('|');ocItems[+i][k]=k==='c'?num(t.value):t.value}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.oi){const[i,k]=t.dataset.oi.split('|');ocItems[+i][k]=k==='c'?num(t.value):t.value;if(k==='p'&&t.value&&!ocItems[+i].d){const X=A[$('oVen').value];const p=X&&X.prods.find(z=>z.id===t.value);if(p){ocItems[+i].d=p.nom;pintarItems()}}}
+  if(t.dataset.odoc!==undefined)ocDocs[+t.dataset.odoc]=t.checked;
+  if(t.dataset.oest){const o=CFG.ocs.find(x=>x.id===t.dataset.oest);if(o){o.estado=t.value;guardarCfg()}}});
+$('bOC').addEventListener('click',()=>{const m=$('msgOC');m.className='msg err';const X=A[$('oVen').value];
+  const C={nom:$('cNom').value.trim(),rut:$('cRut').value.trim(),dir:$('cDir').value.trim(),region:$('cReg').value.trim(),ciudad:$('cCiu').value.trim(),comuna:$('cCom').value.trim()};
+  if(!X){m.textContent='Primero crea la armería vendedora.';return}if(!C.nom||!C.rut){m.textContent='Escribe el nombre y el RUT del comprador.';return}if(!$('oFec').value){m.textContent='Escribe la fecha.';return}
+  const items=ocItems.filter(x=>x.c||x.d);if(!items.length){m.textContent='Agrega al menos un producto.';return}
+  const K=X.cab,ven={raz:K.raz,rut:K.rut,dir:K.dir,region:K.region,ciudad:K.ciudad,comuna:K.comuna};
+  let o=CFG.ocs.find(x=>x.id===ocEdit);
+  if(o)Object.assign(o,{fecha:$('oFec').value,af:$('oAF').value,venId:$('oVen').value,ven,comp:C,items,docs:ocDocs.slice()});
+  else{o={id:uid(),num:'OC-'+String(CFG.sigOC||1).padStart(4,'0'),fecha:$('oFec').value,af:$('oAF').value,venId:$('oVen').value,ven,comp:C,items,docs:ocDocs.slice(),estado:'Borrador',reg:false};CFG.ocs.push(o);CFG.sigOC=(CFG.sigOC||1)+1}
+  const i=CFG.comp.findIndex(x=>rutN(x.rut)===rutN(C.rut));if(i>=0)CFG.comp[i]=C;else CFG.comp.push(C);
+  guardarCfg();imprimir(ocHTML(o),`Orden de compra ${o.num} ${C.nom}`);ocLimpiar();$('msgOC').className='msg';$('msgOC').textContent=`Orden ${o.num} guardada.`});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button');if(!t)return;
+  if(t.dataset.oidel!==undefined){ocItems.splice(+t.dataset.oidel,1);if(!ocItems.length)ocItems.push({c:'',d:'',p:''});pintarItems()}
+  const o=CFG.ocs.find(x=>x.id===(t.dataset.ocp||t.dataset.oced||t.dataset.ocreg||t.dataset.ocdel));if(!o)return;
+  if(t.dataset.ocp)imprimir(ocHTML(o),`Orden de compra ${o.num} ${o.comp.nom}`);
+  if(t.dataset.oced)ocCargar(o);
+  if(t.dataset.ocdel&&confirm(`¿Quitar la orden ${o.num} del registro?`)){CFG.ocs=CFG.ocs.filter(x=>x!==o);guardarCfg();render()}
+  if(t.dataset.ocreg){const X=A[o.venId];if(!X){alert('La armería de esta orden ya no existe.');return}const L=o.items.filter(x=>x.p&&+x.c);if(!confirm(`Se anotarán ${L.length} salida(s) con TD «OC» en el informe de ${X.cab.raz}, con fecha ${fdm(o.fecha)}. ¿Seguir?`))return;
+    L.forEach(x=>X.mov.push({id:uid(),fecha:o.fecha,mes:o.fecha.slice(0,7),prod:x.p,td:'OC',af:o.af||'',rut:o.comp.rut,nom:o.comp.nom.toUpperCase(),ent:0,sal:+x.c,oc:o.id}));o.reg=true;guardarYa(o.venId);guardarCfg();render()}});
+
 /* ---------- inicio ---------- */
 (async()=>{try{const u=await ingresar();UID=u.id;const b=document.createElement('button');b.className='btn';b.type='button';b.textContent='🔒 Cerrar sesión';b.title='Sesión de '+u.email;b.onclick=async()=>{if(tG){clearTimeout(tG);await guardarYa()}await SB.auth.signOut();location.reload()};$('hBtns').append(b);
-  estado('Cargando…');await cargarTodas();let last='';try{last=localStorage.getItem('infArm')||''}catch(_){}CID=A[last]?last:(ids()[0]||null);estado('Guardado en la nube');render()}catch(e){estado('⚠️ '+(e.message||e));render()}})();
+  estado('Cargando…');await cargarTodas();await cargarCfg();let last='';try{last=localStorage.getItem('infArm')||''}catch(_){}CID=A[last]?last:(ids()[0]||null);estado('Guardado en la nube');render()}catch(e){estado('⚠️ '+(e.message||e));render()}})();
 })();
 </script>
 </body>
