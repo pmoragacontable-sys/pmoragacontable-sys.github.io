@@ -45,7 +45,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <body>
 <header>
   <img id="hLogo" class="hide" alt="Logo del club">
-  <div><h1 id="hNom">Socios y cuotas</h1><p class="sub" id="hSub">Programa de socios, cuotas y recibos para clubes · <span id="ver">Versión 26-11-2026 · 17:40</span></p></div>
+  <div><h1 id="hNom">Socios y cuotas</h1><p class="sub" id="hSub">Programa de socios, cuotas y recibos para clubes · <span id="ver">Versión 01-12-2026 · 21:30</span></p></div>
   <div class="row" style="margin-left:auto" id="hBtns"><select id="selClub" title="Cambiar de club" style="max-width:230px"></select><button class="btn" id="bClubNew" type="button">+ Nuevo club</button><button class="btn" id="bResp" type="button">💾 Respaldo</button><label class="btn" style="flex-direction:row;color:var(--ink)">📂 Restaurar<input type="file" id="fResp" accept=".json" class="hide"></label></div>
 </header>
 <nav id="tabs">
@@ -58,7 +58,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <div class="panel"><h2>¿Cuánto han pagado y cuánto deben?</h2><div id="gTot"></div><h2 style="margin-top:18px">Recaudación por mes</h2><div id="gMes"></div><h2 style="margin-top:18px">Socios según su estado</h2><div id="gEst"></div></div>
   <div class="panel">
     <h2>Cargar desde el Excel del club</h2>
-    <p class="note">Sirve con dos planillas: <b>«Contabilidad del club»</b> (hojas Parametros, Socios y Registro), que <b>actualiza</b> los socios y los pagos del año sin borrar direcciones, armas ni asistencia; o <b>«Control de socios y cuotas»</b> (hojas Parametros, Socios y Pagos), que <b>reemplaza</b> los datos del club.</p>
+    <p class="note">También sirve la <b>planilla de fichas de socios</b> (columnas FECHA NAC, N° SOCIO, APELLIDOS NOMBRES, RUT, PROFESIÓN, DIRECCIÓN, CONTACTO): agrega la fecha de nacimiento y la profesión, y completa RUT, dirección o teléfono solo donde falten.</p><p class="note">Sirve con dos planillas: <b>«Contabilidad del club»</b> (hojas Parametros, Socios y Registro), que <b>actualiza</b> los socios y los pagos del año sin borrar direcciones, armas ni asistencia; o <b>«Control de socios y cuotas»</b> (hojas Parametros, Socios y Pagos), que <b>reemplaza</b> los datos del club.</p>
     <label class="btn" style="display:inline-flex;flex-direction:row;color:var(--ink)">Elegir Excel<input type="file" id="fXls" accept=".xlsx,.xls" class="hide"></label>
     <p class="msg" id="msgXls"></p>
   </div>
@@ -86,7 +86,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <section data-v="soc" class="hide">
   <div class="panel">
     <div class="row" style="justify-content:space-between"><h2 style="margin:0">Socios (<span id="nSoc"></span>)</h2><div class="row"><input id="qSoc" placeholder="Buscar por nombre, RUT o N°" style="min-width:240px"><button class="btn acc" id="bSocNew" type="button">+ Nuevo socio</button><button class="btn" id="bLista2" type="button">📋 Listado vigentes</button></div></div>
-    <div class="scroll" style="margin-top:10px"><table><thead><tr><th>N°</th><th>Nombre</th><th>RUT</th><th>Dirección</th><th>Teléfono</th><th>Estado</th><th class="n">Anualidad</th><th></th></tr></thead><tbody id="tSoc"></tbody></table></div>
+    <div class="scroll" style="margin-top:10px"><table><thead><tr><th>N°</th><th>Nombre</th><th>RUT</th><th>Dirección</th><th>Teléfono</th><th>Nacimiento</th><th>Estado</th><th class="n">Anualidad</th><th></th></tr></thead><tbody id="tSoc"></tbody></table></div>
   </div>
 </section>
 <!-- PAGOS -->
@@ -234,6 +234,7 @@ function estado(t){let el=$('estGuard');if(!el){el=document.createElement('span'
 /* ---------- cálculos ---------- */
 const club=()=>S.club;
 const socio=n=>S.socios.find(s=>String(s.num)===String(n));
+const edad=f=>{if(!f)return'';const h=hoy(),[y,m,d]=f.split('-').map(Number),[Y,M,D]=h.split('-').map(Number);return Y-y-((M<m||(M===m&&D<d))?1:0)};
 const valorDe=s=>+s.esp||+club().valor||0;
 const pagosDe=(n,an)=>S.pagos.filter(p=>String(p.num)===String(n)&&(an===undefined||+p.anio===+an));
 function cuotasTot(){return(club().cuotas||[]).reduce((a,c)=>a+(+c.monto||0),0)}
@@ -270,13 +271,13 @@ function render(){cab();document.querySelectorAll('[data-v]').forEach(s=>s.class
     $('tCuo').innerHTML=(C.cuotas||[]).map((c,i)=>`<tr><td><input data-cuo="${i}|n" value="${esc(c.n)}"></td><td><input type="date" data-cuo="${i}|vence" value="${esc(c.vence)}"></td><td class="n"><input data-cuo="${i}|monto" value="${fmt(c.monto)}" inputmode="numeric" style="text-align:right;max-width:140px"></td><td><button class="btn sm" data-cuodel="${i}" type="button">Quitar</button></td></tr>`).join('')||'<tr><td colspan="4" class="note">Sin cuotas: agrega al menos una.</td></tr>';
     const ct=cuotasTot();$('cuoSum').innerHTML=`Suma de cuotas: $${fmt(ct)} ${ct===+C.valor?'<span class="t-ok">✔ cuadra con la anualidad</span>':`<span class="t-bad">≠ anualidad $${fmt(C.valor)}</span>`}`}
   if(tab==='soc'){const q=norm($('qSoc').value);const L=S.socios.filter(s=>!q||norm(s.num+' '+s.nom+' '+s.rut).includes(q)).sort((a,b)=>(+a.num||0)-(+b.num||0));$('nSoc').textContent=S.socios.length;
-    $('tSoc').innerHTML=L.map(s=>`<tr><td>${esc(s.num)}</td><td>${esc(s.nom)}</td><td>${esc(s.rut)||'<span class="t-warn">falta</span>'}</td><td>${esc([s.dir,s.comuna].filter(Boolean).join(', '))||'<span class="t-warn">falta</span>'}</td><td>${esc(s.tel)}</td><td>${esc(s.estado)}</td><td class="n">${fmt(valorDe(s))}${s.esp?' *':''}</td><td><button class="btn sm" data-socedit="${esc(s.num)}" type="button">Ficha</button></td></tr>`).join('')||'<tr><td colspan="8" class="note">Todavía no hay socios. Cárgalos desde el Excel en Inicio o con «+ Nuevo socio».</td></tr>'}
+    $('tSoc').innerHTML=L.map(s=>`<tr><td>${esc(s.num)}</td><td>${esc(s.nom)}</td><td>${esc(s.rut)||'<span class="t-warn">falta</span>'}</td><td>${esc([s.dir,s.comuna].filter(Boolean).join(', '))||'<span class="t-warn">falta</span>'}</td><td>${esc(s.tel)}</td><td>${s.nac?fdm(s.nac)+' <span class="note">('+edad(s.nac)+' años)</span>':'<span class="t-warn">falta</span>'}</td><td>${esc(s.estado)}</td><td class="n">${fmt(valorDe(s))}${s.esp?' *':''}</td><td><button class="btn sm" data-socedit="${esc(s.num)}" type="button">Ficha</button></td></tr>`).join('')||'<tr><td colspan="9" class="note">Todavía no hay socios. Cárgalos desde el Excel en Inicio o con «+ Nuevo socio».</td></tr>'}
   if(tab==='pag'){if(!$('pFec').value)$('pFec').value=hoy();if(!$('pAn').value)$('pAn').value=club().anio;
     $('dlSoc').innerHTML=S.socios.map(s=>`<option value="${esc(s.num)} · ${esc(s.nom)}">`).join('');
     $('pCon').innerHTML=['Anualidad completa',...(club().cuotas||[]).map(c=>c.n),'Inscripción','Mensualidad','Abono','Otro'].map(x=>`<option>${esc(x)}</option>`).join('');
     const ans=[...new Set(S.pagos.map(p=>+p.anio).filter(Boolean))].sort((a,b)=>b-a),fa=$('fAnPag'),cur=fa.value;fa.innerHTML='<option value="">Todos los años</option>'+ans.map(a=>`<option ${String(a)===cur?'selected':''}>${a}</option>`).join('');
     const q=norm($('qPag').value),L=S.pagos.filter(p=>(!fa.value||String(p.anio)===fa.value)&&(!q||norm(p.rec+' '+p.num+' '+(socio(p.num)||{}).nom+' '+p.concepto+' '+p.trx).includes(q))).sort((a,b)=>(b.rec||'').localeCompare(a.rec||''));$('nPag').textContent=S.pagos.length;
-    $('tPag').innerHTML=L.slice(0,500).map(p=>`<tr><td>${esc(p.rec)}</td><td>${fdm(p.fecha)}</td><td>${esc(p.num)} · ${esc((socio(p.num)||{}).nom||'')}</td><td class="n">${fmt(p.monto)}</td><td>${esc(p.concepto)}</td><td>${esc(p.medio)}${p.especie?' · '+esc(p.especie):''}</td><td>${esc(p.anio)}</td><td style="white-space:nowrap"><button class="btn sm" data-rec="${esc(p.id)}" type="button">Recibo</button> <button class="btn sm" data-pagdel="${esc(p.id)}" type="button">Anular</button></td></tr>`).join('')||'<tr><td colspan="8" class="note">Sin pagos.</td></tr>';pInfo()}
+    $('tPag').innerHTML=L.slice(0,500).map(p=>`<tr><td>${esc(p.rec)}</td><td>${fdm(p.fecha)}</td><td>${esc(p.num)} · ${esc((socio(p.num)||{}).nom||'')}</td><td class="n">${fmt(p.monto)}</td><td>${esc(p.concepto)}</td><td>${esc(p.medio)}${p.especie?' · '+esc(p.especie):''}</td><td>${esc(p.anio)}</td><td style="white-space:nowrap"><button class="btn sm" data-rec="${esc(p.id)}" type="button">Recibo</button> <button class="btn sm" data-pagedit="${esc(p.id)}" type="button">Editar</button> <button class="btn sm" data-pagdel="${esc(p.id)}" type="button">Anular</button></td></tr>`).join('')||'<tr><td colspan="8" class="note">Sin pagos.</td></tr>';pInfo()}
   if(tab==='cxc'){if(!$('cCorte').value)$('cCorte').value=hoy();const f=$('cFil').value,L=X.filter(x=>!f||x.est===f).sort((a,b)=>b.sal-a.sal);
     $('cKpi').innerHTML=kp([['Valor a cobrar',T('v')],['Pagado',T('pg')],['Saldo',T('sal')],['Exigible al corte',T('ex')],['En mora',T('mo'),'t-bad']]);
     $('tCxc').innerHTML=L.map(x=>`<tr><td>${esc(x.s.num)}</td><td>${esc(x.s.nom)}</td><td class="n">${fmt(x.v)}</td><td class="n">${fmt(x.pg)}</td><td class="n">${fmt(x.sal)}</td><td class="n">${fmt(x.ex)}</td><td class="n">${fmt(x.mo)}</td><td><span class="tag ${estCls(x.est)}">${x.est}</span></td><td>${fdm(x.ult)}</td></tr>`).join('')}
@@ -382,8 +383,8 @@ function reporteHTML(){const C=club(),corte=$('cCorte').value||hoy(),X=cxc(corte
   <div class="firma"><div>______________________________<br>${esc(C.teso||'Tesorero(a)')}<br>Tesorero(a)</div></div></div>`}
 
 /* ---------- ficha de socio ---------- */
-function ficha(num){const nuevo=num===undefined,s=nuevo?{num:String(Math.max(0,...S.socios.map(x=>+x.num||0))+1),nom:'',rut:'',dir:'',comuna:'',tel:'',mail:'',estado:'Activo',cred:'',ingreso:'',esp:'',obs:''}:{...socio(num)};
-  const F=[['num','N° de socio'],['nom','Nombre completo'],['rut','RUT'],['dir','Dirección'],['comuna','Comuna'],['tel','Teléfono'],['mail','Correo'],['ingreso','Fecha de ingreso al club','date'],['cred','Credencial vigente hasta','date'],['esp','Valor especial de anualidad (vacío = normal)'],['obs','Observación']];
+function ficha(num){const nuevo=num===undefined,s=nuevo?{num:String(Math.max(0,...S.socios.map(x=>+x.num||0))+1),nom:'',rut:'',nac:'',prof:'',dir:'',comuna:'',tel:'',mail:'',estado:'Activo',cred:'',ingreso:'',esp:'',obs:''}:{...socio(num)};
+  const F=[['num','N° de socio'],['nom','Nombre completo'],['rut','RUT'],['nac','Fecha de nacimiento','date'],['prof','Profesión u oficio'],['dir','Dirección'],['comuna','Comuna'],['tel','Teléfono'],['mail','Correo'],['ingreso','Fecha de ingreso al club','date'],['cred','Credencial vigente hasta','date'],['esp','Valor especial de anualidad (vacío = normal)'],['obs','Observación']];
   const P=nuevo?[]:S.pagos.filter(p=>String(p.num)===String(s.num)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
   const ov=document.createElement('div');ov.id='ov';ov.innerHTML=`<div class="panel"><h2>${nuevo?'Nuevo socio':'Ficha del socio N° '+esc(s.num)}</h2><div class="grid">${F.map(([k,t,ty])=>`<label>${t}<input data-f="${k}" ${ty?`type="${ty}"`:''} value="${esc(k==='esp'&&s.esp?fmt(s.esp):s[k])}"></label>`).join('')}<label>Estado<select data-f="estado">${['Activo','Inactivo','Suspendido'].map(x=>`<option ${s.estado===x?'selected':''}>${x}</option>`).join('')}</select></label></div>
    ${nuevo?'':`<h2 style="margin-top:14px">Pagos del socio</h2><table><tr><th>Recibo</th><th>Fecha</th><th class="n">Monto</th><th>Concepto</th><th>Año</th></tr>${P.map(p=>`<tr><td>${esc(p.rec)}</td><td>${fdm(p.fecha)}</td><td class="n">${fmt(p.monto)}</td><td>${esc(p.concepto)}</td><td>${esc(p.anio)}</td></tr>`).join('')||'<tr><td colspan="5" class="note">Sin pagos.</td></tr>'}</table>`}
@@ -397,6 +398,23 @@ function ficha(num){const nuevo=num===undefined,s=nuevo?{num:String(Math.max(0,.
 /* ---------- pagos ---------- */
 function pSocio(){const v=$('pSoc').value.trim(),n=v.split('·')[0].trim();return socio(n)||S.socios.find(s=>norm(s.nom)===norm(v))}
 function pInfo(){const s=pSocio(),an=+$('pAn').value||club().anio;if(!s){$('pInfo').textContent='';return}const v=valorDe(s),pg=pagosDe(s.num,an).reduce((a,p)=>a+(+p.monto||0),0);$('pInfo').textContent=`${s.nom}: anualidad ${an} $${fmt(v)} · pagado $${fmt(pg)} · saldo $${fmt(Math.max(0,v-pg))}`}
+function editarPago(p){const s=socio(p.num)||{},meds=['Transferencia','Efectivo','Depósito','Tarjeta','Cheque','En especie','Otro'],cons=['Anualidad completa',...(club().cuotas||[]).map(c=>c.n),'Inscripción','Mensualidad','Abono','Otro'];if(p.medio&&!meds.includes(p.medio))meds.push(p.medio);if(p.concepto&&!cons.includes(p.concepto))cons.unshift(p.concepto);
+  const ov=document.createElement('div');ov.id='ov';ov.innerHTML=`<div class="panel"><h2>Editar recibo ${esc(p.rec)}</h2><p class="note">El recibo mantiene su mismo número. Corrige lo que necesites y aprieta Guardar.</p><div class="grid">
+   <label>Fecha<input type="date" data-e="fecha" value="${esc(p.fecha)}"></label>
+   <label>Socio<input data-e="soc" list="dlSoc" value="${esc(p.num)} · ${esc(s.nom||'')}"></label>
+   <label>Monto<input data-e="monto" inputmode="numeric" value="${fmt(p.monto)}"></label>
+   <label>Concepto<select data-e="concepto">${cons.map(x=>`<option ${x===p.concepto?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+   <label>Medio de pago<select data-e="medio">${meds.map(x=>`<option ${x===p.medio?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+   <label>N° de transacción<input data-e="trx" value="${esc(p.trx||'')}"></label>
+   <label>Bien entregado (si es en especie)<input data-e="especie" value="${esc(p.especie||'')}"></label>
+   <label>Año de la anualidad<input data-e="anio" inputmode="numeric" value="${esc(p.anio)}"></label>
+   <label>Observación<input data-e="obs" value="${esc(p.obs||'')}"></label></div>
+   <p class="msg err" id="eMsg"></p><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn acc" type="button" data-x="ok">Guardar cambios</button><button class="btn" type="button" data-x="cer">Cancelar</button></div></div>`;
+  $('dlSoc').innerHTML=S.socios.map(z=>`<option value="${esc(z.num)} · ${esc(z.nom)}">`).join('');document.body.appendChild(ov);
+  ov.addEventListener('click',e=>{const x=e.target.dataset.x;if(x==='cer')ov.remove();if(x!=='ok')return;const g=k=>ov.querySelector(`[data-e="${k}"]`).value.trim(),msg=ov.querySelector('#eMsg'),v=g('soc'),n=v.split('·')[0].trim(),so=socio(n)||S.socios.find(z=>norm(z.nom)===norm(v)),mo=num(g('monto'));
+    if(!g('fecha')){msg.textContent='Escribe la fecha.';return}if(!so){msg.textContent='Elige un socio de la lista.';return}if(mo<=0){msg.textContent='Escribe el monto.';return}if(g('medio')==='En especie'&&!g('especie')){msg.textContent='Describe el bien entregado en especie.';return}
+    Object.assign(p,{fecha:g('fecha'),num:String(so.num),monto:mo,concepto:g('concepto'),medio:g('medio'),trx:g('trx'),especie:g('medio')==='En especie'?g('especie'):'',anio:+g('anio')||club().anio,obs:g('obs'),editado:new Date().toISOString()});
+    guardar();ov.remove();render();verRecibo(p)})}
 function sigRecibo(){const mx=Math.max(0,...S.pagos.map(p=>+String(p.rec).replace(/\D/g,'')||0));return'R-'+String(Math.max(mx+1,S.sigRec||1)).padStart(4,'0')}
 
 /* ---------- importar Excel ---------- */
@@ -431,10 +449,17 @@ function clubDemo(){const X=ini(),an=new Date().getFullYear(),C=X.club;Object.as
   {const pn=n=>(X.prods.find(p=>p.nom===n)||{}).id,p9=pn('PROYECTIL UNICO CALIBRE 9mm.'),p22=pn('PROYECTIL UNICO CALIBRE 22'),mm=new Date().getMonth()+1,M=k=>`${an}-${String(k).padStart(2,'0')}`,mv=(f,pr,td,ent,sal,nom,rut)=>pr&&X.mov.push({id:uid(),fecha:f,mes:f.slice(0,7),prod:pr,td,af:'',rut:rut||'',nom,ent,sal});
   [mm-1,mm].filter(k=>k>=1).forEach(k=>{mv(M(k)+'-03',p9,'FA',2000,0,'ARMERÍA DE EJEMPLO SPA','76.000.000-1');mv(M(k)+'-03',p22,'FA',1000,0,'ARMERÍA DE EJEMPLO SPA','76.000.000-1');[2,5,7,9].forEach((s,j)=>{const so=X.socios[s-1];mv(M(k)+'-'+String(8+j*5).padStart(2,'0'),j%2?p22:p9,'CH',0,100+j*50,so.nom.toUpperCase(),so.rut)})})}
   for(let i=1;i<=8;i++)X.asis.push({id:uid(),fecha:`${an}-${String(1+i).padStart(2,'0')}-1${i%9}`,num:String(i),act:'Práctica',arma:'',mun:0,prod:''});X.sigRec=r;return X}
+async function importarFichas(H,hi,fecha,fname){const m=$('msgXls'),h=H[hi].map(c=>norm(c).replace(/[^a-z]/g,'')),col=t=>h.findIndex(c=>c.startsWith(t)),cF=col('fechanac'),cN=col('nsocio'),cNo=col('apellidos'),cR=col('rut'),cP=col('profesion'),cD=col('direccion'),cT=col('contacto');
+  const L=[];for(let k=hi+1;k<H.length;k++){const r=H[k],n=String(r[cN]??'').trim();if(n){L.push({num:n,nac:fecha(r[cF]),ape:String(r[cNo]||'').trim(),noms:'',rut:String(r[cR]||'').trim(),prof:String(r[cP]||'').trim().replace(/\.$/,''),dir:String(r[cD]||'').trim(),tel:String(r[cT]||'').trim()})}else if(L.length){const u=L[L.length-1];if(r[cNo]&&!u.noms)u.noms=String(r[cNo]).trim();if(r[cD])u.dir=(u.dir+' '+String(r[cD]).trim()).trim();if(r[cP]&&!u.prof)u.prof=String(r[cP]).trim().replace(/\.$/,'')}}
+  let act=0,nue=[];L.forEach(x=>{let s=socio(x.num)||(x.rut&&S.socios.find(z=>norm(z.rut).replace(/[^0-9k]/g,'')===norm(x.rut).replace(/[^0-9k]/g,'')));
+    if(!s){s={num:x.num,nom:(x.noms+' '+x.ape).replace(/\s+/g,' ').trim(),rut:'',mail:'',tel:'',estado:'Activo',cred:'',dir:'',comuna:'',ingreso:'',esp:'',obs:''};S.socios.push(s);nue.push(x.num+' · '+s.nom)}else act++;
+    if(x.nac)s.nac=x.nac;if(x.prof)s.prof=x.prof;if(!s.rut&&x.rut)s.rut=x.rut;if(!s.dir&&x.dir)s.dir=x.dir;if(!s.tel&&x.tel)s.tel=x.tel});
+  await guardarYa();m.className='msg';m.textContent=`Listo: fecha de nacimiento y profesión cargadas a ${act} socios de «${fname}».`+(nue.length?` Se agregaron ${nue.length} socio(s) que no estaban: ${nue.join('; ')}.`:'')+' No se borró nada: pagos, armas y asistencia quedan igual.';render()}
 async function importarXls(file){const m=$('msgXls');m.className='msg';m.textContent='Leyendo el Excel…';
   try{if(!window.XLSX)await cargarLib('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
     const wb=XLSX.read(await file.arrayBuffer(),{cellDates:true}),hoja=n=>{const k=wb.SheetNames.find(x=>norm(x).trim()===norm(n));return k?XLSX.utils.sheet_to_json(wb.Sheets[k],{header:1,raw:true,defval:''}):null};
     const fecha=v=>v instanceof Date?new Date(v.getTime()-v.getTimezoneOffset()*6e4).toISOString().slice(0,10):(typeof v==='string'&&/^\d{1,2}-\d{1,2}-\d{4}$/.test(v)?v.split('-').reverse().map(x=>x.padStart(2,'0')).join('-'):'');
+    {const H=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''}),hi=H.findIndex(r=>r.some(c=>norm(c).replace(/\s/g,'')==='fechanac'));if(hi>=0){importarFichas(H,hi,fecha,file.name);return}}
     const Rg=hoja('Registro'),P0=hoja('Parametros');if(Rg&&P0&&P0.some(r=>norm(r[1]).startsWith('nombre de la entidad'))){await importarVF(Rg,P0,hoja('Socios'),fecha,file.name);return}
     const N=ini(),P=hoja('Parametros');
     if(P){const val=t=>{const r=P.find(r=>norm(r[0]).startsWith(norm(t)));return r?r[1]:''};const C=N.club;C.nombre=String(val('Nombre del club')||'');C.rut=String(val('RUT del club')||'');C.dom=String(val('Domicilio del club')||'');C.teso=String(val('Tesorero')||'');C.anio=+val('Año de la anualidad')||C.anio;C.valor=num(val('Valor de la anualidad'));
@@ -467,6 +492,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.dataset.cuodel!==undefined){S.club.cuotas.splice(+t.dataset.cuodel,1);guardar();render()}
   if(t.dataset.socedit!==undefined)ficha(t.dataset.socedit);
   if(t.dataset.rec){const p=S.pagos.find(x=>x.id===t.dataset.rec);if(p)verRecibo(p)}
+  if(t.dataset.pagedit){const p=S.pagos.find(x=>x.id===t.dataset.pagedit);if(p)editarPago(p)}
   if(t.dataset.pagdel){const p=S.pagos.find(x=>x.id===t.dataset.pagdel);if(p&&confirm(`¿Anular el recibo ${p.rec} por $${fmt(p.monto)}? Se elimina del registro.`)){S.pagos=S.pagos.filter(x=>x!==p);guardar();render()}}});
 $('aSoc').addEventListener('input',aArmas);['aAnio','qAsi','qArm'].forEach(i=>$(i).addEventListener('input',render));
 $('bAsi').addEventListener('click',()=>{const m=$('msgAsi'),s=socDe('aSoc');m.className='msg err';if(!s){m.textContent='Elige un socio de la lista.';return}if(!$('aFec').value){m.textContent='Escribe la fecha.';return}
