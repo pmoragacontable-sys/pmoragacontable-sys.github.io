@@ -40,7 +40,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 </head>
 <body>
 <header>
-  <div><h1 id="hNom">Informes comerciales</h1><p class="sub">Informe mensual sobre movimiento comercial · varias armerías · Versión 01-12-2026</p></div>
+  <div><h1 id="hNom">Informes comerciales</h1><p class="sub">Informe mensual sobre movimiento comercial · varias armerías · Versión 02-12-2026</p></div>
   <div class="row" style="margin-left:auto" id="hBtns"><span class="note" id="estGuard"></span><select id="selArm" title="Cambiar de armería" style="max-width:260px"></select><button class="btn" id="bNueva" type="button">+ Nueva armería</button></div>
 </header>
 <nav id="tabs">
@@ -85,11 +85,11 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 </section>
 <section data-v="oc" class="hide">
   <div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0" id="ocTit">Nueva orden de compra</h2><span class="note" id="ocNum"></span></div>
-    <p class="note">Formulario «Solicitud de autorización para compra e inscripción de arma de fuego y/o munición». El vendedor es la armería; el comprador es el club o la persona. Los compradores se guardan solos para la próxima vez.</p>
-    <div class="grid"><label>Fecha<input type="date" id="oFec"></label><label>Autoridad fiscalizadora<select id="oAF"></select></label><label>Vendedor (armería)<select id="oVen"></select></label></div>
-    <h2 style="margin-top:14px">Datos del comprador</h2>
-    <div class="grid"><label>Buscar comprador guardado<input id="oBus" list="dlComp" placeholder="RUT o nombre"></label><datalist id="dlComp"></datalist>
-      <label>Nombre o razón social<input id="cNom"></label><label>RUT<input id="cRut"></label><label>Dirección<input id="cDir"></label><label>Región<input id="cReg" value="METROPOLITANA"></label><label>Ciudad<input id="cCiu" value="SANTIAGO"></label><label>Comuna<input id="cCom"></label></div>
+    <p class="note">Formulario «Solicitud de autorización para compra e inscripción de arma de fuego y/o munición». Elige la armería y si en esta orden ella vende o compra. Los datos de la otra parte se escriben aparte y se guardan solos para la próxima vez. Cada orden lleva productos de un solo tipo (armas cortas, gas pimienta, electroshock, etc.).</p>
+    <div class="grid"><label>Fecha<input type="date" id="oFec"></label><label>Autoridad fiscalizadora<select id="oAF"></select></label><label>Armería<select id="oVen"></select></label><label>En esta orden la armería es<select id="oRol"><option value="ven">Vendedor (vende a un club o persona)</option><option value="comp">Comprador (compra a un proveedor)</option></select></label></div>
+    <h2 style="margin-top:14px" id="ocOtraTit">Datos del comprador</h2>
+    <div class="grid"><label><span id="ocBusTit">Buscar comprador guardado</span><input id="oBus" list="dlComp" placeholder="RUT o nombre" autocomplete="off"></label><datalist id="dlComp"></datalist>
+      <label>Nombre o razón social<input id="cNom" autocomplete="off"></label><label>RUT<input id="cRut" autocomplete="off"></label><label>Dirección<input id="cDir" autocomplete="off"></label><label>Región<input id="cReg" value="METROPOLITANA" autocomplete="off"></label><label>Ciudad<input id="cCiu" value="SANTIAGO" autocomplete="off"></label><label>Comuna<input id="cCom" autocomplete="off"></label></div>
     <h2 style="margin-top:14px">Productos</h2>
     <div class="scroll"><table class="items"><thead><tr><th style="width:110px">Cantidad</th><th>Descripción del producto</th><th style="width:260px">Producto del informe (opcional)</th><th></th></tr></thead><tbody id="oItems"></tbody></table></div>
     <div class="row" style="margin-top:6px"><button class="btn sm" id="bItem" type="button">+ Agregar producto</button></div>
@@ -98,7 +98,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   </div>
   <div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Órdenes emitidas</h2><input id="qOC" placeholder="Buscar comprador, RUT o armería"></div>
     <div class="scroll" style="margin-top:10px"><table><thead><tr><th>N°</th><th>Fecha</th><th>Comprador</th><th>Vendedor</th><th>Productos</th><th>Estado</th><th></th></tr></thead><tbody id="tOC"></tbody></table></div>
-    <p class="note">«Al informe» anota la venta como salida (TD «OC») en el informe mensual de la armería, para los productos que tengan elegido su «producto del informe».</p></div>
+    <p class="note">«Al informe» anota la orden en el informe mensual de la armería (TD «OC»): como salida si la armería vende y como entrada si la armería compra. Solo para los productos que tengan elegido su «producto del informe».</p></div>
 </section>
 </main>
 <div id="print"></div>
@@ -117,7 +117,7 @@ const AF=[{"cod":"001","nom":"IQUIQUE","ubic":"1º Comisaría de Carabineros Iqu
 const MESN=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
 const mesTit=ym=>{const[y,m]=String(ym).split('-');return MESN[+m-1].toLowerCase()+' '+y};
 const PROD_DEF=[['Munición proyectil único',['PROYECTIL UNICO CALIBRE 9mm.','PROYECTIL UNICO CALIBRE 22','PROYECTIL UNICO CALIBRE 38','PROYECTIL UNICO CALIBRE 6,35','PROYECTIL UNICO CALIBRE 7,65','PROYECTIL UNICO CALIBRE 32','PROYECTIL UNICO CALIBRE 380','PROYECTIL UNICO CALIBRE 40','PROYECTIL UNICO CALIBRE 45','PROYECTIL UNICO CALIBRE 44','PROYECTIL UNICO CALIBRE 308','PROYECTIL UNICO CALIBRE 357','PROYECTIL UNICO CALIBRE 44-40']],['Proyectil múltiple',['PROYECTILES CALIBRE 12','PROYECTILES CALIBRE 16','PROYECTILES CALIBRE 20','PROYECTILES CALIBRE 32','PROYECTILES CALIBRE 28','PROYECTILES CALIBRE 36']],['Pistolas y revólveres',['PISTOLA CALIBRE .22','PISTOLA CALIBRE 40','PISTOLA CALIBRE 380','PISTOLA CALIBRE 9mm.','REVOLVER CALIBRE 22','REVOLVER CALIBRE 38']],['Escopetas y rifles',['ESCOPETA CALIBRE 12','ESCOPETA CALIBRE 16','ESCOPETA CALIBRE 20','ESCOPETA CALIBRE 36','RIFLE CALIBRE 22']],['Cargadores',['CARGADORES']],['Gas',['AEROSOLES LACRIMOGENOS']],['Electroshock',['ELECTROSHOCK']]];
-const INF_G=[['Balas',['Munición proyectil único']],['Cartuchos',['Proyectil múltiple']],['Armas largas',['Escopetas y rifles']],['Armas cortas, gas pimienta y electroshock',['Pistolas y revólveres','Cargadores','Gas','Electroshock']]];
+const INF_G=[['Balas',['Munición proyectil único']],['Cartuchos',['Proyectil múltiple']],['Armas largas',['Escopetas y rifles']],['Armas cortas',['Pistolas y revólveres','Cargadores']],['Gas pimienta',['Gas']],['Electroshock',['Electroshock']]];
 const prodIni=()=>PROD_DEF.flatMap(([h,L])=>L.map(n=>({id:uid(),hoja:h,nom:n,ini:0,desde:''})));
 const nueva=raz=>({cab:{raz:raz||'',rut:'',rubro:'COMERCIANTE DE MUNICION',resol:'',dir:'',region:'METROPOLITANA',ciudad:'SANTIAGO',comuna:'',insc:'',reg:'',rep:'',af:'',emi:''},prods:prodIni(),mov:[],pres:{}});
 
@@ -178,8 +178,11 @@ function ocHTML(o){const V=o.ven||{},C=o.comp||{},[y,m,d]=(o.fecha||'--').split(
 function pintarItems(){const X=A[$('oVen').value]||S();const ops=X?X.prods:[];
   $('oItems').innerHTML=ocItems.map((x,i)=>`<tr><td><input data-oi="${i}|c" value="${esc(x.c)}" inputmode="numeric"></td><td><input data-oi="${i}|d" value="${esc(x.d)}" placeholder="Ej: MUNICIÓN CALIBRE 9 MM, 500 UNIDADES"></td><td><select data-oi="${i}|p"><option value="">—</option>${ops.map(p=>`<option value="${p.id}" ${p.id===x.p?'selected':''}>${esc(p.nom)}</option>`).join('')}</select></td><td><button class="btn sm" data-oidel="${i}" type="button">Quitar</button></td></tr>`).join('');
   $('oDocs').innerHTML=DOCS.map((t,i)=>`<label class="chk"><input type="checkbox" data-odoc="${i}" ${ocDocs[i]?'checked':''}> ${esc(t)}</label>`).join('')}
-function ocLimpiar(){ocEdit=null;ocItems=[{c:'',d:'',p:''}];ocDocs=[true,true,true,true];['oBus','cNom','cRut','cDir','cCom'].forEach(i=>$(i).value='');$('cReg').value='METROPOLITANA';$('cCiu').value='SANTIAGO';$('oFec').value=hoy();$('oAF').value='';$('msgOC').textContent='';render()}
-function ocCargar(o){ocEdit=o.id;$('oFec').value=o.fecha;$('oAF').value=o.af||'';if(A[o.venId])$('oVen').value=o.venId;const C=o.comp||{};$('cNom').value=C.nom||'';$('cRut').value=C.rut||'';$('cDir').value=C.dir||'';$('cReg').value=C.region||'';$('cCiu').value=C.ciudad||'';$('cCom').value=C.comuna||'';ocItems=o.items.map(x=>({...x}));ocDocs=(o.docs||[]).slice();tab='oc';render();scrollTo(0,0)}
+function ocLimpiar(){ocEdit=null;ocItems=[{c:'',d:'',p:''}];ocDocs=[true,true,true,true];['oBus','cNom','cRut','cDir','cCom'].forEach(i=>$(i).value='');$('cReg').value='METROPOLITANA';$('cCiu').value='SANTIAGO';$('oFec').value=hoy();$('oAF').value='';$('oRol').value='ven';$('msgOC').textContent='';render()}
+function ocCargar(o){ocEdit=o.id;$('oFec').value=o.fecha;$('oAF').value=o.af||'';if(A[o.venId])$('oVen').value=o.venId;$('oRol').value=o.rol||'ven';const C=o.rol==='comp'?{...(o.ven||{}),nom:(o.ven||{}).raz}:(o.comp||{});$('cNom').value=C.nom||'';$('cRut').value=C.rut||'';$('cDir').value=C.dir||'';$('cReg').value=C.region||'';$('cCiu').value=C.ciudad||'';$('cCom').value=C.comuna||'';ocItems=o.items.map(x=>({...x}));ocDocs=(o.docs||[]).slice();tab='oc';render();scrollTo(0,0)}
+const SOLOS=['Gas pimienta','Electroshock'];
+function grpDe(X,pid){const p=X.prods.find(z=>z.id===pid);if(!p)return'';const g=infGrupos(X).find(g=>g.h.includes(p.hoja));return g?g.n:p.hoja}
+const grpTxt=t=>{t=norm(t);return/aerosol|lacrim|pimienta|\bgas\b/.test(t)?'Gas pimienta':/electro ?shock|electrochoque|taser/.test(t)?'Electroshock':''};
 const ESTOC=['Borrador','Presentada','Autorizada','Rechazada','Comprada'];
 
 /* ---------- pantallas ---------- */
@@ -210,7 +213,7 @@ function render(){pintarSel();$('hNom').textContent=CID&&S()?S().cab.raz||'Infor
     $('iPrev').innerHTML=informeHTML(X,mes,$('iSolo').checked,s.value)||'<p>No hay productos para mostrar.</p>'}
   if(tab==='oc'){if(!$('oFec').value)$('oFec').value=hoy();if(!$('oAF').options.length)$('oAF').innerHTML='<option value="">— elegir —</option>'+AF.map(a=>`<option value="${+a.cod}">AF ${+a.cod} · ${esc(a.nom)}</option>`).join('');
     const vv=$('oVen').value||CID;$('oVen').innerHTML=ids().map(i=>`<option value="${esc(i)}">${esc(A[i].cab.raz||'(sin nombre)')}</option>`).join('');$('oVen').value=A[vv]?vv:CID;
-    $('dlComp').innerHTML=CFG.comp.map(c=>`<option value="${esc(c.rut)} · ${esc(c.nom)}">`).join('');
+    {const qu=$('oRol').value==='comp'?'vendedor':'comprador';$('ocOtraTit').textContent='Datos del '+qu;$('ocBusTit').textContent='Buscar '+qu+' guardado'}$('dlComp').innerHTML=CFG.comp.map(c=>`<option value="${esc(c.rut)} · ${esc(c.nom)}">`).join('');
     $('ocTit').textContent=ocEdit?'Editar orden de compra':'Nueva orden de compra';const oe=CFG.ocs.find(o=>o.id===ocEdit);$('ocNum').textContent=oe?'N° '+oe.num:'Se numerará al guardar: OC-'+String(CFG.sigOC||1).padStart(4,'0');pintarItems();
     const q=norm($('qOC').value);$('tOC').innerHTML=CFG.ocs.filter(o=>!q||norm([o.num,o.comp.nom,o.comp.rut,o.ven.raz].join(' ')).includes(q)).slice().reverse().map(o=>`<tr><td>${esc(o.num)}</td><td>${fdm(o.fecha)}</td><td>${esc(o.comp.nom)}<br><span class="note">${esc(o.comp.rut)}</span></td><td>${esc(o.ven.raz)}</td><td>${o.items.filter(x=>x.c||x.d).map(x=>esc((x.c?fmt(x.c)+' · ':'')+x.d)).join('<br>')}</td><td><select data-oest="${esc(o.id)}">${ESTOC.map(e=>`<option ${e===o.estado?'selected':''}>${e}</option>`).join('')}</select>${o.reg?'<br><span class="note t-ok">✔ en el informe</span>':''}</td><td style="white-space:nowrap"><button class="btn sm" data-ocp="${esc(o.id)}" type="button">🖨️</button> <button class="btn sm" data-oced="${esc(o.id)}" type="button">Editar</button> ${!o.reg&&o.items.some(x=>x.p&&+x.c)?`<button class="btn sm" data-ocreg="${esc(o.id)}" type="button">Al informe</button> `:''}<button class="btn sm" data-ocdel="${esc(o.id)}" type="button">Quitar</button></td></tr>`).join('')||'<tr><td colspan="7" class="note">Todavía no hay órdenes de compra.</td></tr>'}}
 
@@ -242,7 +245,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(t.dataset.pdel){if(S().mov.some(m=>m.prod===t.dataset.pdel)){alert('Ese producto tiene movimientos: no se puede quitar.');return}S().prods=S().prods.filter(p=>p.id!==t.dataset.pdel);guardar();render()}});
 
 $('bItem').addEventListener('click',()=>{ocItems.push({c:'',d:'',p:''});pintarItems()});
-$('oVen').addEventListener('change',pintarItems);
+$('oVen').addEventListener('change',pintarItems);$('oRol').addEventListener('change',render);
 $('qOC').addEventListener('input',render);
 $('oBus').addEventListener('change',()=>{const v=$('oBus').value,r=rutN(v.split('·')[0]),c=CFG.comp.find(x=>rutN(x.rut)===r)||CFG.comp.find(x=>norm(x.nom)===norm(v));if(!c)return;$('cNom').value=c.nom;$('cRut').value=c.rut;$('cDir').value=c.dir||'';$('cReg').value=c.region||'';$('cCiu').value=c.ciudad||'';$('cCom').value=c.comuna||'';const a=afDeComuna(c.comuna)||afDeComuna(c.ciudad);if(a&&!$('oAF').value)$('oAF').value=+a.cod});
 $('cCom').addEventListener('change',()=>{const a=afDeComuna($('cCom').value);if(a)$('oAF').value=+a.cod});
@@ -253,22 +256,26 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.oi){const[i
   if(t.dataset.oest){const o=CFG.ocs.find(x=>x.id===t.dataset.oest);if(o){o.estado=t.value;guardarCfg()}}});
 $('bOC').addEventListener('click',()=>{const m=$('msgOC');m.className='msg err';const X=A[$('oVen').value];
   const C={nom:$('cNom').value.trim(),rut:$('cRut').value.trim(),dir:$('cDir').value.trim(),region:$('cReg').value.trim(),ciudad:$('cCiu').value.trim(),comuna:$('cCom').value.trim()};
-  if(!X){m.textContent='Primero crea la armería vendedora.';return}if(!C.nom||!C.rut){m.textContent='Escribe el nombre y el RUT del comprador.';return}if(!$('oFec').value){m.textContent='Escribe la fecha.';return}
+  if(!X){m.textContent='Primero crea la armería vendedora.';return}if(!C.nom||!C.rut){m.textContent='Escribe el nombre y el RUT del '+($('oRol').value==='comp'?'vendedor':'comprador')+'.';return}if(!$('oFec').value){m.textContent='Escribe la fecha.';return}
   const items=ocItems.filter(x=>x.c||x.d);if(!items.length){m.textContent='Agrega al menos un producto.';return}
-  const K=X.cab,ven={raz:K.raz,rut:K.rut,dir:K.dir,region:K.region,ciudad:K.ciudad,comuna:K.comuna};
+  const rol=$('oRol').value==='comp'?'comp':'ven',K=X.cab,arm={raz:K.raz,rut:K.rut,dir:K.dir,region:K.region,ciudad:K.ciudad,comuna:K.comuna};
+  if(rutN(C.rut)&&rutN(C.rut)===rutN(K.rut)){m.textContent='El comprador y el vendedor no pueden ser la misma empresa. Escribe aquí los datos de la otra parte.';return}
+  const tipos=items.map(x=>x.p?grpDe(X,x.p):(grpTxt(x.d)||'otro')),nom=new Set(tipos.filter(t=>t!=='otro'));
+  if(nom.size>1||(tipos.includes('otro')&&[...nom].some(t=>SOLOS.includes(t)))){m.textContent='Una orden de compra lleva productos de un solo tipo. Esta mezcla: '+[...new Set(tipos.map(t=>t==='otro'?'otros productos':t))].join(', ')+'. Haz una orden aparte para cada tipo.';return}
+  const ven=rol==='ven'?arm:{raz:C.nom,rut:C.rut,dir:C.dir,region:C.region,ciudad:C.ciudad,comuna:C.comuna},comp=rol==='ven'?C:{nom:K.raz,rut:K.rut,dir:K.dir,region:K.region,ciudad:K.ciudad,comuna:K.comuna};
   let o=CFG.ocs.find(x=>x.id===ocEdit);
-  if(o)Object.assign(o,{fecha:$('oFec').value,af:$('oAF').value,venId:$('oVen').value,ven,comp:C,items,docs:ocDocs.slice()});
-  else{o={id:uid(),num:'OC-'+String(CFG.sigOC||1).padStart(4,'0'),fecha:$('oFec').value,af:$('oAF').value,venId:$('oVen').value,ven,comp:C,items,docs:ocDocs.slice(),estado:'Borrador',reg:false};CFG.ocs.push(o);CFG.sigOC=(CFG.sigOC||1)+1}
+  if(o)Object.assign(o,{fecha:$('oFec').value,af:$('oAF').value,venId:$('oVen').value,rol,ven,comp,items,docs:ocDocs.slice()});
+  else{o={id:uid(),num:'OC-'+String(CFG.sigOC||1).padStart(4,'0'),fecha:$('oFec').value,af:$('oAF').value,venId:$('oVen').value,rol,ven,comp,items,docs:ocDocs.slice(),estado:'Borrador',reg:false};CFG.ocs.push(o);CFG.sigOC=(CFG.sigOC||1)+1}
   const i=CFG.comp.findIndex(x=>rutN(x.rut)===rutN(C.rut));if(i>=0)CFG.comp[i]=C;else CFG.comp.push(C);
-  guardarCfg();imprimir(ocHTML(o),`Orden de compra ${o.num} ${C.nom}`);ocLimpiar();$('msgOC').className='msg';$('msgOC').textContent=`Orden ${o.num} guardada.`});
+  guardarCfg();imprimir(ocHTML(o),`Orden de compra ${o.num} ${o.comp.nom}`);ocLimpiar();$('msgOC').className='msg';$('msgOC').textContent=`Orden ${o.num} guardada.`});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button');if(!t)return;
   if(t.dataset.oidel!==undefined){ocItems.splice(+t.dataset.oidel,1);if(!ocItems.length)ocItems.push({c:'',d:'',p:''});pintarItems()}
   const o=CFG.ocs.find(x=>x.id===(t.dataset.ocp||t.dataset.oced||t.dataset.ocreg||t.dataset.ocdel));if(!o)return;
   if(t.dataset.ocp)imprimir(ocHTML(o),`Orden de compra ${o.num} ${o.comp.nom}`);
   if(t.dataset.oced)ocCargar(o);
   if(t.dataset.ocdel&&confirm(`¿Quitar la orden ${o.num} del registro?`)){CFG.ocs=CFG.ocs.filter(x=>x!==o);guardarCfg();render()}
-  if(t.dataset.ocreg){const X=A[o.venId];if(!X){alert('La armería de esta orden ya no existe.');return}const L=o.items.filter(x=>x.p&&+x.c);if(!confirm(`Se anotarán ${L.length} salida(s) con TD «OC» en el informe de ${X.cab.raz}, con fecha ${fdm(o.fecha)}. ¿Seguir?`))return;
-    L.forEach(x=>X.mov.push({id:uid(),fecha:o.fecha,mes:o.fecha.slice(0,7),prod:x.p,td:'OC',af:o.af||'',rut:o.comp.rut,nom:o.comp.nom.toUpperCase(),ent:0,sal:+x.c,oc:o.id}));o.reg=true;guardarYa(o.venId);guardarCfg();render()}});
+  if(t.dataset.ocreg){const X=A[o.venId];if(!X){alert('La armería de esta orden ya no existe.');return}const L=o.items.filter(x=>x.p&&+x.c),compra=o.rol==='comp',ot=compra?{rut:o.ven.rut,nom:o.ven.raz||''}:{rut:o.comp.rut,nom:o.comp.nom||''};if(!confirm(`Se anotarán ${L.length} ${compra?'entrada(s)':'salida(s)'} con TD «OC» en el informe de ${X.cab.raz}, con fecha ${fdm(o.fecha)}. ¿Seguir?`))return;
+    L.forEach(x=>X.mov.push({id:uid(),fecha:o.fecha,mes:o.fecha.slice(0,7),prod:x.p,td:'OC',af:o.af||'',rut:ot.rut,nom:String(ot.nom).toUpperCase(),ent:compra?+x.c:0,sal:compra?0:+x.c,oc:o.id}));o.reg=true;guardarYa(o.venId);guardarCfg();render()}});
 
 /* ---------- inicio ---------- */
 (async()=>{try{const u=await ingresar();UID=u.id;const b=document.createElement('button');b.className='btn';b.type='button';b.textContent='🔒 Cerrar sesión';b.title='Sesión de '+u.email;b.onclick=async()=>{if(tG){clearTimeout(tG);await guardarYa()}await SB.auth.signOut();location.reload()};$('hBtns').append(b);
