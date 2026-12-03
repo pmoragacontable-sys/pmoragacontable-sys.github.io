@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 03-12-2026 · 18:00</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 03-12-2026 · 18:45</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -413,6 +413,19 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
       <label class="row" style="color:var(--ink)"><input type="checkbox" id="cSaldo" checked style="width:22px;min-height:22px;margin:0"> Solo con saldo</label></div>
     <p class="note" id="cNota"></p>
     <div class="scroll"><table class="stack" id="tCtas"></table></div>
+  </div>
+  <div class="panel">
+    <h2>Capital por socio: suscrito, pagado y por enterar</h2>
+    <p class="note">Toma los socios y su % de la pestaña Empresa. Cada abono a la cuenta de aportes por enterar se asigna al socio cuyo RUT o nombre aparece en la glosa o en la descripción de la cartola. Lo que no se reconoce sale en "Sin identificar": corrige la glosa con el nombre del socio.</p>
+    <div class="grid">
+      <label>Cuenta de aportes por enterar<input id="spCtaE" list="dlPlan" autocomplete="off"><span class="note" id="spCtaEN"></span></label>
+      <label>Cuenta de capital<input id="spCtaC" list="dlPlan" autocomplete="off"><span class="note" id="spCtaCN"></span></label>
+      <label>Ver detalle de<select id="spSoc"></select></label>
+    </div>
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn alt" id="spPrint" type="button">Imprimir / PDF</button><button class="btn alt" id="spCsv" type="button">Descargar Excel (CSV)</button></div>
+    <div class="kpis" id="spKpi" style="margin-top:10px"></div>
+    <div class="scroll"><table class="stack" id="tSocCap"></table></div>
+    <div class="scroll" style="margin-top:10px"><table class="stack" id="tSocDet"></table></div>
   </div>
   <div class="panel hide" id="pCDet"><h2 id="hCDet"></h2><div class="scroll"><table class="stack" id="tCDet"></table></div></div>
 </section>
@@ -1392,7 +1405,7 @@ function render(){aplicarIVA();for(const k in memo)delete memo[k];for(const k in
       html+=`<tr class="sep"><td colspan="6"><b>${esc(r.rut)} ${esc(r.raz||'')}</b> <span class="note">· ${esc(cta)} ${esc(nom(cta))}</span></td></tr>`+rows.join('')+`<tr class="tot"><td colspan="4">Saldo ${esc(r.raz||r.rut)}</td><td class="n">${fmt(D)}</td><td class="n">${fmt(C)}</td></tr><tr><td colspan="4" style="text-align:right">Saldo</td><td colspan="2" class="n"><b>${fmt(sal)}</b></td></tr>`});
     $('cNota').textContent=`Análisis de cuentas acumulado al ${fd(corte)}: cada documento con su cancelación (pago o cobro registrado en el banco). Total ${k==='ventas'?'por cobrar':'por pagar'}: $${fmt(k==='ventas'?TD-TC:TC-TD)}.`;
     $('tCtas').innerHTML=html?`<thead><tr><th>TD</th><th>Número</th><th>Fecha</th><th>Glosa</th><th class="n">Débito</th><th class="n">Crédito</th></tr></thead><tbody>${html}<tr class="tot"><td colspan="4">Totales</td><td class="n">${fmt(TD)}</td><td class="n">${fmt(TC)}</td></tr></tbody>`:'<tr><td>Sin documentos.</td></tr>'}
-  else if(tab==='ctas'){$('cMesL').classList.add('hide');const k=$('cTipo').value,R=ctasCorrientes(k,e.per).filter(r=>!$('cSaldo').checked||Math.round(r.saldo)!==0),T=R.reduce((s,r)=>s+r.saldo,0);
+  else if(tab==='ctas'){renderSocCap();$('cMesL').classList.add('hide');const k=$('cTipo').value,R=ctasCorrientes(k,e.per).filter(r=>!$('cSaldo').checked||Math.round(r.saldo)!==0),T=R.reduce((s,r)=>s+r.saldo,0);
     $('cNota').textContent=`Saldos al 31-12-${e.per}. Un documento se considera pagado cuando está conciliado con un movimiento del banco. Total ${k==='ventas'?'por cobrar':'por pagar'}: $${fmt(T)}.`;
     $('tCtas').innerHTML=R.length?'<thead><tr><th>RUT</th><th>Razón social</th><th class="n">Docs.</th><th class="n">Facturado</th><th class="n">Pagado</th><th class="n">Saldo</th></tr></thead><tbody>'+R.map(r=>`<tr data-crut="${esc(r.rut)}" style="cursor:pointer"><td><u>${esc(r.rut)}</u></td><td>${esc(r.raz)}</td><td class="n">${r.n}</td><td class="n">${fmt(r.doc)}</td><td class="n">${fmt(r.pag)}</td><td class="n"><b>${fmt(r.saldo)}</b></td></tr>`).join('')+`<tr class="tot"><td colspan="5">Total</td><td class="n">${fmt(T)}</td></tr></tbody>`:'<tr><td>Sin saldos.</td></tr>';
     const r=ctasCorrientes(k,e.per).find(x=>x.rut===cRut);$('pCDet').classList.toggle('hide',!r);
@@ -1702,6 +1715,33 @@ $('tBan').addEventListener('change',e=>{const id=e.target.dataset.bid;if(!id)ret
   if(f==='bi'){b.bi=e.target.checked}
   save();render()});
 $('tBan').addEventListener('click',e=>{const x=e.target.closest('[data-bq]');if(!x)return;const b=S.banco.find(v=>v.id===x.dataset.bq);if(b){b.m=null;b.c='';delete b.liq;save();render()}});
+/* ---------- capital por socio ---------- */
+function spNorm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+function spCtas(){const P=S.plan||[],e=S.emp;let ce=e.spCtaE||'',cc=e.spCtaC||'';
+  if(!ce){const x=P.find(p=>/por enterar|por suscribir|capital por pagar|accionistas por/i.test(p.n));ce=x?x.c:''}
+  if(!cc&&ce){(S.manual||[]).some(m=>{const L=m.lineas||[];if(!L.some(l=>l.c===ce&&+l.d>0))return false;const o=L.find(l=>l.c!==ce&&+l.h>0&&/capital/i.test(nom(l.c)));if(o)cc=o.c;return!!o})}if(!cc){const C=P.filter(p=>p.c!==ce&&/capital/i.test(p.n)&&!/trabajo|propio|por enterar|reserva|revaloriz/i.test(p.n)),x=C.find(p=>/suscrito|social|pagado/i.test(p.n))||C.find(p=>/^2/.test(p.c))||C[0];cc=x?x.c:''}return{ce,cc}}
+function spDatos(){const{ce,cc}=spCtas(),y1=+S.emp.per,SO=socios().filter(x=>+x.p>0||x.n);
+  const ys=[...(S.manual||[]).map(m=>m.fecha),...(S.banco||[]).map(b=>b.fecha),...(S.ventas||[]).map(d=>d.fecha)].map(f=>+String(f).slice(0,4)).filter(v=>v>=2000&&v<=y1);const y0=ys.length?Math.min(...ys):y1;
+  const keys=SO.map(x=>{const w=spNorm(x.n).split(/\s+/).filter(Boolean),rb=String(x.r||'').replace(/[^0-9kK]/g,'').slice(0,-1);return{x,first:w[0]||'',rest:w.slice(1).filter(v=>v.length>=4),rb}});
+  const quien=g=>{const t=spNorm(g),dg=t.replace(/[^0-9]/g,' ');let best=null,bs=0;keys.forEach(k=>{let sc=0;if(k.rb.length>=7&&(' '+dg+' ').replace(/ /g,'|').includes(k.rb))sc=10;else if(k.rb.length>=7&&t.replace(/[^0-9k]/g,'').includes(k.rb))sc=9;
+      if(!sc&&k.first&&new RegExp('\\b'+k.first+'\\b').test(t)){const r=k.rest.filter(v=>new RegExp('\\b'+v.slice(0,6)).test(t)).length;if(r)sc=1+r}if(sc>bs){bs=sc;best=k.x}});return best};
+  let cap=0;const mov=[];for(let y=y0;y<=y1;y++){movs(y,1).forEach(l=>{if(l.c===cc)cap+=(l.h||0)-(l.d||0);if(l.c===ce&&(Math.round(l.h)||Math.round(l.d)))mov.push({f:l.f,g:l.g||'',d:l.d||0,h:l.h||0,s:quien(l.g)})})}
+  const R=SO.map(x=>{const M=mov.filter(m=>m.s===x),pag=M.reduce((a,m)=>a+m.h,0)-M.reduce((a,m)=>a+m.d,0),sus=Math.round(cap*(+x.p||0)/100);return{x,sus,pag,pend:sus-pag,M}});
+  const sin=mov.filter(m=>!m.s&&m.h>0);return{ce,cc,cap,R,sin,mov}}
+function renderSocCap(){if(!$('tSocCap'))return;const D=spDatos(),sel=$('spSoc'),prev=sel.value;$('spCtaE').value=D.ce;$('spCtaC').value=D.cc;$('spCtaEN').textContent=nom(D.ce)||'';$('spCtaCN').textContent=nom(D.cc)||'';
+  sel.innerHTML='<option value="">Todos los socios</option>'+D.R.map((r,i)=>`<option value="${i}">${esc(r.x.n)}</option>`).join('')+(D.sin.length?'<option value="sin">Sin identificar</option>':'');if([...sel.options].some(o=>o.value===prev))sel.value=prev;
+  const T=D.R.reduce((a,r)=>({s:a.s+r.sus,p:a.p+r.pag,e:a.e+r.pend}),{s:0,p:0,e:0}),SI=D.sin.reduce((a,m)=>a+m.h,0);
+  $('spKpi').innerHTML=`<div class="kpi"><span>Capital (cuenta ${esc(D.cc)})</span><strong>${fmt(D.cap)}</strong></div><div class="kpi"><span>Pagado por socios</span><strong>${fmt(T.p)}</strong></div><div class="kpi"><span>Por enterar</span><strong>${fmt(T.e)}</strong></div>`+(SI?`<div class="kpi"><span>Aportes sin identificar</span><strong>${fmt(SI)}</strong></div>`:'');
+  $('tSocCap').innerHTML=D.R.length?'<thead><tr><th>Socio</th><th>RUT</th><th class="n">%</th><th class="n">Suscrito</th><th class="n">Pagado</th><th class="n">Por enterar</th><th>Estado</th></tr></thead><tbody>'+D.R.map(r=>`<tr><td>${esc(r.x.n)}</td><td>${esc(r.x.r||'')}</td><td class="n">${r.x.p}</td><td class="n">${fmt(r.sus)}</td><td class="n">${fmt(r.pag)}</td><td class="n">${fmt(r.pend)}</td><td>${r.pend>0?(r.pag>0?'Parcial':'Sin pagos'):r.pend<0?'Pagó de más':'Pagado'}</td></tr>`).join('')+`<tr class="tot"><td colspan="3">Total</td><td class="n">${fmt(T.s)}</td><td class="n">${fmt(T.p)}</td><td class="n">${fmt(T.e)}</td><td></td></tr></tbody>`:'<tr><td>Agrega los socios y su % en la pestaña Empresa.</td></tr>';
+  const v=sel.value,L=v==='sin'?D.sin:v===''?D.mov.filter(m=>m.h>0):D.R[+v].M;let ac=0;
+  $('tSocDet').innerHTML=L.length?`<thead><tr><th>Fecha</th>${v===''?'<th>Socio</th>':''}<th>Glosa</th><th class="n">Pagado</th><th class="n">Cargo</th>${v!==''&&v!=='sin'?'<th class="n">Acumulado</th>':''}</tr></thead><tbody>`+L.slice().sort((a,b)=>a.f<b.f?-1:1).map(m=>{ac+=m.h-m.d;return`<tr><td>${m.f}</td>${v===''?`<td>${esc(m.s?m.s.n:'Sin identificar')}</td>`:''}<td>${esc(m.g)}</td><td class="n">${m.h?fmt(m.h):''}</td><td class="n">${m.d?fmt(m.d):''}</td>${v!==''&&v!=='sin'?`<td class="n">${fmt(ac)}</td>`:''}</tr>`}).join('')+'</tbody>':'<tr><td class="note">Sin movimientos.</td></tr>'}
+$('spCtaE').addEventListener('change',e=>{S.emp.spCtaE=e.target.value.trim();save();renderSocCap()});
+$('spCtaC').addEventListener('change',e=>{S.emp.spCtaC=e.target.value.trim();save();renderSocCap()});
+$('spSoc').addEventListener('change',renderSocCap);
+$('spCsv').addEventListener('click',()=>{const D=spDatos(),q=v=>'"'+String(v).replace(/"/g,'""')+'"',rows=[['Socio','RUT','%','Suscrito','Pagado','Por enterar']];D.R.forEach(r=>rows.push([r.x.n,r.x.r||'',r.x.p,r.sus,r.pag,r.pend]));rows.push([]);rows.push(['Fecha','Socio','Glosa','Pagado','Cargo']);D.mov.forEach(m=>rows.push([m.f,m.s?m.s.n:'Sin identificar',m.g,m.h,m.d]));
+  const b=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='capital_por_socio_'+(S.emp.rut||'')+'.csv';a.click()});
+$('spPrint').addEventListener('click',()=>{renderSocCap();const w=window.open('','_blank');if(!w){aviso('Permite las ventanas emergentes para imprimir.');return}const e=S.emp;
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Capital por socio</title><style>body{font-family:Arial,sans-serif;font-size:11px;margin:24px;color:#000}h1{font-size:15px;margin:0}table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid #999;padding:4px 6px;text-align:left}.n{text-align:right}.tot td{font-weight:bold;background:#eee}.kpi{display:inline-block;margin-right:18px}.kpi span{display:block;color:#555}</style></head><body><h1>Capital por socio</h1><div>${esc(e.raz||'')} · RUT ${esc(e.rut||'')} · al ${new Date().toLocaleDateString('es-CL')}</div><div style="margin-top:8px">${$('spKpi').innerHTML}</div><table>${$('tSocCap').innerHTML}</table><table>${$('tSocDet').innerHTML}</table></body></html>`);w.document.close();setTimeout(()=>w.print(),300)});
 /* ---------- cuentas por cobrar y pagar ---------- */
 function ctasCorrientes(k,y){const pagos={};(S.banco||[]).forEach(b=>{if(b.m&&b.m[0]===(k==='ventas'?'V':'C')&&b.fecha.slice(0,4)<=y)pagos[b.m]=b});
   const R={};S[k].filter(d=>d.fecha.slice(0,4)<=y).forEach(d=>{const r=R[d.rut]=R[d.rut]||{rut:d.rut,raz:d.raz,n:0,doc:0,pag:0,docs:[]};const p=pagos[dkey(k,d)];r.n++;r.doc+=d.total*d.s;if(p)r.pag+=d.total*d.s;r.docs.push({...d,pago:p})});
