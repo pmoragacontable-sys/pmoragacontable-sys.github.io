@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 03-12-2026 · 16:00</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 03-12-2026 · 17:15</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -340,6 +340,16 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
     <div class="scroll"><table id="tCen"></table></div>
     <div class="row" style="margin-top:10px"><button class="btn acc hide" id="cenOk" type="button">Crear asientos de centralización</button></div>
   </div>
+  <div class="panel"><h2>Quitar varios asientos manuales de una vez</h2>
+    <p class="note">Sirve para borrar asientos que se cargaron de un archivo (por ejemplo, movimientos del banco que ahora vas a cargar con la cartola). Elige el rango de fechas y, si quieres, una cuenta o un texto de la glosa. Primero revisa cuántos son; después confirma.</p>
+    <div class="grid">
+      <label>Desde<input id="qmDes" type="date"></label>
+      <label>Hasta<input id="qmHas" type="date"></label>
+      <label>Solo los que usan la cuenta (opcional)<input id="qmCta" list="dlPlan" placeholder="Ej.: 1010106" autocomplete="off"></label>
+      <label>Solo si la glosa contiene (opcional)<input id="qmTxt" placeholder="Ej.: Transf" autocomplete="off"></label>
+    </div>
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn alt" id="qmVer" type="button">Ver cuántos son</button><button class="btn" id="qmBor" type="button">Quitar estos asientos</button></div>
+    <p class="msg" id="qmMsg"></p><div class="scroll"><table id="qmLis"></table></div></div>
   <div class="panel"><h2 id="hAList">Asientos manuales del año</h2><div class="scroll"><table class="stack" id="tAList"></table></div></div>
 </section>
 <section data-v="diario" class="hide"><div class="panel"><h2>Libro diario</h2><label class="row" style="color:var(--ink);margin-bottom:10px"><input type="checkbox" id="chkCierre" style="width:22px;min-height:22px;margin:0"> Incluir asientos de cierre al 31 de diciembre</label><div class="row" style="margin-bottom:10px"><label style="max-width:260px">Tipo de comprobante<select id="diaTipo"><option value="">Todos</option><option value="I">Ingresos</option><option value="E">Egresos</option><option value="T">Traspasos</option></select></label><button class="btn alt" id="bComp" type="button" style="align-self:end">Comprobantes contables en PDF</button></div><label class="row" style="color:var(--ink);margin-bottom:10px"><input type="checkbox" id="chkCent" style="width:22px;min-height:22px;margin:0"> Centralizar compras y ventas por mes (un asiento mensual de compras y uno de ventas, como el libro diario tradicional)</label><div class="kpis" id="diaKpi"></div><p class="note">El asiento de apertura se genera solo, con los saldos del cierre del año anterior. Para corregir un asiento, usa el botón de su fila.</p><div id="msgDia" class="msg"></div><div class="scroll"><table class="stack" id="tDia"></table></div></div></section>
@@ -1515,6 +1525,17 @@ mCalc(false);
 $('tDet').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const k=$('selDet').value,i=+b.dataset.del;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='¿Seguro?';setTimeout(()=>{b.dataset.arm='';b.textContent='Quitar'},3000);return}S[k].splice(i,1);save();render()});
 
 /* ---------- asientos manuales ---------- */
+function qmSel(){const d=$('qmDes').value,h=$('qmHas').value,c=$('qmCta').value.trim(),t=$('qmTxt').value.trim().toLowerCase();
+  return (S.manual||[]).filter(m=>(!d||m.fecha>=d)&&(!h||m.fecha<=h)&&(!c||(m.lineas||[]).some(l=>String(l.c)===c))&&(!t||String(m.glosa||'').toLowerCase().includes(t)))}
+function qmVer(){const A=qmSel(),msg=$('qmMsg');if(!$('qmDes').value&&!$('qmHas').value){msg.className='msg err';msg.textContent='Elige al menos la fecha Desde o Hasta.';$('qmLis').innerHTML='';return null}
+  msg.className='msg';msg.textContent=A.length?`Se quitarían ${A.length} asientos (montos suman ${fmt(A.reduce((s,a)=>s+(a.lineas||[]).reduce((x,l)=>x+(+l.d||0),0),0))}). Revisa la lista y aprieta "Quitar estos asientos".`:'No hay asientos manuales con esos filtros.';
+  $('qmLis').innerHTML=A.length?'<thead><tr><th>Fecha</th><th>Glosa</th><th class="n">Monto</th></tr></thead><tbody>'+A.sort((a,b)=>a.fecha<b.fecha?-1:1).slice(0,200).map(a=>`<tr><td>${a.fecha}</td><td>${esc(a.glosa||'')}</td><td class="n">${fmt((a.lineas||[]).reduce((x,l)=>x+(+l.d||0),0))}</td></tr>`).join('')+(A.length>200?`<tr><td colspan="3" class="note">… y ${A.length-200} más</td></tr>`:'')+'</tbody>':'';return A}
+document.addEventListener('click',e=>{const b=e.target.closest('#qmVer,#qmBor');if(!b)return;
+  if(b.id==='qmVer'){qmVer();return}
+  const A=qmVer();if(!A||!A.length)return;
+  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent=`Toca otra vez para quitar ${A.length} asientos`;setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='Quitar estos asientos'}},6000);return}
+  b.dataset.arm='';b.textContent='Quitar estos asientos';const ids=new Set(A.map(a=>a.id));S.manual=S.manual.filter(m=>!ids.has(m.id));save();render();
+  $('qmLis').innerHTML='';$('qmMsg').className='msg';$('qmMsg').textContent=`Listo: se quitaron ${ids.size} asientos manuales.`});
 const PLANT={apertura:{g:'Asiento de apertura: aporte de capital inicial',l:[['1010101|^caja$','D'],['1010104|^banco','D'],['2030101|capital suscrito y pagado|^capital','H']]},
  rem:{g:'Centralización remuneraciones',l:[['3010501|^remuneraciones$','D'],['3010503|gratificaci[oó]n legal$','D'],['3010514|^aporte patronal$','D'],['2011102|afp por pagar','H'],['2011104|isapre por pagar','H'],['2011103|ips por pagar','H'],['2011105|afc trabajador','H'],['2011106|aporte patronal afc','H'],['2011107|aporte patronal sis','H'],['2011108|mutualidad','H'],['2011203|impto\\.? [uú]nico','H'],['2011101|remuneraciones por pagar','H']]},
  arr:{g:'Pago arriendo',l:[['3010803|arriendo local|arriendo de inmueb|^arriendos?$','D'],['1010104|^banco','H']]},
