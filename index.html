@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 03-12-2026 · 19:00</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 03-12-2026 · 19:20</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -400,7 +400,14 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
   <div class="kpis" id="bKpis"></div>
   <div class="panel">
     <div class="row" style="justify-content:space-between"><h2 style="margin:0" id="hBan">Movimientos</h2>
-      <select id="bFil" style="max-width:240px"><option value="pend">Solo pendientes</option><option value="todos">Todos</option></select></div>
+      <label class="row" style="color:var(--ink);margin:0"><input type="checkbox" id="bCopia" checked style="width:22px;min-height:22px;margin:0"> Copiar la cuenta a los movimientos parecidos</label><select id="bFil" style="max-width:240px"><option value="pend">Solo pendientes</option><option value="todos">Todos</option></select></div>
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;align-items:flex-end">
+      <label style="max-width:260px;margin:0">Buscar (nombre, detalle, N° o cuenta)<input id="bBus" placeholder="Ej.: Cristian, Wolf, 2031301" autocomplete="off"></label>
+      <label style="max-width:170px;margin:0">Mes<select id="bMes"><option value="">Todo el año</option><option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option><option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option><option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select></label>
+      <label style="max-width:170px;margin:0">Tipo<select id="bTipM"><option value="">Cargos y abonos</option><option value="ab">Solo abonos</option><option value="cg">Solo cargos</option></select></label>
+      <button class="btn alt" id="bBusX" type="button">Limpiar filtros</button>
+    </div>
+    <p class="note" id="bBusTot" style="margin-top:4px"></p>
     <p class="note">Las abonos y cargos que calzan con una factura se concilian solos. A los demás asígnales una cuenta (comisiones, remuneraciones, impuestos, aportes, retiros): se aplica también a los movimientos con la misma descripción.</p>
     <div class="scroll"><table class="stack" id="tBan"></table></div>
   </div>
@@ -1387,7 +1394,7 @@ function render(){aplicarIVA();for(const k in memo)delete memo[k];for(const k in
     const B=(S.banco||[]).filter(b=>b.fecha.slice(0,4)===e.per),con=B.filter(b=>b.m||b.liq||b.ok).length,asg=B.filter(b=>b.c).length,pen=B.length-con-asg;
     $('bKpis').innerHTML=`<div class="kpi"><span>Movimientos ${e.per}</span><strong>${B.length}</strong></div><div class="kpi"><span>Conciliados o ya contabilizados</span><strong>${con}</strong></div><div class="kpi"><span>Con cuenta asignada</span><strong>${asg}</strong></div><div class="kpi ${pen?'bad':''}"><span>Pendientes</span><strong>${pen}</strong></div>`;
     const pg=pagados(),abiertos={ventas:S.ventas.filter(d=>d.s===1&&!pg.has(dkey('ventas',d))),compras:S.compras.filter(d=>d.s===1&&!pg.has(dkey('compras',d)))};
-    const show=B.filter(b=>$('bFil').value==='todos'||(!b.m&&!b.c&&!b.liq&&!b.ok)).sort((a,b)=>a.fecha<b.fecha?-1:1).slice(0,400);fillBor();$('hBan').textContent=`Movimientos ${e.per}`+(show.length===400?' (primeros 400)':'');
+    const bq=spNorm($('bBus').value).trim(),bm=$('bMes').value,bt=$('bTipM').value;const showA=B.filter(b=>($('bFil').value==='todos'||(!b.m&&!b.c&&!b.liq&&!b.ok))&&(!bm||b.fecha.slice(5,7)===bm)&&(!bt||(bt==='ab'?b.abono>0:b.cargo>0))&&(!bq||bq.split(/\s+/).every(w=>spNorm([b.desc,b.doc,b.c,b.c?nom(b.c):''].join(' ')).includes(w))));$('bBusTot').textContent=(bq||bm||bt)?`${showA.length} movimientos · Abonos ${fmt(showA.reduce((a,x)=>a+(x.abono||0),0))} · Cargos ${fmt(showA.reduce((a,x)=>a+(x.cargo||0),0))}`:'';const show=showA.sort((a,b)=>a.fecha<b.fecha?-1:1).slice(0,400);fillBor();$('hBan').textContent=`Movimientos ${e.per}`+(show.length===400?' (primeros 400)':'');
     $('tBan').innerHTML=show.length?'<thead><tr><th>Fecha</th><th>Descripción</th><th class="n">Cargo</th><th class="n">Abono</th><th>Contabilización</th><th>Base imp.</th></tr></thead><tbody>'+show.map(b=>{let cel;
       if(b.ok){cel=`✔ Contabilizado en asientos traspasados${b.okCta?' · '+esc(b.okCta):''}`}else if(b.liq){cel=`<b>Liquidación ${esc(b.liq.app||'tarjetas')}</b>: ventas ${fmt(b.liq.bruto)} − comisión ${fmt(b.liq.bruto-b.abono)}${b.liq.fac?' (con factura)':''} <button class="btn alt" data-bq="${b.id}" style="min-height:30px;padding:2px 8px">Quitar</button>`}
       else if(b.m){const d=docPorKey(b.m);cel=`<b>${d?esc(`${b.abono?'Cobro':'Pago'} ${d.tipo} N°${d.folio} ${d.raz}`):'Documento'}</b> <button class="btn alt" data-bq="${b.id}" style="min-height:30px;padding:2px 8px">Quitar</button>`}
@@ -1708,9 +1715,9 @@ $('bBorCart').addEventListener('click',e=>{const b=e.currentTarget,msg=$('msgBan
   if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent=`Toca otra vez para borrar ${n} movimientos`;setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='Borrar movimientos'}},6000);return}
   b.dataset.arm='';b.textContent='Borrar movimientos';S.banco=S.banco.filter(x=>!sel(x));save();render();fillBor();
   msg.className='msg';msg.textContent=`Listo: se borraron ${n} movimientos de la cuenta ${cta}. Ahora puedes volver a subir la cartola con "Elegir cartola".`});
-$('bFil').addEventListener('change',render);
+$('bFil').addEventListener('change',render);$('bBus').addEventListener('input',render);$('bMes').addEventListener('change',render);$('bTipM').addEventListener('change',render);$('bBusX').addEventListener('click',()=>{$('bBus').value='';$('bMes').value='';$('bTipM').value='';render()});
 $('tBan').addEventListener('change',e=>{const id=e.target.dataset.bid;if(!id)return;const b=S.banco.find(x=>x.id===id);if(!b)return;const f=e.target.dataset.bf;
-  if(f==='c'){const v=e.target.value.trim();if(v&&!S.plan.some(p=>p.c===v)){e.target.style.borderColor='var(--acc)';return}const ant=b.c||'',pat=t=>String(t||'').toLowerCase().replace(/[0-9]+/g,'').replace(/[^a-záéíóúñ]+/g,' ').trim();b.c=v;b.m=null;let n=0;if(v)S.banco.forEach(x=>{if(x!==b&&!x.m&&!x.liq&&(!x.c||(ant&&x.c===ant))&&(x.desc===b.desc||(pat(x.desc)&&pat(x.desc)===pat(b.desc)))&&!!x.abono===!!b.abono){x.c=v;n++}});$('msgBan').className='msg';$('msgBan').textContent=v?`Cuenta ${v} asignada`+(n?` a este y ${n} movimientos con la misma descripción.`:'.'):''}
+  if(f==='c'){const v=e.target.value.trim();if(v&&!S.plan.some(p=>p.c===v)){e.target.style.borderColor='var(--acc)';return}const ant=b.c||'',pat=t=>String(t||'').toLowerCase().replace(/[0-9]+/g,'').replace(/[^a-záéíóúñ]+/g,' ').trim();b.c=v;b.m=null;let n=0;if(v&&$('bCopia').checked)S.banco.forEach(x=>{if(x!==b&&!x.m&&!x.liq&&(!x.c||(ant&&x.c===ant))&&(x.desc===b.desc||(pat(x.desc)&&pat(x.desc)===pat(b.desc)))&&!!x.abono===!!b.abono){x.c=v;n++}});$('msgBan').className='msg';$('msgBan').textContent=v?`Cuenta ${v} asignada`+(n?` a este y ${n} movimientos con la misma descripción.`:'.'):''}
   if(f==='m'){b.m=e.target.value||null;b.c=''}
   if(f==='bi'){b.bi=e.target.checked}
   save();render()});
