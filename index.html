@@ -1494,14 +1494,14 @@ document.addEventListener('change',e=>{const m=e.target.dataset.map,p=e.target.d
 
 /* ---------- ingreso manual ---------- */
 $('mTipo').innerHTML=[33,34,30,32,46,45,56,61,914,39,41,48].map(t=>`<option value="${t}">${t} ${TIPOS[t]}</option>`).join('');
-const mCalc=(ivaAuto)=>{const n=num($('mNeto').value),ex=num($('mEx').value);if(ivaAuto)$('mIva').value=Math.round(n*.19);const iva=num($('mIva').value),nr=$('mLib').value==='compras'?num($('mNR').value):0;$('mTot').value=fmt(ex+n+iva+nr);
+const mCalc=(ivaAuto)=>{const n=num($('mNeto').value),ex=num($('mEx').value),r46=$('mLib').value==='ventas'&&[45,46].includes(+$('mTipo').value);if(r46)$('mIva').value=0;else if(ivaAuto)$('mIva').value=Math.round(n*.19);const iva=num($('mIva').value),nr=$('mLib').value==='compras'?num($('mNR').value):0;$('mTot').value=fmt(ex+n+iva+nr);
   ['lNR','lAF'].forEach(id=>$(id).classList.toggle('hide',$('mLib').value!=='compras'))};
 const dinCalc=()=>{const c=num($('dCif').value),av=Math.round(c*(+$('dAdv').value)/100),o=num($('dOtr').value);$('dAdvM').value=fmt(av);if(c){$('mNeto').value=c+av+o;$('mEx').value=0;mCalc(true)}};
 const dinVer=()=>$('dinBox').classList.toggle('hide',!($('mLib').value==='compras'&&+$('mTipo').value===914));['dCif','dAdv','dOtr'].forEach(id=>$(id).addEventListener('input',dinCalc));$('dAdv').addEventListener('change',dinCalc);['mTipo','mLib'].forEach(id=>$(id).addEventListener('change',dinVer));
-$('mNeto').addEventListener('input',()=>mCalc(true));['mEx','mIva','mNR','mLib'].forEach(id=>$(id).addEventListener('input',()=>mCalc(false)));$('mLib').addEventListener('change',()=>mCalc(false));
+$('mNeto').addEventListener('input',()=>mCalc(true));['mEx','mIva','mNR','mLib'].forEach(id=>$(id).addEventListener('input',()=>mCalc(false)));$('mLib').addEventListener('change',()=>mCalc(false));$('mTipo').addEventListener('change',()=>mCalc(true));
 $('fMan').addEventListener('submit',e=>{e.preventDefault();const k=$('mLib').value,tipo=+$('mTipo').value,msg=$('msgMan');msg.className='msg';
   const d={tipo,rut:$('mRut').value.trim(),raz:$('mRaz').value.trim(),folio:$('mFol').value.trim(),fecha:$('mFec').value,ex:num($('mEx').value),neto:num($('mNeto').value),iva:num($('mIva').value),ivaNR:k==='compras'?num($('mNR').value):0,netoAF:k==='compras'?num($('mAF').value):0,s:NC.has(tipo)?-1:1};
-  d.total=d.ex+d.neto+d.iva+d.ivaNR;
+  if(k==='ventas')fix46(d);d.total=d.ex+d.neto+d.iva+d.ivaNR;
   if(d.rut&&!dvRut(d.rut)){msg.className='msg err';msg.textContent=`El RUT ${d.rut} no es válido: revisa el dígito verificador.`;return}
   if([d.ex,d.neto,d.iva].some(v=>v<0)){msg.className='msg err';msg.textContent='Los montos no pueden ser negativos. Para restar usa una nota de crédito (tipo 61).';return}
   if(!d.fecha||!d.folio||!d.rut){msg.className='msg err';msg.textContent='Completa fecha, folio y RUT.';return}
