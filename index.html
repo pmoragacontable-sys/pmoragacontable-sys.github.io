@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 03-12-2026 · 18:45</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 03-12-2026 · 19:00</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -1710,7 +1710,7 @@ $('bBorCart').addEventListener('click',e=>{const b=e.currentTarget,msg=$('msgBan
   msg.className='msg';msg.textContent=`Listo: se borraron ${n} movimientos de la cuenta ${cta}. Ahora puedes volver a subir la cartola con "Elegir cartola".`});
 $('bFil').addEventListener('change',render);
 $('tBan').addEventListener('change',e=>{const id=e.target.dataset.bid;if(!id)return;const b=S.banco.find(x=>x.id===id);if(!b)return;const f=e.target.dataset.bf;
-  if(f==='c'){const v=e.target.value.trim();if(v&&!S.plan.some(p=>p.c===v)){e.target.style.borderColor='var(--acc)';return}b.c=v;b.m=null;let n=0;if(v)S.banco.forEach(x=>{if(x!==b&&!x.m&&!x.c&&x.desc===b.desc&&!!x.abono===!!b.abono){x.c=v;n++}});$('msgBan').className='msg';$('msgBan').textContent=v?`Cuenta ${v} asignada`+(n?` a este y ${n} movimientos con la misma descripción.`:'.'):''}
+  if(f==='c'){const v=e.target.value.trim();if(v&&!S.plan.some(p=>p.c===v)){e.target.style.borderColor='var(--acc)';return}const ant=b.c||'',pat=t=>String(t||'').toLowerCase().replace(/[0-9]+/g,'').replace(/[^a-záéíóúñ]+/g,' ').trim();b.c=v;b.m=null;let n=0;if(v)S.banco.forEach(x=>{if(x!==b&&!x.m&&!x.liq&&(!x.c||(ant&&x.c===ant))&&(x.desc===b.desc||(pat(x.desc)&&pat(x.desc)===pat(b.desc)))&&!!x.abono===!!b.abono){x.c=v;n++}});$('msgBan').className='msg';$('msgBan').textContent=v?`Cuenta ${v} asignada`+(n?` a este y ${n} movimientos con la misma descripción.`:'.'):''}
   if(f==='m'){b.m=e.target.value||null;b.c=''}
   if(f==='bi'){b.bi=e.target.checked}
   save();render()});
