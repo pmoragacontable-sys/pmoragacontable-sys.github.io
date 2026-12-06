@@ -3448,7 +3448,7 @@ render();
 
 /* ---------- cargar respaldo del sistema Remuneraciones (separado) ---------- */
 $('fRemSep').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const msg=$('remSepMsg');msg.className='msg err';
-  try{const R=JSON.parse(await f.text());if(R.app!=='remuneraciones-sii'||!Array.isArray(R.empresas)||!R.empresas.length)throw new Error('Este archivo no es un respaldo del sistema Remuneraciones. Pide a la empresa el archivo Respaldo_remuneraciones_….json (en Remuneraciones: Datos de la empresa → Descargar respaldo de datos).');
+  try{let R;try{R=JSON.parse(await f.text())}catch(_){throw new Error('Ese archivo no es un respaldo. El respaldo es un archivo que termina en .json (por ejemplo Respaldo_remuneraciones_2026-12-06.json).')}if(!['remuneraciones-sii','contabilidad-sii'].includes(R.app)||!Array.isArray(R.empresas)||!R.empresas.length)throw new Error('Este archivo no es un respaldo del sistema Remuneraciones. Pide a la empresa el archivo Respaldo_remuneraciones_….json (en Remuneraciones: Datos de la empresa → Descargar respaldo de datos).');
     const K=r=>String(r||'').replace(/[^0-9kK]/g,'').toUpperCase(),mi=K(S.emp.rut);let x=R.empresas.find(z=>K(z.rut||(z.datos&&z.datos.emp&&z.datos.emp.rut))===mi);
     if(!x){if(R.empresas.length===1){const o=R.empresas[0];if(!confirm(`El respaldo es de ${o.raz||''} (RUT ${o.rut||'?'}), pero la empresa abierta es ${S.emp.raz||''} (RUT ${S.emp.rut||'?'}). ¿Cargarlo igual en esta empresa?`)){msg.className='msg';msg.textContent='Carga cancelada.';return}x=o}else throw new Error(`El respaldo trae ${R.empresas.length} empresas y ninguna tiene el RUT ${S.emp.rut}. Abre la empresa correcta arriba y vuelve a cargarlo.`)}
     const D=x.datos||{},c={meses:0,trab:0,hon:0};
@@ -3457,7 +3457,7 @@ $('fRemSep').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
     if(Array.isArray(D.hon)){S.hon=S.hon||[];const ya=new Set(S.hon.map(h=>K(h.rut)+'|'+String(h.num)));D.hon.forEach(h=>{const k=K(h.rut)+'|'+String(h.num);if(!ya.has(k)){const{ok,...h2}=h;S.hon.push(h2);ya.add(k);c.hon++}})}
     ['vac','prev','lreGlosa','sem','semCfg'].forEach(k=>{if(D[k]&&typeof D[k]==='object')S[k]={...(S[k]||{}),...D[k]}});
     if(Array.isArray(D.finiquitos)){S.finiquitos=S.finiquitos||[];const ya=new Set(S.finiquitos.map(z=>JSON.stringify(z)));D.finiquitos.forEach(z=>{if(!ya.has(JSON.stringify(z)))S.finiquitos.push(z)})}
-    migrar();save();render();msg.className='msg ok';msg.textContent=`✔ Cargué las remuneraciones de ${x.raz||S.emp.raz} (respaldo del ${R.fecha||'?'}): ${c.meses} mes(es), ${c.trab} ficha(s) de trabajadores y ${c.hon} boleta(s) de honorarios nuevas. Los meses que ya existían se reemplazaron por los del respaldo. Revisa que estén asignadas las cuentas de la centralización.`}
+    migrar();save();render();msg.className='msg ok';msg.textContent=`✔ Cargué las remuneraciones de ${x.raz||S.emp.raz} (respaldo del ${R.fecha||'?'}${R.app==='contabilidad-sii'?', versión anterior':''}): ${c.meses} mes(es), ${c.trab} ficha(s) de trabajadores y ${c.hon} boleta(s) de honorarios nuevas. Los meses que ya existían se reemplazaron por los del respaldo. Revisa que estén asignadas las cuentas de la centralización.`}
   catch(err){msg.textContent=err.message||'No se pudo leer el respaldo.'}});
 
 }
