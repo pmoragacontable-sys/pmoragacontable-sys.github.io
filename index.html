@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 04-12-2026 · 01:20</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 06-12-2026 · 01:00</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -552,6 +552,11 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
     <p class="msg" id="msgRem2"></p>
   </div>
   <div class="panel"><h2 id="hRem">Resumen anual</h2><div class="scroll"><table class="stack" id="tRem"></table></div></div>
+  <div class="panel"><h2>Cargar respaldo del sistema Remuneraciones</h2>
+    <p class="note">Si la empresa lleva sus sueldos en el sistema Remuneraciones (separado), pídele el respaldo (archivo Respaldo_remuneraciones_….json) y cárgalo aquí. Solo se traen los datos de remuneraciones de esta empresa: fichas de trabajadores, meses de remuneraciones, honorarios, vacaciones, finiquitos y planillas Previred. <b>No se borra nada de la contabilidad.</b> La centralización de cada mes se arma sola en el libro diario.</p>
+    <div class="row" style="margin-top:8px"><label class="btn acc" style="display:inline-block;cursor:pointer">Cargar respaldo de Remuneraciones<input id="fRemSep" type="file" accept=".json,application/json" class="hide"></label></div>
+    <p class="msg" id="remSepMsg"></p>
+  </div>
   <div class="panel"><h2>Simulador de sueldo líquido y bruto</h2>
     <p class="note">Calcula el sueldo base que se necesita para un líquido, o el líquido de un sueldo base, con los indicadores Previred del mes. Incluye el costo total para la empresa. Es una simulación: no guarda nada.</p>
     <div class="grid">
@@ -3440,6 +3445,21 @@ render();
   clearTimeout(timer);stat=db.sinNube?'SIN CONEXIÓN a la nube: guardando solo en este navegador':db.supa?'Guardado en la nube':db.local?'Guardado en este computador':'Guardado y compartido';renderEmps();
   const di=col.doc('indice');if(typeof di.onSnapshot==='function')di.onSnapshot(sn=>{const x=valDoc(sn);if(x&&x.json){EMPS=JSON.parse(x.json);renderEmps()}},()=>{});
   render()}catch(e){db=null;stat='Guardando solo en este navegador';renderEmp();render()}})();
+
+/* ---------- cargar respaldo del sistema Remuneraciones (separado) ---------- */
+$('fRemSep').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const msg=$('remSepMsg');msg.className='msg err';
+  try{const R=JSON.parse(await f.text());if(R.app!=='remuneraciones-sii'||!Array.isArray(R.empresas)||!R.empresas.length)throw new Error('Este archivo no es un respaldo del sistema Remuneraciones. Pide a la empresa el archivo Respaldo_remuneraciones_….json (en Remuneraciones: Datos de la empresa → Descargar respaldo de datos).');
+    const K=r=>String(r||'').replace(/[^0-9kK]/g,'').toUpperCase(),mi=K(S.emp.rut);let x=R.empresas.find(z=>K(z.rut||(z.datos&&z.datos.emp&&z.datos.emp.rut))===mi);
+    if(!x){if(R.empresas.length===1){const o=R.empresas[0];if(!confirm(`El respaldo es de ${o.raz||''} (RUT ${o.rut||'?'}), pero la empresa abierta es ${S.emp.raz||''} (RUT ${S.emp.rut||'?'}). ¿Cargarlo igual en esta empresa?`)){msg.className='msg';msg.textContent='Carga cancelada.';return}x=o}else throw new Error(`El respaldo trae ${R.empresas.length} empresas y ninguna tiene el RUT ${S.emp.rut}. Abre la empresa correcta arriba y vuelve a cargarlo.`)}
+    const D=x.datos||{},c={meses:0,trab:0,hon:0};
+    if(Array.isArray(D.rem)){S.rem=S.rem||[];D.rem.forEach(r=>{if(!r||!r.per)return;S.rem=S.rem.filter(y=>y.per!==r.per);S.rem.push({...r,src:(r.src?r.src+' · ':'')+'sistema Remuneraciones'});c.meses++})}
+    if(D.trab){S.trab=S.trab||{};Object.entries(D.trab).forEach(([k,v])=>{S.trab[k]={...(S.trab[k]||{}),...v};c.trab++})}
+    if(Array.isArray(D.hon)){S.hon=S.hon||[];const ya=new Set(S.hon.map(h=>K(h.rut)+'|'+String(h.num)));D.hon.forEach(h=>{const k=K(h.rut)+'|'+String(h.num);if(!ya.has(k)){const{ok,...h2}=h;S.hon.push(h2);ya.add(k);c.hon++}})}
+    ['vac','prev','lreGlosa','sem','semCfg'].forEach(k=>{if(D[k]&&typeof D[k]==='object')S[k]={...(S[k]||{}),...D[k]}});
+    if(Array.isArray(D.finiquitos)){S.finiquitos=S.finiquitos||[];const ya=new Set(S.finiquitos.map(z=>JSON.stringify(z)));D.finiquitos.forEach(z=>{if(!ya.has(JSON.stringify(z)))S.finiquitos.push(z)})}
+    migrar();save();render();msg.className='msg ok';msg.textContent=`✔ Cargué las remuneraciones de ${x.raz||S.emp.raz} (respaldo del ${R.fecha||'?'}): ${c.meses} mes(es), ${c.trab} ficha(s) de trabajadores y ${c.hon} boleta(s) de honorarios nuevas. Los meses que ya existían se reemplazaron por los del respaldo. Revisa que estén asignadas las cuentas de la centralización.`}
+  catch(err){msg.textContent=err.message||'No se pudo leer el respaldo.'}});
+
 }
 </script>
 </body>

@@ -93,6 +93,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 /* Remuneraciones: se oculta lo que es solo de contabilidad */
 .soloConta,#kpis,#warnCtas,#bCarpeta,#bXls{display:none!important}
 #djVista button:not([data-dj="1887"]):not([data-dj="1879"]){display:none!important}
+#psPanel[data-t="dia"] .ps-mens,#psPanel[data-t="dia"] .ps-trato:not(.ps-dia),#psPanel[data-t="mens"] .ps-dia,#psPanel[data-t="mens"] .ps-trato,#psPanel[data-t="trato"] .ps-mens,#psPanel[data-t="trato"] .ps-dia:not(.ps-trato){display:none}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -265,7 +266,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
   <div class="panel">
     <h2>3. Exportar y respaldar</h2>
     <div class="row"><button class="btn acc" id="bXls">Descargar libros en Excel</button><button class="btn alt" id="bResp" type="button">Descargar respaldo de datos</button><label class="btn alt" style="display:inline-block">Restaurar respaldo<input id="fResp" type="file" accept=".json" class="hide"></label></div>
-    <p class="note">El respaldo guarda toda la información de remuneraciones (de todas las empresas) en un archivo que puedes guardar o pasar a otra persona.</p>
+    <p class="note">El respaldo guarda toda la información de remuneraciones (de todas las empresas) en un archivo que puedes guardar o pasar a otra persona. <b>Si tu contador lleva la contabilidad en Contabilidad SII, envíale este respaldo:</b> él lo carga en la pestaña Remuneraciones con el botón "Cargar respaldo del sistema Remuneraciones", y no se borra nada de la contabilidad. También puedes restaurar aquí un respaldo de Contabilidad SII para traer sus remuneraciones.</p>
     <p class="msg" id="msgXls"></p>
     <div class="row" style="margin-top:10px"><button class="btn alt" id="bBuscar" type="button">🔎 Buscar datos guardados en este navegador</button></div>
     <div id="recBox" style="margin-top:8px"></div>
@@ -557,6 +558,35 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
     <p class="msg" id="msgRem2"></p>
   </div>
   <div class="panel"><h2 id="hRem">Resumen anual</h2><div class="scroll"><table class="stack" id="tRem"></table></div></div>
+  <div class="panel" id="psPanel"><h2>Pago semanal</h2>
+    <p class="note">Para trabajadores que se pagan cada semana: por día trabajado, sueldo mensual pagado en semanas, o por trato o comisión. Calcula cada semana con su semana corrida (domingos y festivos) y, al terminar el mes, junta todas las semanas en la liquidación mensual, donde se calculan las cotizaciones y el impuesto y se descuenta lo ya pagado.</p>
+    <div class="grid" style="margin-top:8px">
+      <label>Trabajador<select id="psW"></select></label>
+      <label>Tipo de pago<select id="psTipo"><option value="dia">Por día trabajado (jornal)</option><option value="mens">Sueldo mensual pagado en semanas</option><option value="trato">Por trato o comisión</option></select></label>
+      <label>Semana (elige cualquier día; parte el lunes)<input id="psSem" type="date"></label>
+      <label>Jornada<select id="psJor"><option value="5">5 días (lunes a viernes)</option><option value="6">6 días (lunes a sábado)</option></select></label>
+    </div>
+    <p class="note" id="psSemN" style="margin-top:6px"></p>
+    <div class="grid" style="margin-top:8px">
+      <label class="ps-dia ps-trato">Días trabajados en la semana<input id="psDias" inputmode="numeric"></label>
+      <label class="ps-dia">Valor día (jornal)<input id="psVD" inputmode="numeric"></label>
+      <label class="ps-trato">Trato o comisiones de la semana<input id="psTrato" inputmode="numeric"></label>
+      <label class="ps-mens">Monto a pagar esta semana<input id="psMonto" inputmode="numeric"></label>
+      <label class="ps-dia ps-trato">Horas extras (cantidad)<input id="psHE" inputmode="decimal"></label>
+      <label class="ps-dia ps-trato">Valor hora extra<input id="psVHE" inputmode="numeric"></label>
+      <label class="ps-dia ps-trato">Bonos imponibles<input id="psBono" inputmode="numeric"></label>
+      <label class="ps-dia ps-trato">Colación y movilización<input id="psNI" inputmode="numeric"></label>
+    </div>
+    <div class="kpis" id="psK" style="margin-top:12px"></div>
+    <div class="row" style="margin-top:10px"><button class="btn acc" id="psG" type="button">Guardar semana</button></div>
+    <p class="msg" id="psMsg"></p>
+    <h3 style="margin-top:16px">Semanas del mes</h3>
+    <div class="grid"><label>Mes<input id="psPer" type="month" min="2000-01" max="2099-12"></label></div>
+    <div class="scroll" style="margin-top:8px"><table class="stack" id="psTab"></table></div>
+    <div class="row" style="margin-top:10px"><button class="btn acc" id="psPasar" type="button">Pasar el mes a las liquidaciones</button></div>
+    <p class="msg" id="psPMsg"></p>
+    <p class="note">Al pasar el mes: se suman las semanas como sueldo, semana corrida, trato, horas extras y bonos; se agrega la gratificación (si la ficha la tiene), se calculan AFP, salud, cesantía, impuesto único y aportes del empleador con los indicadores Previred del mes, y lo pagado cada semana queda como <b>anticipos</b>. Después la liquidación se puede revisar y descargar abajo, como cualquier otra.</p>
+  </div>
   <div class="panel"><h2>Simulador de sueldo líquido y bruto</h2>
     <p class="note">Calcula el sueldo base que se necesita para un líquido, o el líquido de un sueldo base, con los indicadores Previred del mes. Incluye el costo total para la empresa. Es una simulación: no guarda nada.</p>
     <div class="grid">
@@ -1440,7 +1470,7 @@ function render(){aplicarIVA();for(const k in memo)delete memo[k];for(const k in
   if(tab==='caja'){renderLC(e)}
   if(tab==='audr'){renderAudR(e)}
 
-  if(tab==='rem'){if(!$('heFec').value){$('heFec').value=new Date().toISOString().slice(0,10);$('heJor').placeholder=jornadaLegal($('heFec').value)+' (legal)'}calcHE();renderLiq(e);renderInd();renderRev();renderVac();renderFini();if(!$('rPer').value&&+e.per>=2000&&+e.per<=2099)$('rPer').value=e.per+'-'+(S.mes||'01');if(!$('rForm').innerHTML){$('rForm').innerHTML=`<label>N° trabajadores<input id="rf_n" inputmode="numeric"></label>`+RCAMPOS.map(([k,t,g])=>`<label>${t}<span class="note"> · ${g==='H'?'haber':g==='D'?'descuento':'aporte empleador'}</span><input id="rf_${k}" inputmode="numeric" value="0"></label>`).join('')}rTotales();
+  if(tab==='rem'){if(!$('heFec').value){$('heFec').value=new Date().toISOString().slice(0,10);$('heJor').placeholder=jornadaLegal($('heFec').value)+' (legal)'}calcHE();psRender();renderLiq(e);renderInd();renderRev();renderVac();renderFini();if(!$('rPer').value&&+e.per>=2000&&+e.per<=2099)$('rPer').value=e.per+'-'+(S.mes||'01');if(!$('rForm').innerHTML){$('rForm').innerHTML=`<label>N° trabajadores<input id="rf_n" inputmode="numeric"></label>`+RCAMPOS.map(([k,t,g])=>`<label>${t}<span class="note"> · ${g==='H'?'haber':g==='D'?'descuento':'aporte empleador'}</span><input id="rf_${k}" inputmode="numeric" value="0"></label>`).join('')}rTotales();
     $('dlPlan').innerHTML=S.plan.map(p=>`<option value="${esc(p.c)}">${esc(p.n)}</option>`).join('');
     $('rMap').innerHTML=RMAP.map(([k,t])=>`<label>${t}<input list="dlPlan" data-rm="${k}" value="${esc(rc(k))}"><span class="note">${esc(nom(rc(k)))}</span></label>`).join('');
     const R=S.rem.filter(r=>r.per.slice(0,4)===e.per).sort((a,b)=>a.per<b.per?-1:1);$('hRem').textContent='Resumen remuneraciones '+e.per;{const malos=(S.rem||[]).filter(r=>!anioOk(String(r.per).slice(0,4)));let bx=$('remMalos');if(!bx){bx=document.createElement('div');bx.id='remMalos';$('hRem').after(bx)}bx.innerHTML=malos.length?`<p class="msg err">Hay ${malos.length} mes(es) guardado(s) con un año imposible (${malos.map(r=>esc(r.per)).join(', ')}). <button class="btn alt" type="button" id="remMalosQ">Quitarlos</button></p>`:''}const T={H:0,D:0,E:0,liq:0,imp:0};
@@ -3024,8 +3054,8 @@ function renderIla(e){const y=e.per,neg=S.negocio||'general',C=S.compras.filter(
   $('ilaNota').textContent=neg==='final'?'Restaurante o venta solo a consumidor final: el ILA y el impuesto a las bebidas no dan crédito y quedan como costo de la compra (así se contabilizan). Las propinas no son ingreso de la empresa ni van afectas a IVA.':neg==='mixto'?`Ventas con factura ${fmt(vf)} de un total de ${fmt(vt)} (${Math.round(pct*100)} %). El crédito ILA se recupera en esa proporción; el resto es costo. Revisa el cálculo con las ventas afectas a impuesto adicional.`:'Elige el tipo de negocio arriba para ver el tratamiento del ILA. En la contabilización los impuestos adicionales quedan como costo de la compra, salvo el IVA anticipado de harina y carne (códigos 17, 18 y 19), que es crédito y se descuenta en el F29.'}
 /* ---------- respaldo ---------- */
 $('bResp').addEventListener('click',async()=>{const msg=$('msgXls');msg.className='msg';try{let emp=[];if(db&&EMPS.length){await guardarYa();const col=db.collection('rem_empresas');for(const x of EMPS){const v=await getBig(col,x.id),vb=await getBig(col,x.id+'_banco');const st=v&&v.json?JSON.parse(v.json):{};st.banco=vb&&vb.json?JSON.parse(vb.json):[];emp.push({id:x.id,rut:x.rut,raz:x.raz,datos:st})}}
-  else emp=[{id:curId||'local',rut:S.emp.rut,raz:S.emp.raz,datos:S}];const f=new Date().toISOString().slice(0,10);await guardarArchivo({filename:`Respaldo_contabilidad_${f}.json`,data:new Blob([JSON.stringify({app:'contabilidad-sii',version:1,fecha:f,empresas:emp})],{type:'application/json'})});msg.textContent=`Respaldo descargado (${emp.length} empresa${emp.length>1?'s':''}).`;try{localStorage.setItem('rsii_resp',String(Date.now()))}catch(_){}avisoApp()}catch(err){msg.textContent='No se pudo generar el respaldo.'}});
-$('fResp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const msg=$('msgXls');msg.className='msg';try{const R=JSON.parse(await f.text());if(R.app!=='contabilidad-sii'||!Array.isArray(R.empresas))throw new Error('No es un respaldo de este programa.');
+  else emp=[{id:curId||'local',rut:S.emp.rut,raz:S.emp.raz,datos:S}];const f=new Date().toISOString().slice(0,10);await guardarArchivo({filename:`Respaldo_remuneraciones_${f}.json`,data:new Blob([JSON.stringify({app:'remuneraciones-sii',version:1,fecha:f,empresas:emp})],{type:'application/json'})});msg.textContent=`Respaldo descargado (${emp.length} empresa${emp.length>1?'s':''}).`;try{localStorage.setItem('rsii_resp',String(Date.now()))}catch(_){}avisoApp()}catch(err){msg.textContent='No se pudo generar el respaldo.'}});
+$('fResp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const msg=$('msgXls');msg.className='msg';try{const R=JSON.parse(await f.text());if(!['contabilidad-sii','remuneraciones-sii'].includes(R.app)||!Array.isArray(R.empresas))throw new Error('No es un respaldo de este programa.');
   if(db){await guardarYa();const col=db.collection('rem_empresas');for(const x of R.empresas){const id=x.id&&x.id!=='local'?x.id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);const{banco,...resto}=x.datos;await putBig(col,id,JSON.stringify(resto),{t:Date.now()});await putBig(col,id+'_banco',JSON.stringify(banco||[]),{t:Date.now()});const i=EMPS.findIndex(z=>z.id===id);if(i>=0)EMPS[i]={id,rut:x.rut,raz:x.raz};else EMPS.push({id,rut:x.rut,raz:x.raz})}
     await col.doc('indice').set({json:JSON.stringify(EMPS),t:Date.now()});await abrirEmpresa(R.empresas[0].id&&EMPS.some(z=>z.id===R.empresas[0].id)?R.empresas[0].id:EMPS[EMPS.length-1].id);renderEmps()}
   else{S=cargar(JSON.stringify(R.empresas[0].datos));S.banco=R.empresas[0].datos.banco||[];migrar();save();render()}msg.textContent=`Respaldo restaurado: ${R.empresas.length} empresa${R.empresas.length>1?'s':''} (del ${R.fecha}).`}catch(err){msg.className='msg err';msg.textContent=err.message||'No se pudo leer el respaldo.'}});
@@ -3510,6 +3540,51 @@ function renderAudR(e){const sel=$('arAnio'),ys=[...new Set([String(e.per),...(S
 ['arAnio','arVer'].forEach(id=>$(id).addEventListener('change',()=>render()));
 document.addEventListener('change',async e=>{if(!e.target.classList||!e.target.classList.contains('fPrevR'))return;const fs=[...e.target.files].filter(f=>/\.pdf$/i.test(f.name));e.target.value='';const msg=e.target.closest('.panel').querySelector('.prevRMsg');if(!fs.length){msg.className='msg prevRMsg err';msg.textContent='Elige las planillas de Previred en PDF.';return}
   msg.className='msg prevRMsg';try{await cargarPrevired(fs,msg);save();render()}catch(err){msg.className='msg prevRMsg err';msg.textContent=err.message}});
+
+
+/* ---------- pago semanal ---------- */
+const psLunes=d=>{const x=new Date(d+'T12:00:00Z');const k=(x.getUTCDay()+6)%7;x.setUTCDate(x.getUTCDate()-k);return x.toISOString().slice(0,10)};
+const psDia=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+function psSemInfo(lun,jor){const y=+lun.slice(0,4),F=new Set([...feriadosCL(y),...feriadosCL(y+1)]);let dyf=0,fer=0,L=[];for(let i=0;i<7;i++){const d=psDia(lun,i);L.push(d);if(i===6||F.has(d)){dyf++;if(i<jor)fer++}}return{dyf,lab:Math.max(1,jor-fer),fer,dom:psDia(lun,6),L}}
+const psTrab=()=>Object.entries(S.trab||{}).filter(([,t])=>t.estado!=='fin').map(([rut,t])=>({rut,...t})).sort((a,b)=>(a.nom||'').localeCompare(b.nom||''));
+function psTasa(rut){const t=(S.trab||{})[rut]||{},afp=t.afp&&t.afp!=='No cotiza'?(10+(AFP_COM[t.afp]||1.45)):0,sal=t.sal==='No cotiza'?0:7,afc=(t.contrato||'ind')==='ind'&&t.afc!=='no'?0.6:0;return(afp+sal+afc)/100}
+function psCalc(){const rut=$('psW').value,tipo=$('psTipo').value,lun=$('psSem').value?psLunes($('psSem').value):'',jor=+$('psJor').value||5;if(!rut||!lun)return null;const si=psSemInfo(lun,jor),t=(S.trab||{})[rut]||{},o={rut,tipo,lun,jor,dias:num($('psDias').value),vd:num($('psVD').value),trato:num($('psTrato').value),he:num($('psHE').value),vhe:num($('psVHE').value),bono:num($('psBono').value),ni:num($('psNI').value),monto:num($('psMonto').value)};
+  o.sueldo=tipo==='dia'?Math.round(o.dias*o.vd):0;o.comis=tipo==='trato'?o.trato:0;const varb=o.sueldo+o.comis;o.sc=tipo==='mens'?0:Math.round(varb/si.lab*si.dyf);o.hext=tipo==='mens'?0:Math.round(o.he*o.vhe);if(tipo==='mens'){o.bono=0;o.ni=0}
+  o.imp=o.sueldo+o.comis+o.sc+o.hext+o.bono;o.desc=tipo==='mens'?0:Math.round(o.imp*psTasa(rut));o.pagar=tipo==='mens'?o.monto:o.imp+o.ni-o.desc;o.si=si;return o}
+function psRender(){if(!$('psW'))return;const L=psTrab(),w0=$('psW').value;$('psW').innerHTML=L.length?L.map(t=>`<option value="${esc(t.rut)}">${esc(t.nom||t.rut)} · ${esc(t.rut)}</option>`).join(''):'<option value="">Primero crea las fichas en Trabajadores</option>';if(L.some(t=>t.rut===w0))$('psW').value=w0;
+  if(!$('psSem').value)$('psSem').value=new Date().toISOString().slice(0,10);if(!$('psPer').value)$('psPer').value=$('psSem').value.slice(0,7);
+  $('psPanel').dataset.t=$('psTipo').value;const tipo=$('psTipo').value,t=(S.trab||{})[$('psW').value]||{};
+  if(tipo==='mens'&&!$('psMonto').value&&t.base){const per=$('psPer').value||$('psSem').value.slice(0,7),[y,m]=per.split('-').map(Number);let n=0;for(let d=1;d<=new Date(y,m,0).getDate();d++)if(new Date(y,m-1,d).getDay()===5)n++;$('psMonto').placeholder=`Sugerido ${fmt(Math.round(t.base*0.8/(n||4)))} (aprox. 80% del sueldo ÷ ${n||4} viernes)`}
+  if(!$('psVHE').value&&(tipo==='dia'?num($('psVD').value):0)&&+t.horas){$('psVHE').placeholder='Sugerido '+fmt(Math.round(num($('psVD').value)*(+$('psJor').value)/(+t.horas)*1.5))}
+  const o=psCalc();if(o){const si=o.si;$('psSemN').textContent=`Semana del ${fdmy(o.lun)} al ${fdmy(si.dom)}: ${si.lab} día(s) laborales, ${si.dyf} domingo(s) y festivo(s)${si.fer?` (incluye ${si.fer} festivo(s) en día laboral)`:''}.`;
+    $('psK').innerHTML=(o.tipo==='mens'?[['Pago de la semana (anticipo)',o.pagar]]:[['Sueldo de los días',o.sueldo],['Trato / comisiones',o.comis],['Semana corrida',o.sc],['Horas extras',o.hext],['Total imponible',o.imp],['Descuentos legales estimados',o.desc],['A pagar esta semana',o.pagar]]).filter(([l,v])=>v||/pagar|imponible/i.test(l)).map(([l,v])=>`<div class="kpi"><span>${l}</span><strong>$${fmt(v)}</strong></div>`).join('')}else{$('psK').innerHTML='';$('psSemN').textContent=''}
+  const per=$('psPer').value,M=((S.sem||{})[per])||{},T=S.trab||{},F=[];Object.entries(M).forEach(([rut,ws])=>ws.forEach(x=>F.push({rut,...x})));F.sort((a,b)=>a.lun<b.lun?-1:a.lun>b.lun?1:(T[a.rut]?.nom||'').localeCompare(T[b.rut]?.nom||''));
+  const TN={dia:'Por día',mens:'Mensual en semanas',trato:'Trato / comisión'},r=(S.rem||[]).find(x=>x.per===per),pas=r&&r.sem;
+  $('psTab').innerHTML=F.length?'<thead><tr><th>Semana</th><th>Trabajador</th><th>Tipo</th><th class="n">Días</th><th class="n">Imponible</th><th class="n">Semana corrida</th><th class="n">Pagado</th><th></th></tr></thead><tbody>'+F.map(x=>`<tr><td>${fdmy(x.lun)}</td><td>${esc((T[x.rut]||{}).nom||x.rut)}</td><td>${TN[x.tipo]||''}</td><td class="n">${x.tipo==='mens'?'':x.dias}</td><td class="n">${x.tipo==='mens'?'':fmt(x.imp)}</td><td class="n">${x.sc?fmt(x.sc):''}</td><td class="n">${fmt(x.pagar)}</td><td><button class="btn alt" type="button" data-psdel="${esc(x.rut)}|${x.lun}" style="min-height:32px;padding:2px 10px">Quitar</button></td></tr>`).join('')+`<tr><td colspan="6"><b>Total pagado en el mes</b></td><td class="n"><b>${fmt(F.reduce((a,x)=>a+x.pagar,0))}</b></td><td></td></tr></tbody>`:'<tbody><tr><td>No hay semanas guardadas en este mes.</td></tr></tbody>';
+  if(pas&&!$('psPMsg').textContent)$('psPMsg').textContent='Este mes ya se pasó a las liquidaciones. Si cambias una semana, vuelve a presionar "Pasar el mes".'}
+['psW','psTipo','psSem','psJor','psPer'].forEach(id=>$(id).addEventListener('change',e=>{if(id==='psW'){const c=(S.semCfg||{})[$('psW').value];if(c){$('psTipo').value=c.tipo;$('psJor').value=c.jor;$('psVD').value=c.vd?fmt(c.vd):'';$('psVHE').value=c.vhe?fmt(c.vhe):''}}if(id==='psSem'&&$('psSem').value)$('psPer').value=$('psSem').value.slice(0,7);$('psMsg').textContent='';$('psPMsg').textContent='';psRender()}));
+['psDias','psVD','psTrato','psHE','psVHE','psBono','psNI','psMonto'].forEach(id=>$(id).addEventListener('input',()=>psRender()));
+$('psG').addEventListener('click',()=>{const o=psCalc(),m=$('psMsg');m.className='msg err';if(!o){m.textContent='Elige el trabajador y la semana.';return}
+  if(o.tipo==='dia'&&(!o.dias||!o.vd)){m.textContent='Escribe los días trabajados y el valor día.';return}if(o.tipo==='trato'&&(!o.dias||!o.trato)){m.textContent='Escribe los días trabajados y el monto del trato o comisiones.';return}if(o.tipo==='mens'&&!o.monto){m.textContent='Escribe el monto a pagar esta semana.';return}if(o.dias>o.jor){m.textContent=`Los días trabajados no pueden ser más de ${o.jor}.`;return}
+  const per=o.lun.slice(0,7)<$('psSem').value.slice(0,7)?$('psSem').value.slice(0,7):o.lun.slice(0,7);S.sem=S.sem||{};const M=S.sem[per]=S.sem[per]||{},L=M[o.rut]=(M[o.rut]||[]).filter(x=>x.lun!==o.lun);const{si,rut,...g}=o;L.push(g);
+  S.semCfg=S.semCfg||{};S.semCfg[o.rut]={tipo:o.tipo,jor:o.jor,vd:o.vd,vhe:o.vhe};save();$('psPer').value=per;['psDias','psTrato','psHE','psBono','psNI','psMonto'].forEach(id=>$(id).value='');m.className='msg ok';m.textContent=`✔ Semana del ${fdmy(o.lun)} guardada. A pagar: $${fmt(o.pagar)}.`;psRender()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-psdel]');if(!b)return;const[rut,lun]=b.dataset.psdel.split('|'),per=$('psPer').value,M=(S.sem||{})[per];if(!M||!M[rut])return;if(!confirm('¿Quitar esta semana?'))return;M[rut]=M[rut].filter(x=>x.lun!==lun);if(!M[rut].length)delete M[rut];save();psRender()});
+$('psPasar').addEventListener('click',()=>{const per=$('psPer').value,m=$('psPMsg'),M=(S.sem||{})[per];m.className='msg err';if(!M||!Object.keys(M).length){m.textContent='No hay semanas guardadas en este mes.';return}const I=indMes(per);if(!I){m.textContent='Faltan los indicadores Previred de ese mes (agrégalos en "Indicadores previsionales").';return}
+  const T=S.trab||{},head=['Período (AAAAMM)','RUT','Nombre','Sueldo base','Gratificación','Comisión de vendedores','Otros bonos imponibles','Horas extras','Colación','Movilización','Desgaste de herramientas','Otros no imponibles','AFP','Salud','AFC trabajador','Impuesto único','Préstamo CCAF (cuota)','Anticipos','Otros descuentos','SIS (empleador)','AFC empleador','Mutual (empleador)','Días trabajados','Fecha de ingreso'],keys=['base','grat','comis','bonos','hext','colac','movil','herr','otrosNI','afp','salud','afcT','imp','ccaf','antic','otrosD','sis','afcE','mutual'];
+  const KS=new Set(Object.keys(M).map(rutK)),enM=r=>KS.has(rutK(r)),fila=(rut,v,di,fi)=>[per.replace('-',''),rut,(T[rut]||{}).nom||'',...keys.map(k=>v[k]||0),di,fi||''];const rows=[head],aviso=[];
+  Object.entries(M).forEach(([rut,ws])=>{const t=T[rut]||{},v={},mens=ws.some(x=>x.tipo==='mens');
+    v.base=mens?(+t.base||0):ws.reduce((a,x)=>a+(x.sueldo||0),0);v.comis=ws.reduce((a,x)=>a+(x.comis||0),0);v.bonos=ws.reduce((a,x)=>a+(x.sc||0)+(x.bono||0),0)+(mens?(+t.bonoF||0):0);v.hext=ws.reduce((a,x)=>a+(x.hext||0),0);
+    v.colac=mens?(+t.colac||0):ws.reduce((a,x)=>a+(x.ni||0),0);v.movil=mens?(+t.movil||0):0;v.herr=mens?(+t.herr||0):0;if(mens&&!t.base)aviso.push(`${t.nom||rut}: la ficha no tiene sueldo base`);
+    const pre=v.base+v.comis+v.bonos+v.hext,gt=Math.round(4.75*(+I.min||0)/12);v.grat=t.grat==='no'||t.grat==='art47'?0:t.grat==='conv'?(+t.gratM||0):Math.min(Math.round(pre*0.25),gt);
+    const ti=pre+v.grat,b=Math.min(ti,+I.tAFP||ti),ba=Math.min(ti,+I.tAFC||ti),cont=t.contrato||'ind';v.afp=t.afp&&t.afp!=='No cotiza'?Math.round(b*(10+(AFP_COM[t.afp]||0))/100):0;if(!t.afp)aviso.push(`${t.nom||rut}: la ficha no tiene AFP`);
+    const s7=Math.round(b*0.07);v.salud=t.sal==='No cotiza'?0:(t.sal&&t.sal!=='Fonasa'&&+t.planUF)?Math.max(s7,Math.round(+t.planUF*(+I.uf||0))):s7;v.afcT=cont==='ind'&&t.afc!=='no'?Math.round(ba*0.006):0;
+    v.imp=iuMes(Math.max(0,ti-v.afp-Math.min(v.salud,s7)-v.afcT),per);v.antic=ws.reduce((a,x)=>a+(x.pagar||0),0);const ce=costoEmp(ti,per,cont);v.sis=ce.sis;v.afcE=ce.afcE;v.mutual=ce.mut;
+    const di=mens?30:Math.min(30,ws.reduce((a,x)=>a+(x.dias||0)+(x.si?0:0),0)+ws.length);rows.push(fila(rut,v,di,t.fing))});
+  const r0=(S.rem||[]).find(x=>x.per===per);if(r0)(r0.w||[]).forEach(w=>{if(enM(w.rut))return;const F=LQF.flatMap(g=>g[1]),v=Object.fromEntries(F.map(([k,,c])=>[k,lqVal(w,c)]));rows.push(fila(w.rut,v,lqVal(w,'1115')||w.dias||'',(w.det||{})['1102']))});
+  let mm;try{mm=toRem(rows,per)[0]}catch(err){m.textContent=err.message;return}const comp={...((r0&&r0.comp)||{})};mm.w.forEach(w=>{if(enM(w.rut))comp[w.rut]=true});
+  if(r0)Object.assign(r0,{n:mm.n,t:mm.t,w:mm.w,det:true,comp,sem:true});else{S.rem=S.rem||[];S.rem.push({id:'r'+per,per,n:mm.n,src:'Pago semanal',t:mm.t,w:mm.w,lre:false,cen:false,det:true,comp,sem:true})}
+  save();render();const liq=mm.w.filter(w=>enM(w.rut)).map(w=>{let d={};try{d=liqDatos(mm,w)}catch(_){}return`${(T[w.rut]||{}).nom||w.nom||w.rut}: saldo a pagar fin de mes $${fmt(d.liq||0)}`});
+  $('psPMsg').className='msg ok';$('psPMsg').textContent=`✔ ${MESES[+per.slice(5)-1]} ${per.slice(0,4)} pasó a las liquidaciones. ${liq.join(' · ')}.`+(aviso.length?' Revisar: '+aviso.join('; ')+'.':'')});
 
 }
 </script>
