@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 06-12-2026 · 11:30</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 06-12-2026 · 19:20</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -853,6 +853,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
       <label>Pérdida tributaria de arrastre (en positivo)<input id="tiPerd" inputmode="numeric"></label>
       <label>Saldo REX inicial<input id="tiRex" inputmode="numeric"></label>
       <label>Saldo SAC inicial<input id="tiSac" inputmode="numeric"></label>
+      <label>Capital propio tributario inicial (F22 del año anterior, cód. 645)<input id="tiCpt" inputmode="numeric"></label>
       <label>Remanente de crédito IVA al iniciar (F29 de diciembre anterior, cód. 77)<input id="tiRem" inputmode="numeric"></label>
       <label>Remanente de anticipo harina / carne al iniciar (F29 anterior, cód. 573)<input id="tiAnt" inputmode="numeric"></label>
     </div>
@@ -2465,7 +2466,8 @@ const factAct=(y,m)=>{const u=((S.factAct||{})[y]||[])[m-1];if(u!==undefined&&u!
 function tasaIDPC(y){if(S.idpc&&S.idpc[y]!==undefined&&S.idpc[y]!=='')return +S.idpc[y];const r=regDe(y);y=+y;if(r.includes('N°8'))return 0;if(/14 G/.test(r)&&y>=2020)return y<=2025?25:y===2028?24:23;if(r.includes('N°3'))return y<=2023?10:y<=2027?12.5:y===2028?15:23;
   if(y<=2016)return 24;if(y===2017)return /semi|14 B/i.test(r)?25.5:25;if(y<=2019)return /semi|14 B/i.test(r)?27:25;return y<=2026?27:y===2027?25.5:y===2028?24:23}
 const ctasRx=(rx,pred)=>S.plan.filter(p=>hoja(p.c)&&rx.test(p.n)&&(!pred||pred(p.c))).map(p=>p.c);
-function movAnio(y,cs){const L=asientos(+y,false),set=new Set(cs);let d=0,h=0;L.forEach(l=>{if(set.has(l.c)){d+=l.d;h+=l.h}});return{d,h}}
+const esAper=l=>l.t==='A'||/apertura/i.test(String(l.g||''));
+function movAnio(y,cs){const L=asientos(+y,false),set=new Set(cs);let d=0,h=0;L.forEach(l=>{if(set.has(l.c)&&!esAper(l)){d+=l.d;h+=l.h}});return{d,h}}
 const rliMemo={};
 function calcRLI(y){y=String(y);if(rliMemo[y])return rliMemo[y];const r=regDe(y),sal=saldosAnio(y),res=resultado(sal),items=[];let base;
   if(/presunta/i.test(r)){const P=(S.presunta||{})[y]||{},A=PRES_ACT[P.act||'agr'];base=Math.round((+P.valor||0)*(P.pct!==undefined&&P.pct!==''?+P.pct:A[1])/100);items.push([`Renta presunta: ${A[0]} (${String(P.pct!==undefined&&P.pct!==''?P.pct:A[1]).replace('.',',')} % de $${fmt(+P.valor||0)})`,base,'b']);(S.rliAdj[y]||[]).forEach(a=>items.push([(a.t==='+'?'Agregado: ':'Deducción: ')+a.g,a.t==='+'?+a.m:-a.m,a.t,a]))}
@@ -3261,8 +3263,8 @@ const esCM=y=>{const r=regDe(y);return /14 A|14 B/.test(r)&&!/14 D/.test(r)};
 const IGC_T={2016:[[0,0],[13.5,4],[30,8],[50,13.5],[70,23],[90,30.4],[120,35.5],[150,40]],2017:[[0,0],[13.5,4],[30,8],[50,13.5],[70,23],[90,30.4],[120,35]],2020:[[0,0],[13.5,4],[30,8],[50,13.5],[70,23],[90,30.4],[120,35],[310,40]]};
 const igcTabla=y=>{const o=S.igcT&&S.igcT[y];if(o)return o;return +y>=2020?IGC_T[2020]:+y>=2017?IGC_T[2017]:IGC_T[2016]};
 function igcCalc(base,y){const uta=utm(ymS(y,12))*12;if(!uta)return{imp:0,uta:0,tramos:[]};const T=igcTabla(y);let imp=0;const tr=[];T.forEach(([d,t],i)=>{const h=i+1<T.length?T[i+1][0]:Infinity,lo=d*uta,hi=h*uta,m=Math.max(0,Math.min(base,hi)-lo);if(m>0){imp+=m*t/100;tr.push([d,h,t,m,m*t/100])}});return{imp:Math.round(imp),uta,tramos:tr}}
-function cmCalc(y){y=String(y);const k='cm'+y;if(memo[k])return memo[k];if(!esCM(y)||+y<2016)return memo[k]={cpt:0,af:[],tot:0};memo[k]={cpt:0,af:[],tot:0,busy:1};const fa=cmFactor(y),cptIni=+y>2016?calcCPT(+y-1).cpt:0;
-  const L=asientos(+y,false).filter(l=>l.t==='M');const cap=new Set(ctasRx(/capital/i,c=>claseBal(c)==='pat'&&c[0]!=='1')),ret=new Set(ctasRx(/retiro|particular/i,c=>!esRes(c)));let mov=0;
+function cmCalc(y){y=String(y);const k='cm'+y;if(memo[k])return memo[k];if(!esCM(y)||+y<2016)return memo[k]={cpt:0,af:[],tot:0};memo[k]={cpt:0,af:[],tot:0,busy:1};const fa=cmFactor(y),ti0=tIni(y),cptIni=ti0&&+ti0.cpt?+ti0.cpt:+y>2016?calcCPT(+y-1).cpt:0;
+  const L=asientos(+y,false).filter(l=>l.t==='M'&&!esAper(l));const cap=new Set(ctasRx(/capital/i,c=>claseBal(c)==='pat'&&c[0]!=='1')),ret=new Set(ctasRx(/retiro|particular/i,c=>!esRes(c)));let mov=0;
   L.forEach(l=>{const m=+l.f.slice(5,7),f=cmFactor(y,m);if(cap.has(l.c))mov+=(l.h-l.d)*f;if(ret.has(l.c))mov-=(l.d-l.h)*f});
   const cpt=Math.round(Math.max(0,cptIni)*fa+mov),af=(S.af||[]).filter(a=>a.fecha.slice(0,4)<=y&&(!a.baja||a.baja.slice(0,4)>y)).map(a=>{const d=depAF(a,y,'trib');return{a,f:d.vli?d.cm/d.vli:0,base:d.vli,v:d.cm}}).filter(x=>x.v);
   return memo[k]={cptIni,fa,mov:Math.round(mov),cpt,af,tot:af.reduce((s,x)=>s+x.v,0)}}
@@ -3277,9 +3279,9 @@ function igcDueno(y){y=String(y);const r=regDe(y),R=calcRLI(y),G=calcReg(y),pct=
   else{ren=G.impRai||0;inc=G.credAsig||0;credIDPC=/semi|14 A/i.test(r)&&!/14 D/.test(r)?Math.round(inc*(+y<=2026?0.65:+y===2027?0.70:+y===2028?0.80:1)):inc;tipo='Retiros imputados al RAI'}
   const otras=+o.otras||0,iu=+o.iu||0,base=Math.round(ren+inc+otras),I=igcCalc(base,y),cred=Math.round(credIDPC+credPPM+iu);return{tipo,ren:Math.round(ren),inc:Math.round(inc),otras,iu,base,I,credIDPC:Math.round(credIDPC),credPPM:Math.round(credPPM),cred,saldo:I.imp-cred}}
 function renderTI(){const t=S.tribIni||{};let o='<option value="">No uso saldos iniciales</option>';for(let a=AÑO_ACT;a>=2017;a--)o+=`<option value="${a}">${a}</option>`;$('tiY').innerHTML=o;$('tiY').value=t.y||'';
-  const f=v=>v?fmt(v):'';$('tiPerd').value=f(t.perd);$('tiRex').value=f(t.rex);$('tiSac').value=f(t.sac);$('tiRem').value=f(S.remIni);$('tiAnt').value=f(S.antIni);['tiPerd','tiRex','tiSac'].forEach(i=>$(i).disabled=!t.y);
+  const f=v=>v?fmt(v):'';$('tiPerd').value=f(t.perd);$('tiRex').value=f(t.rex);$('tiSac').value=f(t.sac);$('tiCpt').value=f(t.cpt);$('tiRem').value=f(S.remIni);$('tiAnt').value=f(S.antIni);['tiPerd','tiRex','tiSac','tiCpt'].forEach(i=>$(i).disabled=!t.y);
   $('tiNota').textContent=t.y?`Desde ${t.y} el programa usa estos saldos. Los saldos contables (caja, clientes, capital, resultados acumulados, etc.) pasan con la apertura automática si cargas el balance al 31-12-${t.y-1}, o con un asiento manual de apertura al 01-01-${t.y}.`:''}
-$('tiGrid').addEventListener('change',e=>{const id=e.target.id;S.tribIni=S.tribIni||{};if(id==='tiY')S.tribIni.y=e.target.value?+e.target.value:'';else if(id==='tiRem')S.remIni=num(e.target.value);else if(id==='tiAnt')S.antIni=num(e.target.value);else S.tribIni[{tiPerd:'perd',tiRex:'rex',tiSac:'sac'}[id]]=num(e.target.value);save();render()});
+$('tiGrid').addEventListener('change',e=>{const id=e.target.id;S.tribIni=S.tribIni||{};if(id==='tiY')S.tribIni.y=e.target.value?+e.target.value:'';else if(id==='tiRem')S.remIni=num(e.target.value);else if(id==='tiAnt')S.antIni=num(e.target.value);else S.tribIni[{tiPerd:'perd',tiRex:'rex',tiSac:'sac',tiCpt:'cpt'}[id]]=num(e.target.value);save();render()});
 function renderPar(e){renderTI();const y=+e.per;$('parSub').textContent=`Año comercial ${y} · Año tributario ${y+1}`;const M=MESES.map(m=>m.slice(0,3));
   $('tParUtm').innerHTML=`<thead><tr><th>Año</th>${M.map(m=>`<th>${m}</th>`).join('')}<th>UTA dic.</th></tr></thead><tbody>`+[y-1,y,y+1].filter(a=>a>=2016&&a<=AÑO_ACT+1).map(a=>`<tr><td><b>${a}</b></td>${M.map((m,i)=>{const k=ymS(a,i+1),ov=S.utm[k];return`<td><input data-utm="${k}" value="${ov||''}" placeholder="${(UTM_T[a]||[])[i]||''}" inputmode="numeric" style="min-width:76px;font-size:14px"></td>`}).join('')}<td class="n">${fmt(utm(ymS(a,12))*12)}</td></tr>`).join('')+'</tbody>';
   $('tParCm').innerHTML=`<thead><tr><th>Concepto</th><th>Factor calculado</th><th>Factor oficial SII (%)</th></tr></thead><tbody><tr><td>Capital propio inicial (variación anual)</td><td>${(cmFactor(y)*100).toFixed(1).replace('.',',')} %</td><td><input data-cm="a" value="${(S.cmF[y]||{}).a??''}" inputmode="decimal" style="max-width:110px"></td></tr>`+MESES.map((m,i)=>`<tr><td>Adquisiciones o aportes de ${m}</td><td>${(cmFactor(y,i+1)*100).toFixed(1).replace('.',',')} %</td><td><input data-cm="${i+1}" value="${(S.cmF[y]||{})[i+1]??''}" inputmode="decimal" style="max-width:110px"></td></tr>`).join('')+'</tbody>';
