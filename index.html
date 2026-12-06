@@ -265,6 +265,13 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
     <div class="row" style="margin-top:10px"><button class="btn alt" id="bBuscar" type="button">🔎 Buscar datos guardados en este navegador</button></div>
     <div id="recBox" style="margin-top:8px"></div>
   </div>
+  <div class="panel">
+    <h2>Dejar la contabilidad de esta empresa en cero</h2>
+    <p class="note">Borra toda la contabilidad de la empresa abierta para empezar de nuevo: compras, ventas, boletas, banco, asientos manuales, períodos, cierres, F29, F22 y demás. <b>Se conservan:</b> los datos de la empresa, el plan de cuentas y las cuentas asignadas, el control de activos fijos y las remuneraciones (trabajadores, sueldos y honorarios). Las otras empresas no se tocan.</p>
+    <p class="note">Antes de borrar se descarga solo un respaldo de esta empresa, por si lo necesitas después.</p>
+    <div class="row" style="margin-top:8px;align-items:flex-end"><label style="margin:0">Para confirmar, escribe el RUT de la empresa<input id="ceroRut" placeholder="76.123.456-7" autocomplete="off"></label><button class="btn alt" id="bCero" type="button" style="border-color:var(--acc);color:var(--acc)">Dejar en cero</button></div>
+    <p class="msg" id="ceroMsg"></p>
+  </div>
 </section>
 
 <section data-v="plan" class="hide">
@@ -3459,6 +3466,17 @@ $('fRemSep').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
     if(Array.isArray(D.finiquitos)){S.finiquitos=S.finiquitos||[];const ya=new Set(S.finiquitos.map(z=>JSON.stringify(z)));D.finiquitos.forEach(z=>{if(!ya.has(JSON.stringify(z)))S.finiquitos.push(z)})}
     migrar();save();render();msg.className='msg ok';msg.textContent=`✔ Cargué las remuneraciones de ${x.raz||S.emp.raz} (respaldo del ${R.fecha||'?'}${R.app==='contabilidad-sii'?', versión anterior':''}): ${c.meses} mes(es), ${c.trab} ficha(s) de trabajadores y ${c.hon} boleta(s) de honorarios nuevas. Los meses que ya existían se reemplazaron por los del respaldo. Revisa que estén asignadas las cuentas de la centralización.`}
   catch(err){msg.textContent=err.message||'No se pudo leer el respaldo.'}});
+
+
+/* ---------- dejar la contabilidad de la empresa en cero ---------- */
+$('bCero').addEventListener('click',async e=>{const msg=$('ceroMsg'),K=r=>String(r||'').replace(/[^0-9kK]/g,'').toUpperCase(),b=e.target;msg.className='msg err';
+  if(!S.emp.rut){msg.textContent='Primero abre la empresa.';return}if(K($('ceroRut').value)!==K(S.emp.rut)){msg.textContent=`El RUT no coincide con la empresa abierta (${S.emp.raz||''}, RUT ${S.emp.rut}). Escríbelo para confirmar.`;return}
+  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='¿Seguro? Toca otra vez';msg.textContent=`Vas a borrar toda la contabilidad de ${S.emp.raz||S.emp.rut}. Esto no se puede deshacer (salvo con el respaldo que se descargará).`;setTimeout(()=>{b.dataset.arm='';b.textContent='Dejar en cero'},6000);return}
+  b.dataset.arm='';b.textContent='Dejar en cero';
+  try{const f=new Date().toISOString().slice(0,10);await guardarArchivo({filename:`Respaldo_antes_de_borrar_${K(S.emp.rut)}_${f}.json`,data:new Blob([JSON.stringify({app:'contabilidad-sii',version:1,fecha:f,empresas:[{id:curId||'local',rut:S.emp.rut,raz:S.emp.raz,datos:S}]})],{type:'application/json'})})}catch(err){msg.textContent='No se pudo descargar el respaldo, así que no borré nada. Intenta de nuevo.';return}
+  const N=ini(),GUARDA=['emp','plan','map','prov','rmap','gsMap','mapV','utm','cmF','tHon','af','trab','rem','hon','vac','prev','finiquitos','lreGlosa','sem','semCfg','remPago','remDecl','djHoras'];
+  GUARDA.forEach(k=>{if(S[k]!==undefined)N[k]=S[k]});const nom=S.emp.raz||S.emp.rut;S=N;S.banco=[];migrar();save();try{await guardarYa()}catch(_){}render();$('ceroRut').value='';
+  msg.className='msg ok';msg.textContent=`✔ La contabilidad de ${nom} quedó en cero. Se conservaron los datos de la empresa, el plan de cuentas y asignaciones, los activos fijos y las remuneraciones. El respaldo de antes de borrar quedó en tus descargas.`});
 
 }
 </script>
