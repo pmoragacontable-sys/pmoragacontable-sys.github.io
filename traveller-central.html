@@ -193,7 +193,7 @@ async function cargar(){
 }
 function escuchar(){
   if(canal)return;
-  canal=sb.channel('viajes-central').on('postgres_changes',{event:'*',schema:'public',table:'viajes'},()=>cargar()).subscribe();
+  canal=sb.channel('viajes-central').on('postgres_changes',{event:'*',schema:'public',table:'viajes'},p=>{if(p.eventType==='INSERT'&&p.new&&p.new.pasajero_usuario_id){toast('🔔 Nuevo pedido de '+(p.new.pasajero||'un pasajero')+' para el '+fFecha(p.new.fecha));try{document.title='🔔 Nuevo pedido · Central';setTimeout(()=>document.title='Central Traveller Tours',15000)}catch(e){}}cargar()}).subscribe();
 }
 
 /* ---------- Mapa, distancia y precio ---------- */
