@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 06-12-2026 · 00:10</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 06-12-2026 · 11:30</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -1286,15 +1286,16 @@ function toDocs(rows,forz){
   return{kind,docs,recl:recl||[]}}
 async function cargarRCV(files){const out=[],años=new Set();$('msgRcv').className='msg';if(!files.length){$('msgRcv').textContent='No se recibió ningún archivo.';return}$('msgRcv').textContent='Leyendo '+files.map(f=>f.name).join(', ')+'…';
   for(const f of files){if(/\.pdf$/i.test(f.name)){out.push(f.name+': es PDF. Por ahora sube el libro en Excel o CSV, o adjúntalo en el chat.');continue}try{const rws=await readRows(f);if(esReporteBol(rws)){out.push(cargarBolDocs(f.name,rws,años));continue}const{kind,docs,recl}=toDocs(rws,$('selKind').value);const key=d=>d.tipo+'|'+d.rut+'|'+d.folio;
-      const pm=[...f.name.matchAll(/(?:^|[_\- ])(20\d{2})(0[1-9]|1[0-2])(?=[_\-. ]|$)/g)].pop(),pc=perCaratula(rws),per=pm?pm[1]+'-'+pm[2]:pc;let mov=0;
-      if(per)docs.forEach(d=>{d.per=per;const fm=String(d.fecha).slice(0,7);if(fm<per){d.fdoc=d.fecha;d.fecha=per+'-01';mov++}});
+      const pm=[...f.name.matchAll(/(?:^|[_\- ])(20\d{2})[_\-]?(0[1-9]|1[0-2])(?=[_\-. ]|$)/g)].pop(),pc=perCaratula(rws),per=pm?pm[1]+'-'+pm[2]:pc;let mov=0;
+      if(per)docs.forEach(d=>{d.per=per;const fm=String(d.fecha).slice(0,7);if(fm<per){d.fdoc=d.fecha;d.fecha=per+'-01';mov++}});let movA=0,perA='';if(!per&&docs.length){const cy={};docs.forEach(d=>{const y=String(d.fecha).slice(0,4);cy[y]=(cy[y]||0)+1});const yM=Object.keys(cy).sort().pop();
+        if(docs.some(d=>String(d.fecha).slice(0,4)<yM)){const mm=docs.map(d=>String(d.fecha).slice(0,7)).filter(m=>m.slice(0,4)===yM).sort()[0];perA=mm;docs.forEach(d=>{if(String(d.fecha).slice(0,4)<yM){d.fdoc=d.fecha;d.fecha=mm+'-01';movA++}})}}
       const perDoc=x=>x.per||(x.fdoc?String(x.fecha).slice(0,7):'');let reub=0,otro=0;const nuevos=[];
       docs.forEach(d=>{const mismos=S[kind].filter(x=>key(x)===key(d));if(!per){if(!mismos.length)nuevos.push(d);return}
         if(mismos.some(x=>perDoc(x)===per))return;const sinPer=mismos.find(x=>!x.per&&String(x.fdoc||x.fecha).slice(0,10)===String(d.fdoc||d.fecha).slice(0,10)&&!S[kind].some(y=>y!==x&&key(y)===key(d)&&y.per));
         if(sinPer&&!mismos.some(x=>x.per)){sinPer.per=per;if(sinPer.fecha!==d.fecha)reub++;sinPer.fecha=d.fecha;if(d.fdoc)sinPer.fdoc=d.fdoc;else delete sinPer.fdoc;return}
         if(mismos.length)otro++;nuevos.push(d)});
       S[kind].push(...nuevos);docs.forEach(d=>años.add(String(d.fecha).slice(0,4)));
-      if(recl&&recl.length)out.push(`${f.name}: ojo, ${recl.length} factura(s) de venta tienen fecha de reclamo del cliente (folios ${recl.slice(0,10).join(', ')}${recl.length>10?'…':''}). Se cargaron igual: revisa si corresponde emitir nota de crédito.`);out.push(`${f.name}: ${nuevos.length} documentos de ${kind}`+(per?` del período ${per.replace('-','')}`:'')+(docs.length-nuevos.length?` (${docs.length-nuevos.length} ya estaban cargados${reub?`; ${reub} se ubicaron en el período de este libro`:''})`:'')+(otro?`. ${otro} documento(s) también aparecen en el libro de otro período: quedaron en ambos, tal como vienen en cada libro`:'')+(mov?`. ${mov} documento(s) con fecha anterior quedaron en el período ${per.replace('-','')}, como en el RCV`:''))}
+      if(recl&&recl.length)out.push(`${f.name}: ojo, ${recl.length} factura(s) de venta tienen fecha de reclamo del cliente (folios ${recl.slice(0,10).join(', ')}${recl.length>10?'…':''}). Se cargaron igual: revisa si corresponde emitir nota de crédito.`);out.push(`${f.name}: ${nuevos.length} documentos de ${kind}`+(per?` del período ${per.replace('-','')}`:'')+(docs.length-nuevos.length?` (${docs.length-nuevos.length} ya estaban cargados${reub?`; ${reub} se ubicaron en el período de este libro`:''})`:'')+(otro?`. ${otro} documento(s) también aparecen en el libro de otro período: quedaron en ambos, tal como vienen en cada libro`:'')+(mov?`. ${mov} documento(s) con fecha anterior quedaron en el período ${per.replace('-','')}, como en el RCV`:'')+(movA?`. ${movA} documento(s) con fecha del año anterior quedaron en ${perA.slice(5,7)}-${perA.slice(0,4)}, el primer mes de este libro (se guarda su fecha original)`:''))}
     catch(e){out.push(`${f.name}: ${e.message}`)}}
   if(años.size===1){const a=[...años][0];if(+a>=2016)S.emp.per=a}else if(años.size>1)out.push('Años en los archivos: '+[...años].sort().join(', ')+'. Elige el año comercial arriba.');
   $('msgRcv').textContent=out.join(' · ');save();render()}
