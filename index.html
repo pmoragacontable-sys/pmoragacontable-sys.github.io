@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 06-12-2026 · 01:00</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 06-12-2026 · 00:10</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -264,13 +264,6 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
     <p class="msg" id="msgXls"></p>
     <div class="row" style="margin-top:10px"><button class="btn alt" id="bBuscar" type="button">🔎 Buscar datos guardados en este navegador</button></div>
     <div id="recBox" style="margin-top:8px"></div>
-  </div>
-  <div class="panel">
-    <h2>Dejar la contabilidad de esta empresa en cero</h2>
-    <p class="note">Borra toda la contabilidad de la empresa abierta para empezar de nuevo: compras, ventas, boletas, banco, asientos manuales, períodos, cierres, F29, F22 y demás. <b>Se conservan:</b> los datos de la empresa, el plan de cuentas y las cuentas asignadas, el control de activos fijos y las remuneraciones (trabajadores, sueldos y honorarios). Las otras empresas no se tocan.</p>
-    <p class="note">Antes de borrar se descarga solo un respaldo de esta empresa, por si lo necesitas después.</p>
-    <div class="row" style="margin-top:8px;align-items:flex-end"><label style="margin:0">Para confirmar, escribe el RUT de la empresa<input id="ceroRut" placeholder="76.123.456-7" autocomplete="off"></label><button class="btn alt" id="bCero" type="button" style="border-color:var(--acc);color:var(--acc)">Dejar en cero</button></div>
-    <p class="msg" id="ceroMsg"></p>
   </div>
 </section>
 
@@ -489,8 +482,8 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 <section data-v="gsoc" class="hide">
   <div class="panel">
     <h2>Gastos pagados por socios</h2>
-    <p class="note">Los socios registran en su portal las compras que pagaron de su bolsillo. Tú las revisas aquí y eliges cómo se contabiliza cada una: <b>donación</b> (el socio no recupera la plata), <b>por cobrar</b> (la empresa se la debe devolver) o <b>aporte</b> (abona a su capital por enterar). Al aprobar, se crea el asiento en Asientos manuales.</p>
-    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><input id="gsLink" readonly style="flex:1;min-width:260px"><button class="btn alt" type="button" id="gsCopy">Copiar enlace del portal</button><button class="btn alt" type="button" id="gsRec">↻ Actualizar</button></div>
+    <p class="note">Los socios registran en <b>Gastos en línea</b> las compras que pagaron de su bolsillo. Tú las revisas aquí y eliges cómo se contabiliza cada una: <b>donación</b> (el socio no recupera la plata), <b>por cobrar</b> (la empresa se la debe devolver) o <b>aporte</b> (abona a su capital por enterar). Al aprobar, se crea el asiento en Asientos manuales.</p>
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><input id="gsLink" readonly style="flex:1;min-width:260px"><button class="btn alt" type="button" id="gsCopy">Copiar enlace de Gastos en línea</button><button class="btn alt" type="button" id="gsRec">↻ Actualizar</button></div>
     <p class="note" style="margin-top:6px">Manda este enlace solo a los socios de esta empresa. Cada socio crea su cuenta y ve únicamente sus propios gastos.</p>
   </div>
   <div class="panel"><h2>Cuentas para los asientos</h2><label style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="gsAuto" style="width:auto"> Pasar directo a la contabilidad: aprobar solos los gastos que ya indican cómo se pagaron (los que dicen «que lo decida la contadora» quedan pendientes)</label><div class="row" style="margin-bottom:8px"><button class="btn alt" type="button" id="gsTodos">Aprobar todos los pendientes</button></div><div class="grid" id="gsMapa"></div><p class="note">Si la boleta o factura <b>ya está en el registro de compras</b> de la empresa, el asiento carga Proveedores en vez del gasto, para no duplicar el gasto ni el IVA.</p></div>
@@ -559,11 +552,6 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
     <p class="msg" id="msgRem2"></p>
   </div>
   <div class="panel"><h2 id="hRem">Resumen anual</h2><div class="scroll"><table class="stack" id="tRem"></table></div></div>
-  <div class="panel"><h2>Cargar respaldo del sistema Remuneraciones</h2>
-    <p class="note">Si la empresa lleva sus sueldos en el sistema Remuneraciones (separado), pídele el respaldo (archivo Respaldo_remuneraciones_….json) y cárgalo aquí. Solo se traen los datos de remuneraciones de esta empresa: fichas de trabajadores, meses de remuneraciones, honorarios, vacaciones, finiquitos y planillas Previred. <b>No se borra nada de la contabilidad.</b> La centralización de cada mes se arma sola en el libro diario.</p>
-    <div class="row" style="margin-top:8px"><label class="btn acc" style="display:inline-block;cursor:pointer">Cargar respaldo de Remuneraciones<input id="fRemSep" type="file" accept=".json,application/json" class="hide"></label></div>
-    <p class="msg" id="remSepMsg"></p>
-  </div>
   <div class="panel"><h2>Simulador de sueldo líquido y bruto</h2>
     <p class="note">Calcula el sueldo base que se necesita para un líquido, o el líquido de un sueldo base, con los indicadores Previred del mes. Incluye el costo total para la empresa. Es una simulación: no guarda nada.</p>
     <div class="grid">
@@ -698,7 +686,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
     <div class="grid" style="margin-top:12px">
       <label>Tasa PPM del año (%)<input id="fPPM" inputmode="decimal"></label>
       <label>UTM del mes<input id="fUTM" inputmode="numeric"></label>
-      <label><span id="fRemIniL">Remanente CF al iniciar (si venía de antes)</span><input id="fRemIni" inputmode="numeric"></label>
+      <label>Remanente CF al iniciar 2016 (si venía de antes)<input id="fRemIni" inputmode="numeric"></label>
       <label class="row" style="color:var(--ink);align-self:end"><input type="checkbox" id="fCent" style="width:22px;min-height:22px;margin:0"> Contabilizar centralización mensual de IVA, PPM y retenciones</label>
       <label>Tipo de negocio (impuestos adicionales)<select id="fNeg"><option value="general">General</option><option value="final">Restaurante o venta solo a consumidor final</option><option value="mixto">Vende también a otros comerciantes (crédito proporcional)</option></select></label>
     </div>
@@ -1445,7 +1433,7 @@ function render(){aplicarIVA();for(const k in memo)delete memo[k];for(const k in
   if(tab==='f29'){setTimeout(renderAtr,0);const C=cadenaF29(),mm=S.fmes||(S.mes||'01'),ym=e.per+'-'+mm,F=C[ym];setTimeout(renderIEPD,0);{const ks=['f29','ivaP','rem','reaj','ppm','imp','ret','antCS','iepd'],fal=ks.filter(k=>['f29','rem','reaj','ppm'].includes(k)&&!(rc(k)&&S.plan.some(p=>p.c===rc(k))));$('dlPlan').innerHTML=S.plan.map(p=>`<option value="${esc(p.c)}">${esc(p.n)}</option>`).join('');
       $('fMap').innerHTML=RMAP.filter(r=>ks.includes(r[0])).map(([k,t])=>{const c=rc(k),ok=c&&S.plan.some(p=>p.c===c);return`<label>${t}<input list="dlPlan" data-rm="${k}" value="${esc(c)}"><span class="note"${ok?'':' style="color:var(--acc);font-weight:700"'}>${ok?esc(nom(c)):'⚠ Falta elegir la cuenta'}</span></label>`}).join('');
       $('fMapSum').innerHTML='Cuentas de la centralización del F29'+(fal.length?` <span style="color:var(--acc);margin-left:8px">⚠ faltan ${fal.length}</span>`:'');if(fal.length&&!$('fMapDet').dataset.vis){$('fMapDet').open=true;$('fMapDet').dataset.vis='1'}}$('fMes').innerHTML=MESES.map((m,i)=>`<option value="${String(i+1).padStart(2,'0')}">${m} ${e.per}</option>`).join('');$('fMes').value=mm;
-    $('fPPM').value=String(tasaPPM(e.per)).replace('.',',');$('fUTM').value=utm(ym)||'';$('fRemIni').value=S.remIni||'';{const rs=remInicioYM();$('fRemIniL').textContent=rs?`Remanente CF que viene de antes (cód. 77 del F29 anterior a ${MESES[+rs.slice(5)-1]} ${rs.slice(0,4)})`:'Remanente CF que viene de antes (cód. 77 del F29 anterior)'}$('fCent').checked=S.centIVA!==false;$('hF29').textContent=`Borrador Formulario 29 · ${MESES[+mm-1]} ${e.per}`;
+    $('fPPM').value=String(tasaPPM(e.per)).replace('.',',');$('fUTM').value=utm(ym)||'';$('fRemIni').value=S.remIni||'';$('fCent').checked=S.centIVA!==false;$('hF29').textContent=`Borrador Formulario 29 · ${MESES[+mm-1]} ${e.per}`;
     const ln=(c,t,v,tt)=>`<div class="ln${tt?' tt':''}"><span class="cod">${c}</span><span>${t}</span><b>${typeof v==='number'?fmt(v):v}</b></div>`;
     renderF29Sii(F,ym);if(!F){$('f29Box').innerHTML='<p class="note">Sin movimientos para este período.</p>'}else{const g=k=>F[k]||0;
       $('f29Box').innerHTML=`<section><h3>Débitos y ventas</h3>${ln(503,'Cantidad facturas emitidas',g(503))}${ln(502,'Débito facturas emitidas',g(502))}${ln(110,'Cantidad boletas y comprobantes de pago electrónicos',g(110))}${ln(111,'Débito boletas y comprobantes',g(111))}${ln(512,'Cantidad notas de débito emitidas',g(512))}${ln(513,'Débito notas de débito',g(513))}${ln(509,'Cantidad notas de crédito emitidas',g(509))}${ln(510,'Débito notas de crédito (resta)',g(510))}${ln(142,'Ventas exentas o no gravadas',g(142))}${ln(538,'Total débitos',g(538),1)}</section>
@@ -1854,10 +1842,9 @@ function ivaMes(ym){const V=S.ventas.filter(d=>d.fecha.slice(0,7)===ym),C=S.comp
   F.deb=(F[502]||0)+(F[111]||0)+(F[759]||0)+(F[513]||0)-(F[510]||0);{const P=iepdCalc(ym);F[729]=P.cod==='544'?P.m3:0;F[544]=P.cod==='544'?P.rec:0;F[127]=P.cod==='127'?P.rec:0}F.cre=(F[520]||0)+(F[525]||0)+(F[532]||0)+(F[535]||0)+(F[553]||0)-(F[528]||0)+(F[127]||0)+(F[544]||0);
   F.base=V.reduce((s,d)=>s+(d.neto+d.ex)*d.s,0);F.n=V.length+C.length;return F}
 const f29Memo={};
-function remInicioYM(){const y=(S.tribIni||{}).y;if(y)return `${y}-01`;const d=[...S.ventas,...S.compras].map(x=>String(x.fecha).slice(0,7)).filter(x=>x>='2016-01').sort();return d[0]||''}
 function cadenaF29(){if(f29Memo.all)return f29Memo.all;const fechas=[...S.ventas,...S.compras].map(d=>d.fecha.slice(0,7)).concat((S.rem||[]).map(r=>r.per),(S.hon||[]).map(h=>h.fecha.slice(0,7))).filter(x=>x>='2016-01').sort();
-  const out={};if(!fechas.length)return f29Memo.all=out;const rs=remInicioYM();let ym=rs&&rs<fechas[0]?rs:fechas[0];const fin=fechas[fechas.length-1];let rem=rs?0:+S.remIni||0,antR=rs?0:+S.antIni||0;
-  while(ym<=fin){if(ym===rs){rem=+S.remIni||0;antR=+S.antIni||0}const F=ivaMes(ym),u=utm(ym),uN=utm(ymSig(ym)),reajR=r=>r&&u&&uN?Math.round(Math.round(r/u*100)/100*uN):r,rd=(S.remDecl||{})[ym],remR=rd!=null&&rd!==''?Math.round(+rd):reajR(rem);F.remAj=rd!=null&&rd!=='';F.remCalc=reajR(rem);F.remSinUtm=!!rem&&!uN;F.reaj=remR-rem;F[504]=remR;F[537]=F.cre+remR;F[538]=F.deb;
+  const out={};if(!fechas.length)return f29Memo.all=out;let ym=fechas[0];const fin=fechas[fechas.length-1];let rem=+S.remIni||0,antR=+S.antIni||0;
+  while(ym<=fin){const F=ivaMes(ym),u=utm(ym),uN=utm(ymSig(ym)),reajR=r=>r&&u&&uN?Math.round(Math.round(r/u*100)/100*uN):r,rd=(S.remDecl||{})[ym],remR=rd!=null&&rd!==''?Math.round(+rd):reajR(rem);F.remAj=rd!=null&&rd!=='';F.remCalc=reajR(rem);F.remSinUtm=!!rem&&!uN;F.reaj=remR-rem;F[504]=remR;F[537]=F.cre+remR;F[538]=F.deb;
     if(F[538]>F[537]){F[89]=F[538]-F[537];F[77]=0}else{F[89]=0;F[77]=F[537]-F[538]}
     F[563]=Math.max(0,Math.round(F.base));F[115]=tasaPPM(ym.slice(0,4));F.ppmCalc=Math.round(F[563]*F[115]/100);const pd=(S.ppmDecl||{})[ym];F[62]=pd!=null&&pd!==''?Math.round(+pd):F.ppmCalc;F.ppmAj=pd!=null&&pd!=='';
     const R=(S.rem||[]).find(r=>r.per===ym);F[48]=R?Math.round(+R.t.imp||0):0;F[151]=(S.hon||[]).filter(h=>h.fecha.slice(0,7)===ym).reduce((s,h)=>s+h.ret,0);
@@ -3453,32 +3440,6 @@ render();
   clearTimeout(timer);stat=db.sinNube?'SIN CONEXIÓN a la nube: guardando solo en este navegador':db.supa?'Guardado en la nube':db.local?'Guardado en este computador':'Guardado y compartido';renderEmps();
   const di=col.doc('indice');if(typeof di.onSnapshot==='function')di.onSnapshot(sn=>{const x=valDoc(sn);if(x&&x.json){EMPS=JSON.parse(x.json);renderEmps()}},()=>{});
   render()}catch(e){db=null;stat='Guardando solo en este navegador';renderEmp();render()}})();
-
-/* ---------- cargar respaldo del sistema Remuneraciones (separado) ---------- */
-$('fRemSep').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const msg=$('remSepMsg');msg.className='msg err';
-  try{let R;try{R=JSON.parse(await f.text())}catch(_){throw new Error('Ese archivo no es un respaldo. El respaldo es un archivo que termina en .json (por ejemplo Respaldo_remuneraciones_2026-12-06.json).')}if(!['remuneraciones-sii','contabilidad-sii'].includes(R.app)||!Array.isArray(R.empresas)||!R.empresas.length)throw new Error('Este archivo no es un respaldo del sistema Remuneraciones. Pide a la empresa el archivo Respaldo_remuneraciones_….json (en Remuneraciones: Datos de la empresa → Descargar respaldo de datos).');
-    const K=r=>String(r||'').replace(/[^0-9kK]/g,'').toUpperCase(),mi=K(S.emp.rut);let x=R.empresas.find(z=>K(z.rut||(z.datos&&z.datos.emp&&z.datos.emp.rut))===mi);
-    if(!x){if(R.empresas.length===1){const o=R.empresas[0];if(!confirm(`El respaldo es de ${o.raz||''} (RUT ${o.rut||'?'}), pero la empresa abierta es ${S.emp.raz||''} (RUT ${S.emp.rut||'?'}). ¿Cargarlo igual en esta empresa?`)){msg.className='msg';msg.textContent='Carga cancelada.';return}x=o}else throw new Error(`El respaldo trae ${R.empresas.length} empresas y ninguna tiene el RUT ${S.emp.rut}. Abre la empresa correcta arriba y vuelve a cargarlo.`)}
-    const D=x.datos||{},c={meses:0,trab:0,hon:0};
-    if(Array.isArray(D.rem)){S.rem=S.rem||[];D.rem.forEach(r=>{if(!r||!r.per)return;S.rem=S.rem.filter(y=>y.per!==r.per);S.rem.push({...r,src:(r.src?r.src+' · ':'')+'sistema Remuneraciones'});c.meses++})}
-    if(D.trab){S.trab=S.trab||{};Object.entries(D.trab).forEach(([k,v])=>{S.trab[k]={...(S.trab[k]||{}),...v};c.trab++})}
-    if(Array.isArray(D.hon)){S.hon=S.hon||[];const ya=new Set(S.hon.map(h=>K(h.rut)+'|'+String(h.num)));D.hon.forEach(h=>{const k=K(h.rut)+'|'+String(h.num);if(!ya.has(k)){const{ok,...h2}=h;S.hon.push(h2);ya.add(k);c.hon++}})}
-    ['vac','prev','lreGlosa','sem','semCfg'].forEach(k=>{if(D[k]&&typeof D[k]==='object')S[k]={...(S[k]||{}),...D[k]}});
-    if(Array.isArray(D.finiquitos)){S.finiquitos=S.finiquitos||[];const ya=new Set(S.finiquitos.map(z=>JSON.stringify(z)));D.finiquitos.forEach(z=>{if(!ya.has(JSON.stringify(z)))S.finiquitos.push(z)})}
-    migrar();save();render();msg.className='msg ok';msg.textContent=`✔ Cargué las remuneraciones de ${x.raz||S.emp.raz} (respaldo del ${R.fecha||'?'}${R.app==='contabilidad-sii'?', versión anterior':''}): ${c.meses} mes(es), ${c.trab} ficha(s) de trabajadores y ${c.hon} boleta(s) de honorarios nuevas. Los meses que ya existían se reemplazaron por los del respaldo. Revisa que estén asignadas las cuentas de la centralización.`}
-  catch(err){msg.textContent=err.message||'No se pudo leer el respaldo.'}});
-
-
-/* ---------- dejar la contabilidad de la empresa en cero ---------- */
-$('bCero').addEventListener('click',async e=>{const msg=$('ceroMsg'),K=r=>String(r||'').replace(/[^0-9kK]/g,'').toUpperCase(),b=e.target;msg.className='msg err';
-  if(!S.emp.rut){msg.textContent='Primero abre la empresa.';return}if(K($('ceroRut').value)!==K(S.emp.rut)){msg.textContent=`El RUT no coincide con la empresa abierta (${S.emp.raz||''}, RUT ${S.emp.rut}). Escríbelo para confirmar.`;return}
-  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='¿Seguro? Toca otra vez';msg.textContent=`Vas a borrar toda la contabilidad de ${S.emp.raz||S.emp.rut}. Esto no se puede deshacer (salvo con el respaldo que se descargará).`;setTimeout(()=>{b.dataset.arm='';b.textContent='Dejar en cero'},6000);return}
-  b.dataset.arm='';b.textContent='Dejar en cero';
-  try{const f=new Date().toISOString().slice(0,10);await guardarArchivo({filename:`Respaldo_antes_de_borrar_${K(S.emp.rut)}_${f}.json`,data:new Blob([JSON.stringify({app:'contabilidad-sii',version:1,fecha:f,empresas:[{id:curId||'local',rut:S.emp.rut,raz:S.emp.raz,datos:S}]})],{type:'application/json'})})}catch(err){msg.textContent='No se pudo descargar el respaldo, así que no borré nada. Intenta de nuevo.';return}
-  const N=ini(),GUARDA=['emp','plan','map','prov','rmap','gsMap','mapV','utm','cmF','tHon','af','trab','rem','hon','vac','prev','finiquitos','lreGlosa','sem','semCfg','remPago','remDecl','djHoras'];
-  GUARDA.forEach(k=>{if(S[k]!==undefined)N[k]=S[k]});const nom=S.emp.raz||S.emp.rut;S=N;S.banco=[];migrar();save();try{await guardarYa()}catch(_){}render();$('ceroRut').value='';
-  msg.className='msg ok';msg.textContent=`✔ La contabilidad de ${nom} quedó en cero. Se conservaron los datos de la empresa, el plan de cuentas y asignaciones, los activos fijos y las remuneraciones. El respaldo de antes de borrar quedó en tus descargas.`});
-
 }
 </script>
 </body>

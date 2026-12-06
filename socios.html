@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Portal de socios · gastos pagados</title>
+<title>Gastos en línea</title>
 <style>
 :root{--bg:#f6f5f1;--pan:#fff;--ink:#1d2421;--mut:#5f6b66;--lin:#dcdcd4;--acc:#b8361e;--ok:#2f7d4f;--chip:#efeee8}
 @media (prefers-color-scheme:dark){:root{--bg:#161a18;--pan:#1f2422;--ink:#ecefe9;--mut:#a3ada7;--lin:#36403b;--acc:#e0603f;--ok:#5fbf86;--chip:#2a312e}}
@@ -21,7 +21,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;b
 </head>
 <body>
 <main>
-  <h1>Portal de socios</h1><p class="sub" id="emp">Gastos pagados con dinero propio</p>
+  <h1>Gastos en línea</h1><p class="sub" id="emp">Gastos pagados con dinero propio</p>
   <div id="vLogin" class="panel">
     <h2>Ingreso</h2><p class="note" id="lgMsg">Entra con tu correo y clave. Si es tu primera vez, escribe tu correo, inventa una clave de al menos 8 caracteres y aprieta «Crear cuenta».</p>
     <div class="grid"><label>Correo<input id="lgMail" type="email" autocomplete="username"></label><label>Clave<input id="lgPass" type="password" autocomplete="current-password"></label></div>
@@ -56,7 +56,7 @@ const P=new URLSearchParams(location.search),EMP=(P.get('e')||'').toUpperCase(),
 const TR={club:'Pagado con fondos de la empresa o club',reembolso:'Por cobrar (reembolso)',aporte:'Aporte de capital',donacion:'Donación','':'Por definir'};
 function tr(m){m=String(m||'');let x;if(x=m.match(/after (\d+) seconds?/i))return`Por seguridad, espera ${x[1]} segundos antes de intentarlo de nuevo.`;const T=[[/invalid login credentials/i,'Correo o clave incorrectos.'],[/email not confirmed/i,'Primero confirma tu correo con el enlace que te llegó (revisa también Spam) y vuelve a esta página.'],[/already (registered|been registered)|user already exists/i,'Ese correo ya tiene cuenta: usa «Entrar».'],[/password should be at least/i,'La clave es muy corta.'],[/failed to fetch|network/i,'Sin conexión a internet.']];for(const[r,t]of T)if(r.test(m))return t;return'Ocurrió un problema: '+m}
 let SB,U,G=[];
-if(!EMP||!OWN){document.querySelector('main').innerHTML='<div class="panel"><h2>Enlace incompleto</h2><p>Este enlace no indica la empresa. Pide a la contadora el enlace del portal de socios.</p></div>';return}
+if(!EMP||!OWN){document.querySelector('main').innerHTML='<div class="panel"><h2>Enlace incompleto</h2><p>Este enlace no indica la empresa. Pide a la contadora el enlace de Gastos en línea.</p></div>';return}
 $('emp').textContent=(NOM?NOM+' · ':'')+'Gastos pagados con dinero propio';
 const lmsg=(t,b)=>{$('lgMsg').textContent=t;$('lgMsg').className='note'+(b?' err':'')};
 function perfil(){try{return JSON.parse(localStorage.getItem('portalSocio_'+U.id)||'{}')}catch(_){return{}}}
