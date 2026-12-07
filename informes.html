@@ -40,7 +40,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 </head>
 <body>
 <header>
-  <div><h1 id="hNom">Informes comerciales</h1><p class="sub">Informe mensual sobre movimiento comercial · varias armerías · Versión 04-12-2026</p></div>
+  <div><h1 id="hNom">Informes comerciales</h1><p class="sub">Informe mensual sobre movimiento comercial · varias armerías · Versión 07-12-2026</p></div>
   <div class="row" style="margin-left:auto" id="hBtns"><span class="note" id="estGuard"></span><select id="selArm" title="Cambiar de armería" style="max-width:260px"></select><button class="btn" id="bNueva" type="button">+ Nueva armería</button></div>
 </header>
 <nav id="tabs">
@@ -70,12 +70,12 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <div class="panel"><h2>Registrar movimiento</h2>
     <div class="grid"><label>Fecha del documento<input type="date" id="mFec"></label><label>Mes en que se informa<input type="month" id="mMes"></label>
       <label>Producto<select id="mProd"></select></label>
-      <label>Tipo de documento (TD)<input id="mTD" list="dlTD" value="BE" placeholder="Elige o escribe"><datalist id="dlTD"><option value="BE">Boleta electrónica</option><option value="FE">Factura electrónica</option><option value="GD">Guía de despacho</option><option value="GLT">Guía de libre tránsito</option><option value="DIN">Declaración de ingreso (importación)</option><option value="OC">Orden de compra</option><option value="NC">Nota de crédito</option></datalist></label>
+      <label>Tipo de documento (TD)<select id="mTD"><option value="BE">BE · Boleta electrónica</option><option value="FE">FE · Factura electrónica</option><option value="GD">GD · Guía de despacho</option><option value="GLT">GLT · Guía de libre tránsito</option><option value="DIN">DIN · Declaración de ingreso (importación)</option><option value="OC">OC · Orden de compra</option><option value="NC">NC · Nota de crédito</option></select></label>
       <label>Autoridad fiscalizadora<select id="mAF"></select></label>
       <label>RUT o N° de documento<input id="mRut" list="dlRut" placeholder="Ej: 12.345.678-9"></label><datalist id="dlRut"></datalist>
       <label>Nombre<input id="mNom" list="dlNom"></label><datalist id="dlNom"></datalist>
       <label>Entradas<input id="mEnt" inputmode="numeric"></label><label>Salidas<input id="mSal" inputmode="numeric"></label></div>
-    <div class="row" style="margin-top:10px"><button class="btn acc" id="bMov" type="button">Guardar movimiento</button><span class="msg" id="msgMov"></span></div>
+    <div class="row" style="margin-top:10px"><button class="btn acc" id="bMov" type="button">Guardar movimiento</button><button class="btn" id="bMovCan" type="button" style="display:none">Cancelar edición</button><span class="msg" id="msgMov"></span></div>
     <p class="note">Al escribir un RUT que ya usaste, el nombre se completa solo.</p></div>
   <div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Movimientos del mes</h2><input type="month" id="lMes"></div>
     <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Fecha doc.</th><th>Producto</th><th>TD</th><th>AF</th><th>RUT / doc.</th><th>Nombre</th><th class="n">Entradas</th><th class="n">Salidas</th><th></th></tr></thead><tbody id="tMov"></tbody></table></div></div>
@@ -221,7 +221,7 @@ function render(){pintarSel();$('hNom').textContent=CID&&S()?S().cab.raz||'Infor
     if(!$('mAF').options.length)$('mAF').innerHTML='<option value="">—</option>'+AF.map(a=>`<option value="${+a.cod}">AF ${+a.cod} · ${esc(a.nom)}</option>`).join('');
     const R={};X.mov.forEach(m=>{if(m.rut)R[m.rut]=m.nom});$('dlRut').innerHTML=Object.keys(R).map(r=>`<option value="${esc(r)}">${esc(R[r])}</option>`).join('');$('dlNom').innerHTML=[...new Set(Object.values(R))].map(n=>`<option value="${esc(n)}">`).join('');
     const pn=id=>(X.prods.find(p=>p.id===id)||{}).nom||'?',L=movMes(X,$('lMes').value);
-    $('tMov').innerHTML=L.map(m=>`<tr><td>${fdm(m.fecha)}${m.fecha.slice(0,7)!==m.mes?' <span class="note">(otro mes)</span>':''}</td><td>${esc(pn(m.prod))}</td><td>${esc(m.td)}</td><td>${m.af?'AF '+esc(m.af):''}</td><td>${esc(m.rut)}${m.bol?'<br><span class="note">Boleta '+esc(m.bol)+'</span>':''}</td><td>${esc(m.nom)}</td><td class="n">${fmt(m.ent)}</td><td class="n">${fmt(m.sal)}</td><td><button class="btn sm" data-movdel="${esc(m.id)}" type="button">Quitar</button></td></tr>`).join('')||'<tr><td colspan="9" class="note">Sin movimientos en este mes.</td></tr>'}
+    $('tMov').innerHTML=L.map(m=>`<tr><td>${fdm(m.fecha)}${m.fecha.slice(0,7)!==m.mes?' <span class="note">(otro mes)</span>':''}</td><td>${esc(pn(m.prod))}</td><td>${esc(m.td)}</td><td>${m.af?'AF '+esc(m.af):''}</td><td>${esc(m.rut)}${m.bol?'<br><span class="note">Boleta '+esc(m.bol)+'</span>':''}</td><td>${esc(m.nom)}</td><td class="n">${fmt(m.ent)}</td><td class="n">${fmt(m.sal)}</td><td style="white-space:nowrap"><button class="btn sm" data-moved="${esc(m.id)}" type="button">Editar</button> <button class="btn sm" data-movdel="${esc(m.id)}" type="button">Quitar</button></td></tr>`).join('')||'<tr><td colspan="9" class="note">Sin movimientos en este mes.</td></tr>'}
   if(tab==='prod'){const X=S();if(!$('pHoja').options.length)$('pHoja').innerHTML=HOJAS.map(h=>`<option>${esc(h)}</option>`).join('');
     $('tProd').innerHTML=X.prods.map(p=>`<tr><td><select data-phoja="${p.id}">${HOJAS.map(h=>`<option ${h===p.hoja?'selected':''}>${esc(h)}</option>`).join('')}</select></td><td>${esc(p.nom)}</td><td class="n"><input data-pini="${p.id}" value="${fmt(p.ini)}" inputmode="numeric" style="max-width:110px;text-align:right"></td><td><input type="month" data-pdes="${p.id}" value="${esc(p.desde||'')}"></td><td class="n">${fmt(saldoAntes(X,p,'9999-12'))}</td><td><button class="btn sm" data-pdel="${p.id}" type="button">Quitar</button></td></tr>`).join('')}
   if(tab==='inf'){const X=S(),mes=$('iMes').value||$('tMes').value||hoy().slice(0,7);$('iMes').value=mes;const s=$('iGrupo'),gv=s.value;s.innerHTML=infGrupos(X).map(g=>`<option value="${esc(g.n)}">${esc(g.n)}</option>`).join('')+'<option value="">Todos (uno tras otro)</option>';if([...s.options].some(o=>o.value===gv))s.value=gv;else s.value='';
@@ -245,8 +245,13 @@ $('bNueva').addEventListener('click',async()=>{const n=(prompt('Razón social de
 $('tMes').addEventListener('input',render);$('lMes').addEventListener('input',render);$('iMes').addEventListener('input',render);$('iGrupo').addEventListener('change',render);$('iSolo').addEventListener('change',render);
 $('mFec').addEventListener('change',()=>{$('mMes').value=$('mFec').value.slice(0,7)});
 $('mRut').addEventListener('change',()=>{const r=$('mRut').value.trim(),m=S().mov.slice().reverse().find(x=>x.rut===r);if(m){$('mNom').value=m.nom;if(m.af&&!$('mAF').value)$('mAF').value=m.af}});
+let movEdit=null;
+function movFin(){movEdit=null;$('bMov').textContent='Guardar movimiento';$('bMovCan').style.display='none'}
+$('bMovCan').addEventListener('click',()=>{movFin();['mRut','mNom','mEnt','mSal'].forEach(i=>$(i).value='');$('msgMov').className='msg';$('msgMov').textContent='Edición cancelada.'});
 $('bMov').addEventListener('click',()=>{const m=$('msgMov');m.className='msg err';const e=num($('mEnt').value),sa=num($('mSal').value);if(!$('mFec').value||!$('mMes').value){m.textContent='Escribe la fecha y el mes en que se informa.';return}if(!e&&!sa){m.textContent='Escribe la cantidad de entradas o salidas.';return}
-  S().mov.push({id:uid(),fecha:$('mFec').value,mes:$('mMes').value,prod:$('mProd').value,td:$('mTD').value.trim().toUpperCase(),af:$('mAF').value,rut:$('mRut').value.trim(),nom:$('mNom').value.trim().toUpperCase(),ent:e,sal:sa});guardar();m.className='msg';m.textContent='Movimiento guardado.';['mRut','mNom','mEnt','mSal'].forEach(i=>$(i).value='');$('lMes').value=$('mMes').value;render()});
+  const dat={fecha:$('mFec').value,mes:$('mMes').value,prod:$('mProd').value,td:$('mTD').value.trim().toUpperCase(),af:$('mAF').value,rut:$('mRut').value.trim(),nom:$('mNom').value.trim().toUpperCase(),ent:e,sal:sa};
+  const ed=movEdit&&S().mov.find(x=>x.id===movEdit);if(ed){Object.assign(ed,dat)}else S().mov.push(Object.assign({id:uid()},dat));
+  guardar();m.className='msg';m.textContent=ed?'Cambios guardados.':'Movimiento guardado.';movFin();['mRut','mNom','mEnt','mSal'].forEach(i=>$(i).value='');$('lMes').value=$('mMes').value;render()});
 $('bProd').addEventListener('click',()=>{const h=$('pHoja').value,n=$('pNom').value.trim();if(!h||!n)return;S().prods.push({id:uid(),hoja:h,nom:n.toUpperCase(),ini:0,desde:''});$('pNom').value='';guardar();render()});
 $('bInf').addEventListener('click',()=>{const mes=$('iMes').value;imprimir(informeHTML(S(),mes,$('iSolo').checked,$('iGrupo').value),`Informe ${S().cab.raz} ${mesTit(mes)}${$('iGrupo').value?' - '+$('iGrupo').value:''}`)});
 $('bPres').addEventListener('click',()=>{const mes=$('iMes').value,X=S();if(X.pres[mes])delete X.pres[mes];else X.pres[mes]=hoy();guardar();render()});
@@ -261,7 +266,12 @@ document.addEventListener('change',e=>{const t=e.target;if(!S())return;
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('button');if(!t)return;
   if(t.dataset.abrir){await abrir(t.dataset.abrir);tab='mov';render()}
   if(t.dataset.imp){const X=A[t.dataset.imp],mes=$('tMes').value;imprimir(informeHTML(X,mes,false,''),`Informe ${X.cab.raz} ${mesTit(mes)}`)}
-  if(t.dataset.movdel){S().mov=S().mov.filter(m=>m.id!==t.dataset.movdel);guardar();render()}
+  if(t.dataset.moved){const x=S().mov.find(m=>m.id===t.dataset.moved);if(!x)return;movEdit=x.id;$('mFec').value=x.fecha||'';$('mMes').value=x.mes||'';$('mProd').value=x.prod||'';
+    if(![...$('mTD').options].some(o=>o.value===x.td)&&x.td)$('mTD').insertAdjacentHTML('beforeend',`<option value="${esc(x.td)}">${esc(x.td)}</option>`);$('mTD').value=x.td||'BE';
+    $('mAF').value=x.af||'';$('mRut').value=x.rut||'';$('mNom').value=x.nom||'';$('mEnt').value=x.ent?fmt(x.ent):'';$('mSal').value=x.sal?fmt(x.sal):'';
+    $('bMov').textContent='Guardar cambios';$('bMovCan').style.display='';$('msgMov').className='msg';$('msgMov').textContent='Editando el movimiento. Cambia lo que necesites y presiona «Guardar cambios».';
+    $('bMov').closest('.panel').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(t.dataset.movdel){if(t.dataset.movdel===movEdit)movFin();S().mov=S().mov.filter(m=>m.id!==t.dataset.movdel);guardar();render()}
   if(t.dataset.pdel){if(S().mov.some(m=>m.prod===t.dataset.pdel)){alert('Ese producto tiene movimientos: no se puede quitar.');return}S().prods=S().prods.filter(p=>p.id!==t.dataset.pdel);guardar();render()}});
 
 $('bItem').addEventListener('click',()=>{ocItems.push({c:'',d:'',p:''});pintarItems()});
