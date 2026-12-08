@@ -55,6 +55,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <section data-v="pro" class="hide"><div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Productos (<span id="nPro"></span>)</h2><div class="row"><select id="fCat"></select><input id="qPro" placeholder="Buscar código, nombre, marca o calibre"><button class="btn" id="camPro" type="button">📷 Escanear producto</button><button class="btn acc" id="bProNew" type="button">+ Nuevo producto</button></div></div>
   <div class="scroll" style="margin-top:10px"><table><thead><tr><th></th><th>Código</th><th>Producto</th><th>Categoría</th><th class="n">Stock</th><th>Estado</th><th class="n">Precio</th><th class="n">Valor a costo</th><th></th></tr></thead><tbody id="tPro"></tbody></table></div></div></section>
 <section data-v="mov" class="hide"><div class="panel"><h2>Registrar compra con documento</h2><p class="note">Factura, factura exenta, boleta, guía de despacho, nota de crédito, nota de débito o DIN de importación. Cada tipo mueve el stock y el costo como corresponde.</p>
+  <div class="row" style="gap:8px;margin:6px 0 10px;align-items:center;flex-wrap:wrap"><label class="btn acc" style="flex-direction:row;cursor:pointer">📄 Cargar desde el XML de la factura<input type="file" id="kXml" accept=".xml,text/xml" multiple class="hide"></label><span class="note">El XML viene adjunto en el correo del proveedor o se descarga del SII. Lee productos, descuentos e impuestos especiales.</span></div>
   <div class="grid"><label>Tipo de documento<select id="kTD"><option value="FA">Factura electrónica (33)</option><option value="FE">Factura exenta (34)</option><option value="BE">Boleta (compra sin factura)</option><option value="GD">Guía de despacho (52)</option><option value="NC">Nota de crédito (61)</option><option value="ND">Nota de débito (56)</option><option value="DIN">DIN importación (914)</option></select></label><label>N° de documento<input id="kFol"></label><label>Fecha<input type="date" id="kFec"></label><label>RUT del proveedor<input id="kRut"></label><label>Nombre del proveedor<input id="kNom"></label>
   <label id="kRefL" class="hide">Factura que modifica (N°)<input id="kRef"></label><label id="kModoL" class="hide">La nota de crédito es por<select id="kModo"><option value="dev">Devolución de productos (sale stock)</option><option value="desc">Descuento o rebaja de precio (solo costo)</option></select></label><label id="kGasL" class="hide">Gastos de importación a prorratear: flete, seguro, derechos, agente ($ neto)<input id="kGas" inputmode="numeric" placeholder="0"></label></div>
   <p class="note" id="kAyuda" style="margin-top:6px"></p>
@@ -361,7 +362,75 @@ $('kGuardar').addEventListener('click',()=>{const m=$('kMsg'),td=$('kTD').value,
     else if(nc&&modo==='desc')S.mov.push({...base,id:uid(),tipo:'E',motivo:'Nota de crédito proveedor',prod:p.id,cant:0,unit:0,val:-u});
     else if(nc)S.mov.push({...base,id:uid(),tipo:'S',motivo:'Devolución a proveedor',prod:p.id,cant:c,unit:u});
     else{const ext=td==='DIN'&&vt?gas*(c*u)/vt/c:0;S.mov.push({...base,id:uid(),tipo:'E',motivo:'Compra',prod:p.id,cant:c,unit:Math.round(u+ext),guia:td==='GD'?1:undefined})}});
-  guardar();m.className='msg';m.textContent=`${$('kTD').selectedOptions[0].text} N° ${fol} guardada (${L.length} producto${L.length>1?'s':''}).`;KL=[{prod:'',cant:'',unit:''}];['kFol','kRef','kGas'].forEach(i=>$(i).value='');render()});
+  guardar();m.className='msg';m.textContent=`${$('kTD').selectedOptions[0].text} N° ${fol} guardada (${L.length} producto${L.length>1?'s':''}).`;KL=[{prod:'',cant:'',unit:''}];['kFol','kRef','kGas'].forEach(i=>$(i).value='');render();if(typeof XQ!=='undefined'&&XQ.length)setTimeout(()=>xmlRevisar(XQ.shift()),300)});
+/* ---------- cargar compra desde el XML de la factura (DTE del SII) ---------- */
+const XCOD={14:['IVA margen de comercialización',0],15:['IVA retenido total',0],17:['IVA anticipado faenamiento carne',0],18:['IVA anticipado carne',0],19:['IVA anticipado harina',0],23:['Impuesto adicional Art. 37',0],24:['ILA licores y destilados',0],25:['ILA vinos',0],26:['ILA cervezas',0],27:['ILA bebidas analcohólicas',0],271:['ILA bebidas alto azúcar',0],28:['Impuesto específico diésel',1],35:['Impuesto específico gasolina',1]};
+const XTD={33:'FA',30:'FA',34:'FE',32:'FE',52:'GD',61:'NC',56:'ND',46:'FA'};
+const xn=v=>parseFloat(String(v??'').trim())||0;
+const xk=(el,n)=>el?[...el.children].filter(c=>c.localName===n):[];
+const xt=(el,n)=>{const k=xk(el,n)[0];return k?k.textContent.trim():''};
+const xrut=r=>String(r||'').replace(/[.\s]/g,'').toUpperCase();
+async function xmlLeer(file){const buf=await file.arrayBuffer();const head=new TextDecoder('ascii').decode(buf.slice(0,200));const enc=/encoding=["']([^"']+)/i.exec(head)?.[1]||'utf-8';
+  let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){try{txt=new TextDecoder(enc).decode(buf)}catch(e2){txt=new TextDecoder('iso-8859-1').decode(buf)}}
+  const doc=new DOMParser().parseFromString(txt,'application/xml');if(doc.getElementsByTagName('parsererror').length)throw new Error('«'+file.name+'» no es un XML válido.');
+  const root=doc.documentElement.localName;
+  if(root==='EnvioRecibos'||root==='RespuestaDTE'){const r=doc.getElementsByTagNameNS('*','DocumentoRecibo')[0]||doc.getElementsByTagNameNS('*','ResultadoDTE')[0];throw new Error('«'+file.name+'» es un '+(root==='EnvioRecibos'?'acuse de recibo':'archivo de respuesta')+', no una factura: no trae productos.'+(r?' Busca el XML de la factura folio '+xt(r,'Folio')+'.':''))}
+  const docs=[...doc.getElementsByTagNameNS('*','Documento')];if(!docs.length)throw new Error('«'+file.name+'» no trae documentos tributarios.');
+  return docs.map(d=>{const en=xk(d,'Encabezado')[0],id=xk(en,'IdDoc')[0],em=xk(en,'Emisor')[0],re=xk(en,'Receptor')[0],to=xk(en,'Totales')[0];
+    const imps=xk(to,'ImptoReten').map(i=>({cod:xt(i,'TipoImp'),tasa:xn(xt(i,'TasaImp')),monto:xn(xt(i,'MontoImp'))}));
+    const lineas=xk(d,'Detalle').map(l=>{const cs=xk(l,'CdgItem').map(c=>({t:xt(c,'TpoCodigo'),v:xt(c,'VlrCodigo')}));const ean=(cs.find(c=>/EAN|UPC/i.test(c.t)&&/^\d{8,14}$/.test(c.v))||cs.find(c=>/^7\d{12}$/.test(c.v))||{}).v||'';
+      return{nom:xt(l,'NmbItem'),cod:(cs.find(c=>c.v!==ean)||{}).v||'',ean,cant:xn(xt(l,'QtyItem'))||1,uni:xt(l,'UnmdItem'),monto:xn(xt(l,'MontoItem')),exe:xt(l,'IndExe')==='1',ci:xt(l,'CodImpAdic')}});
+    return{tipo:xt(id,'TipoDTE'),folio:xt(id,'Folio'),fecha:xt(id,'FchEmis'),rut:xt(em,'RUTEmisor'),prov:xt(em,'RznSoc')||xt(em,'RznSocEmisor'),rutRec:xt(re,'RUTRecep'),rec:xt(re,'RznSocRecep'),
+      neto:xn(xt(to,'MntNeto')),exento:xn(xt(to,'MntExe')),iva:xn(xt(to,'IVA')),total:xn(xt(to,'MntTotal')),imps,lineas}})}
+const xServicio=n=>/servicio|comisi[oó]n|flete|arriendo|examen|honorario|asesor|mantenci|despacho|transporte|prueba hidr/i.test(n);
+function xBuscar(l){return S.prods.find(p=>p.cod&&(p.cod===l.ean||p.cod===l.cod||p.cod===l.ean.replace(/^0+/,'')))||S.prods.find(p=>norm(p.nom).trim()===norm(l.nom).trim())}
+let XQ=[];
+function xCat(ci){const N=S.cats.map(c=>c.n),pick=(...o)=>o.find(x=>N.includes(x));return(['27','271'].includes(ci)&&pick('Bebidas analcohólicas','Bebidas'))||(['24','25','26'].includes(ci)&&pick('Bebidas alcohólicas','Vinos','Cervezas','Bebidas'))||(['17','18'].includes(ci)&&pick('Carnes'))||pick('Otros','Accesorios','General')||N[0]}
+async function xmlCargar(files){const errs=[];XQ=[];for(const f of files){try{XQ.push(...await xmlLeer(f))}catch(e){errs.push(e.message)}}
+  if(errs.length){const m=$('kMsg');m.className='msg err';m.textContent=errs.join(' ')}if(XQ.length)xmlRevisar(XQ.shift())}
+function xmlRevisar(d){
+  const af=d.lineas.filter(l=>!l.exe).reduce((a,l)=>a+l.monto,0),ex=d.lineas.filter(l=>l.exe).reduce((a,l)=>a+l.monto,0);
+  const fA=af>0&&d.neto>0?d.neto/af:1,fE=ex>0&&d.exento>0?d.exento/ex:1,suma={};d.imps.forEach(i=>suma[i.cod]=!!(XCOD[i.cod]||[])[1]);
+  d.lineas.forEach(l=>{l.neto=l.monto*(l.exe?fE:fA);const p=xBuscar(l);l.prod=p?p.id:'';const caja=/^(CAJ|CJ|CAJA|PAC|PAQ|PACK|DIS)/i.test(l.uni)?+((/x\s*(\d+)/i.exec(l.nom)||[])[1]||0):0;l.pc=(p&&p.porCaja)||caja||1;l.acc=xServicio(l.nom)?'no':'si';l.cat=(p&&p.cat)||xCat(l.ci)});
+  const dup=S.mov.some(m=>String(m.folio)===String(d.folio)&&xrut(m.rut)===xrut(d.rut)&&(m.td||'')===(XTD[d.tipo]||'FA'));
+  const otro=S.cfg.rut&&xrut(S.cfg.rut)!==xrut(d.rutRec);
+  const sumImp=d.imps.reduce((a,i)=>a+i.monto,0),cuadre=d.neto+d.exento+d.iva+sumImp,noCuadra=Math.abs(cuadre-d.total)>2;
+  const impL=l=>{if(!l.ci||!suma[l.ci])return 0;const i=d.imps.find(x=>x.cod===l.ci);if(!i)return 0;const b=d.lineas.filter(x=>x.ci===l.ci).reduce((a,x)=>a+x.neto,0);return b?i.monto*l.neto/b:0};
+  const cu=l=>{const u=l.cant*(l.pc||1);return u?(l.neto+impL(l))/u:0};
+  const opts=S.prods.filter(p=>p.cat!=='Servicios').sort((a,b)=>a.nom.localeCompare(b.nom));
+  const o=ov('<div id="xBox"></div>');o.querySelector('.panel').style.maxWidth='1000px';
+  const pinta=()=>{o.querySelector('#xBox').innerHTML=`<h2>${esc({33:'Factura electrónica',34:'Factura exenta',52:'Guía de despacho',61:'Nota de crédito',56:'Nota de débito'}[d.tipo]||'Documento '+d.tipo)} N° ${esc(d.folio)}</h2>
+    <p style="margin:0">${esc(d.prov)} · RUT ${esc(d.rut)} · ${fdm(d.fecha)}<br><span class="note">Para: ${esc(d.rec)} · RUT ${esc(d.rutRec)}</span>${XQ.length?'<br><span class="note">Quedan '+XQ.length+' documentos más por revisar.</span>':''}</p>
+    ${dup?'<p class="msg err">⚠️ Este documento ya está registrado en el inventario. Si lo guardas otra vez, el stock se sumará dos veces.</p>':''}
+    ${otro?`<p class="msg err">⚠️ Este documento no viene a nombre de ${esc(S.cfg.nombre||'este negocio')} (RUT ${esc(S.cfg.rut)}). Revisa que sea la empresa correcta.</p>`:''}
+    ${noCuadra?`<p class="msg err">⚠️ Los totales no cuadran: neto + exento + IVA + impuestos = $${fmt(cuadre)}, pero el total dice $${fmt(d.total)}. Puede faltar un impuesto especial.</p>`:''}
+    <table style="max-width:620px"><tr><td>Neto</td><td class="n">${fmt(d.neto)}</td><td></td></tr>${d.exento?`<tr><td>Exento</td><td class="n">${fmt(d.exento)}</td><td></td></tr>`:''}<tr><td>IVA</td><td class="n">${fmt(d.iva)}</td><td></td></tr>
+    ${d.imps.map(i=>`<tr><td>${esc((XCOD[i.cod]||['Impuesto código '+i.cod])[0])}${i.tasa?' ('+String(i.tasa).replace('.',',')+'%)':''}</td><td class="n">${fmt(i.monto)}</td><td><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-xi="${esc(i.cod)}" ${suma[i.cod]?'checked':''} style="width:18px;min-height:18px"> Sumar al costo (no se recupera)</label></td></tr>`).join('')}
+    <tr><td><b>Total</b></td><td class="n"><b>${fmt(d.total)}</b></td><td></td></tr></table>
+    ${fA<.999?`<p class="note">La factura trae descuentos al total: cada producto queda al ${(fA*100).toFixed(2).replace('.',',')}% de su valor de línea, y ese es su costo real.</p>`:''}
+    <div style="overflow-x:auto"><table><tr><th>Línea de la factura</th><th class="n">Cant.</th><th class="n">Neto línea</th><th>¿Al inventario?</th><th>Producto del inventario</th><th class="n">Unid. por paquete</th><th class="n">Costo unitario</th><th>Categoría y precio (si es nuevo)</th></tr>
+    ${d.lineas.map((l,i)=>{const c=cu(l);return`<tr><td>${esc(l.nom)}<br><span class="note">${esc([l.cod,l.ean,l.uni,l.exe?'exento':'',l.ci?(XCOD[l.ci]||['imp. '+l.ci])[0]:''].filter(Boolean).join(' · '))}</span></td><td class="n">${fmt(l.cant)}</td><td class="n">${fmt(l.neto)}</td>
+      <td><select data-xa="${i}"><option value="si" ${l.acc==='si'?'selected':''}>Sí, entra al stock</option><option value="no" ${l.acc==='no'?'selected':''}>No (servicio, flete…)</option></select></td>
+      <td>${l.acc==='no'?'—':`<select data-xp="${i}"><option value="">➕ Crear producto nuevo</option>${opts.map(p=>`<option value="${p.id}" ${p.id===l.prod?'selected':''}>${esc(p.nom)}${p.cod?' · '+esc(p.cod):''}</option>`).join('')}</select>`}</td>
+      <td class="n">${l.acc==='no'?'':`<input data-xc="${i}" inputmode="numeric" value="${l.pc}" style="max-width:70px">`}</td><td class="n">${l.acc==='no'?'':fmt(c)}</td>
+      <td>${l.acc==='no'||l.prod?'':`<select data-xg="${i}">${S.cats.map(k=>`<option ${k.n===l.cat?'selected':''}>${esc(k.n)}</option>`).join('')}</select><input data-xv="${i}" inputmode="numeric" placeholder="Precio venta con IVA" value="${l.pv?fmt(l.pv):''}" style="margin-top:4px">`}</td></tr>`}).join('')}</table></div>
+    <p class="note">Al aceptar, los datos pasan al formulario «Registrar compra con documento». Ahí revisas y presionas <b>Guardar documento</b>, como siempre.</p>
+    <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn acc" data-x="xok" type="button">Pasar al formulario</button><button class="btn" data-x="xno" type="button">${XQ.length?'Saltar este documento':'Cancelar'}</button></div>`};
+  pinta();
+  o.addEventListener('change',e=>{const t=e.target,ds=t.dataset;if(ds.xi!=null)suma[ds.xi]=t.checked;else if(ds.xa!=null)d.lineas[+ds.xa].acc=t.value;else if(ds.xp!=null){const l=d.lineas[+ds.xp];l.prod=t.value;const p=prod(t.value);if(p.porCaja)l.pc=p.porCaja}
+    else if(ds.xc!=null)d.lineas[+ds.xc].pc=Math.max(1,num(t.value)||1);else if(ds.xg!=null)d.lineas[+ds.xg].cat=t.value;else if(ds.xv!=null){d.lineas[+ds.xv].pv=num(t.value);return}else return;pinta()});
+  o.addEventListener('click',e=>{const x=e.target.dataset&&e.target.dataset.x;if(x==='xno'){o.remove();if(XQ.length)xmlRevisar(XQ.shift())}
+    if(x==='xok'){const L=[];let nuevos=0;
+      d.lineas.filter(l=>l.acc==='si').forEach(l=>{let p=l.prod?prod(l.prod):null;const u=l.cant*(l.pc||1),c=cu(l);
+        if(!p||!p.id){p={id:uid(),origen:'',estado:'',ubic:'',cod:l.ean||l.cod||'',nom:l.nom,cat:l.cat||S.cats[0].n,mar:'',mod:'',cal:'',uni:(l.pc||1)>1?'unidad':(l.uni||'unidad').toLowerCase(),precio:l.pv||0,costo:Math.round(c),min:0,ini:0,inf:'',pub:false,foto:'',desc:'',porCaja:l.pc||1,prov:d.prov};S.prods.push(p);nuevos++}
+        else if((l.pc||1)>1&&p.porCaja!==l.pc)p.porCaja=l.pc;
+        L.push({prod:p.id,cant:String(+u.toFixed(3)).replace('.',','),unit:String(Math.round(c))})});
+      if(nuevos)guardar();
+      $('kTD').value=XTD[d.tipo]||'FA';$('kFol').value=d.folio;$('kFec').value=d.fecha;$('kRut').value=d.rut;$('kNom').value=d.prov;
+      KL=L.length?L:[{prod:'',cant:'',unit:''}];o.remove();pintarCompra();
+      const m=$('kMsg');m.className='msg';m.textContent=`XML cargado${nuevos?' ('+nuevos+' producto'+(nuevos>1?'s nuevos creados':' nuevo creado')+')':''}. Revisa y presiona «Guardar documento».`+(XQ.length?' Después se abrirá el siguiente.':'');
+      $('kGuardar').scrollIntoView({block:'center'})}})}
+$('kXml').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';if(f.length)xmlCargar(f)});
 function pintarGD(){const L=S.mov.filter(m=>m.td==='GD'&&m.tipo==='E'&&!m.fac).sort((a,b)=>a.fecha<b.fecha?-1:1);$('gdBox').classList.toggle('hide',!L.length&&!S.mov.some(m=>m.td==='GD'));
   $('tGD').innerHTML=L.map(m=>{const p=prod(m.prod);return`<tr><td>${fdm(m.fecha)}</td><td>${esc(m.folio)}</td><td>${esc(m.nom||m.rut||'')}</td><td>${esc(p.nom||'')}</td><td class="n">${fmt(m.cant)}</td><td class="n">${fmt(m.unit)}</td><td><input data-gdf="${m.id}" placeholder="N° factura" style="max-width:110px"></td><td class="n"><input data-gdu="${m.id}" inputmode="numeric" value="${fmt(m.unit)}" style="max-width:110px"></td><td><button class="btn sm acc" type="button" data-gdok="${m.id}">Asociar</button></td></tr>`}).join('')||'<tr><td colspan="9" class="note">No hay guías pendientes.</td></tr>'}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-gdok]');if(!b)return;const m=S.mov.find(x=>x.id===b.dataset.gdok),f=document.querySelector(`[data-gdf="${m.id}"]`).value.trim(),u=num(document.querySelector(`[data-gdu="${m.id}"]`).value);if(!f){alert('Escribe el N° de la factura.');return}
