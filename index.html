@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 08-12-2026 · 20:00</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 08-12-2026 · 20:10</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -170,6 +170,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
   <button data-t="ctas">Ctas. por cobrar y pagar</button>
   <button data-t="caja">Libro caja</button>
   <button data-t="gsoc" class="hide" id="tabGsoc">Gastos de socios</button>
+  <button data-t="anti">Anticipos de clientes</button>
 </nav>
 <main class="band"><div class="wrap">
 
@@ -498,6 +499,39 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
       <form id="amF" class="grid" style="margin-top:8px" autocomplete="off"><label>Trabajador<select id="amTrab"></select></label><label>Fecha<input type="date" id="amFec" required></label><label>Hora<input type="time" id="amHor" required></label><label>Marca<select id="amTip"><option value="entrada">Entrada</option><option value="sal_col">Salida a colación</option><option value="ent_col">Vuelta de colación</option><option value="salida">Salida</option></select></label><label>Motivo<input id="amObs" placeholder="Ej: olvidó marcar, firmó el libro"></label><div class="row" style="align-self:end"><button class="btn alt" type="submit">Agregar marca</button></div></form>
       <p class="note">Las marcas agregadas por ti quedan identificadas como manuales en el informe.</p></details>
     <p class="note" id="asNota"></p>
+  </div>
+</section>
+<section data-v="anti" class="hide">
+  <div class="panel">
+    <h2>Anticipos de clientes</h2>
+    <p class="note">Controla la plata que los clientes pagan <b>antes</b> de recibir el producto o servicio. Mientras no se factura es una deuda con el cliente (pasivo). La empresa puede anotar sus anticipos en <b>Anticipos en línea</b> (vendedores, caja o administración) y tú los apruebas aquí: al aprobar se crea el asiento en Asientos manuales. También puedes registrarlos tú misma abajo.</p>
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><input id="anLink" readonly style="flex:1;min-width:260px"><button class="btn alt" type="button" id="anCopy">Copiar enlace de Anticipos en línea</button><button class="btn alt" type="button" id="anRec">↻ Actualizar</button></div>
+    <p class="note" style="margin-top:6px">Manda este enlace solo a la gente de esta empresa. Cada persona crea su cuenta y ve lo que ella registró; tú ves todo.</p>
+    <p class="msg" id="anMsg"></p>
+  </div>
+  <div class="panel"><h2>Registrar un movimiento</h2>
+    <div class="grid">
+      <label>Tipo<select id="anTipo"><option value="anticipo">Anticipo recibido</option><option value="aplicacion">Aplicado a factura o boleta</option><option value="devolucion">Devolución al cliente</option></select></label>
+      <label>Fecha<input id="anFec" type="date"></label>
+      <label>Cliente<input id="anCli" list="anCliL"><datalist id="anCliL"></datalist></label>
+      <label>RUT del cliente<input id="anRut"></label>
+      <label>Detalle<input id="anDet" placeholder="Ej: reserva de producto, abono a servicio"></label>
+      <label>Monto<input id="anMon" inputmode="numeric"></label>
+      <label class="anM">Medio de pago<select id="anMed"><option value="transferencia">Transferencia</option><option value="efectivo">Efectivo</option><option value="transbank">Transbank (débito o crédito)</option><option value="cheque">Cheque</option></select></label>
+      <label>N° comprobante / voucher<input id="anComp"></label>
+      <label class="anD hide">N° de la factura o boleta<input id="anDoc"></label>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="btn acc" type="button" id="anAdd">Guardar y aprobar</button></div>
+  </div>
+  <div class="panel"><div class="kpis" id="anKpi"></div>
+    <h3 style="margin:14px 0 6px">Saldo por cliente</h3><div class="scroll"><table class="stack" id="anSal"></table></div>
+    <h3 style="margin:14px 0 6px">Movimientos</h3><div class="row" style="margin-bottom:6px"><button class="btn alt" type="button" id="anTodos">Aprobar todos los pendientes</button><label class="row" style="color:var(--ink)"><input type="checkbox" id="anSoloP" style="width:22px;min-height:22px;margin:0"> Ver solo pendientes</label></div>
+    <div class="scroll"><table class="stack" id="anTab"></table></div>
+    <p class="note">Pagos con Transbank: al aprobar quedan en "Transbank por cobrar". Cuando llegue el depósito, escribe la fecha y el monto depositado y aprieta "Depósito": la diferencia es la comisión de Transbank.</p>
+  </div>
+  <div class="panel"><h2>Cuentas para los asientos</h2><div class="grid" id="anMapa"></div>
+    <label class="row" style="color:var(--ink);margin-top:10px"><input type="checkbox" id="anTbkRcv" style="width:22px;min-height:22px;margin:0"> La factura mensual de comisiones de Transbank llega al Registro de Compras (la comisión se carga a Proveedores para no duplicar el gasto ni el IVA)</label>
+    <p class="note">Recuerda: en <b>servicios</b> el IVA nace al recibir el pago, aunque sea un anticipo, así que se debe emitir la factura o boleta en ese momento. En <b>venta de productos</b> nace con la factura o la entrega. La aplicación del anticipo solo cancela la cuenta de clientes; la venta y el IVA vienen del Registro de Ventas.</p>
   </div>
 </section>
 <section data-v="gsoc" class="hide">
@@ -1451,6 +1485,7 @@ function render(){try{rcRender()}catch(_){};aplicarIVA();for(const k in memo)del
     if(r){$('hCDet').textContent=`${r.rut} ${r.raz}`;let sal=0;$('tCDet').innerHTML='<thead><tr><th>Fecha</th><th>Documento</th><th class="n">Monto</th><th>Pago</th><th class="n">Saldo</th></tr></thead><tbody>'+r.docs.sort((a,b)=>a.fecha<b.fecha?-1:1).map(d=>{sal+=d.total*d.s-(d.pago?d.total*d.s:0);return`<tr><td>${d.fecha}</td><td>${d.tipo} ${esc(TIPOS[d.tipo]||'')} N°${esc(d.folio)}</td><td class="n">${fmt(d.total*d.s)}</td><td>${d.pago?'Pagado '+d.pago.fecha:(d.s<0?'Nota de crédito':'Pendiente')}</td><td class="n">${fmt(sal)}</td></tr>`}).join('')+'</tbody>'}}
   if(tab==='trab')renderTrab();
   if(tab==='gsoc'){if(gsOk()){renderGsoc();gsCargar()}}
+  if(tab==='anti'){renderAnti();anCargar()}
   if(tab==='asis'){if(asOk()){renderAsis();asCargar()}}
   if(tab==='caja'){renderLC(e)}
 
@@ -3249,7 +3284,7 @@ async function bajarF29(todos){const msg=$('f29Msg');msg.className='msg';if(!win
   const ms=todos?Object.keys(C).filter(m=>m.slice(0,4)===y).sort():[y+'-'+(S.fmes||S.mes||'01')];const ok=ms.filter(m=>C[m]);if(!ok.length){msg.textContent='No hay datos para ese período.';return}ok.forEach((m,i)=>f29PdfPag(doc,C[m],m,i===0));
   await bajarPdf(doc,`F29_borrador_${String(S.emp.rut).replace(/\./g,'')}_${todos?y:ok[0].replace('-','')}.pdf`,msg)}
 $('f29Pdf1').addEventListener('click',()=>bajarF29(false));$('f29PdfA').addEventListener('click',()=>bajarF29(true));
-const GRUPOS_NAV=[['Inicio',['inicio','panel','plan']],['1 · Libros',['rcv','manual','diario','mayor','balance']],['2 · Bancos y caja',['pagos','bancos','ctas','caja','gsoc']],['3 · Remuneraciones e IVA',['trab','rem','asis','hon','f29']],['4 · Activo fijo y estados',['af','eeff','folios']],['5 · Cierre tributario',['trib','aud']],['6 · Declaraciones juradas',['dj']],['Parámetros',['par']],['Biblioteca tributaria',['bib']]];
+const GRUPOS_NAV=[['Inicio',['inicio','panel','plan']],['1 · Libros',['rcv','manual','diario','mayor','balance']],['2 · Bancos y caja',['pagos','bancos','ctas','caja','gsoc','anti']],['3 · Remuneraciones e IVA',['trab','rem','asis','hon','f29']],['4 · Activo fijo y estados',['af','eeff','folios']],['5 · Cierre tributario',['trib','aud']],['6 · Declaraciones juradas',['dj']],['Parámetros',['par']],['Biblioteca tributaria',['bib']]];
 const grupoDe=t=>GRUPOS_NAV.findIndex(g=>g[1].includes(t));
 function pintarGrupos(){const gi=Math.max(0,grupoDe(tab));$('grupos').innerHTML=GRUPOS_NAV.map((g,i)=>`<button data-g="${i}" class="${i===gi?'on':''}">${g[0]}</button>`).join('');document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('off',!GRUPOS_NAV[gi][1].includes(b.dataset.t)))}
 $('grupos').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=GRUPOS_NAV[+b.dataset.g];const t=g[1].includes(tab)?tab:g[1][0];document.querySelector(`#tabs [data-t="${t}"]`).click()});
@@ -3584,6 +3619,54 @@ $('rcPdf').addEventListener('click',async()=>{const msg=$('rcMsg');msg.className
   y=doc.lastAutoTable.finalY+60;doc.setFontSize(8);[['Elaborado por',80],['Revisado por',W/2],['Recibí conforme',W-80]].forEach(([t,cx])=>{doc.line(cx-70,y,cx+70,y);doc.text(t,cx,y+11,{align:'center'});doc.text('Nombre, firma y fecha',cx,y+21,{align:'center'})});
   doc.setFontSize(7);doc.setTextColor(110);doc.text('Documento interno de control. No constituye documento tributario electrónico.',W/2,y+44,{align:'center'});doc.setTextColor(0);
   msg.className='msg';await bajarPdf(doc,`Registro_cobro_${x.num}_${String(e.rut||'').replace(/\./g,'')}.pdf`,msg);$('rcNum').value='';rcIt=[{g:'',c:1,p:0,a:false}];['rcPer','rcCond','rcObs','rcMed','rcBco','rcComp','rcFPago','rcFolio','rcResp'].forEach(i=>$(i).value='');rcRender()});
+
+
+/* ---------- anticipos de clientes ---------- */
+const anOk=()=>!!(SB&&db&&db.supa&&uid);let AN=[],anCargado=null;
+const AN_T={anticipo:'Anticipo recibido',aplicacion:'Aplicado a documento',devolucion:'Devolución'},AN_M={transferencia:'Transferencia',efectivo:'Efectivo',transbank:'Transbank',cheque:'Cheque'};
+function anMapa(){S.anMap=S.anMap||{};const d={anti:buscar('2010601|anticipo.*client|client.*anticipo|anticipos recibidos'),banco:S.map.banco||buscar('1010201|banco|cuenta corriente'),caja:buscar('1010101|^caja'),tbk:buscar('1010699|transbank|tarjeta.*cobrar|documentos por cobrar'),cli:S.map.clientes||buscar('1010401|clientes|deudores por venta'),prov:S.map.proveedores||buscar('2010101|proveedores'),comi:buscar('5010199|comisi.*(transbank|tarjeta)|gastos bancarios|comisiones')};const o={};for(const k in d)o[k]=S.anMap[k]||d[k]||'';return o}
+const anLista=()=>anOk()?AN:(S.antLoc=S.antLoc||[]);
+async function anCargar(force){if(!anOk())return;const emp=rutN(S.emp.rut);if(!force&&anCargado===emp)return;anCargado=emp;const{data,error}=await SB.from('anticipos_cli').select('*').eq('owner',uid).eq('empresa',emp).order('fecha',{ascending:false});if(error){AN=[];$('anMsg').className='msg err';$('anMsg').textContent='No se pudieron leer los anticipos: '+error.message+(/relation|does not exist|schema cache/i.test(error.message)?' (falta crear la tabla anticipos_cli en Supabase: usa el SQL que te mandó Claude).':'');return}AN=data||[];if(tab==='anti')renderAnti()}
+async function anUpd(id,ch){if(anOk()){const{error}=await SB.from('anticipos_cli').update(ch).eq('id',id).eq('owner',uid);if(error){$('anMsg').className='msg err';$('anMsg').textContent='No se pudo guardar: '+error.message;return false}}Object.assign(anLista().find(g=>String(g.id)===String(id))||{},ch);if(!anOk())save();return true}
+function anAsiento(g){const M=anMapa(),fondo=g.medio==='efectivo'?M.caja:g.medio==='transbank'?M.tbk:M.banco,mon=Math.round(+g.monto||0);let deb,hab;
+  if(g.tipo==='anticipo'){deb=fondo;hab=M.anti}else if(g.tipo==='aplicacion'){deb=M.anti;hab=M.cli}else{deb=M.anti;hab=g.medio==='efectivo'?M.caja:M.banco}
+  return{deb,hab,mon,glosa:`${AN_T[g.tipo]} · ${g.cliente||''}${g.cliente_rut?' ('+g.cliente_rut+')':''}${g.detalle?' · '+g.detalle:''}${g.tipo!=='aplicacion'&&g.medio?' · '+AN_M[g.medio]:''}${g.comprobante?' N° '+g.comprobante:''}${g.documento?' · doc. '+g.documento:''}`.replace(/\s+/g,' ').trim()}}
+async function anAccion(acc,id,lote){const g=anLista().find(x=>String(x.id)===String(id));if(!g)return false;const m=$('anMsg');m.className='msg';
+  if(acc==='rechazar'){if(await anUpd(id,{estado:'rechazado'}))renderAnti();return false}
+  if(acc==='anular'){S.manual=(S.manual||[]).filter(a=>a.id!=='an-'+id&&a.id!=='and-'+id);save();if(await anUpd(id,{estado:'pendiente',asiento:null,fecha_deposito:null,comision:0})){m.textContent='Aprobación anulada y asiento eliminado.';render()}return false}
+  const A=anAsiento(g);if(!enPlan(A.deb)||!enPlan(A.hab)){m.className='msg err';m.textContent='Faltan cuentas: revisa "Cuentas para los asientos" (deben existir en el plan de cuentas).';return false}if(!A.mon){m.className='msg err';m.textContent='El movimiento no tiene monto.';return false}
+  S.manual=(S.manual||[]).filter(a=>a.id!=='an-'+id);S.manual.push({id:'an-'+id,fecha:g.fecha,glosa:A.glosa,lineas:[{c:A.deb,d:A.mon,h:0},{c:A.hab,d:0,h:A.mon}],rut:rutN(g.cliente_rut)});save();
+  const ok=await anUpd(id,{estado:'aprobado',asiento:'an-'+id});if(ok&&!lote){m.textContent=`Aprobado: Debe ${A.deb} ${nom(A.deb)} / Haber ${A.hab} ${nom(A.hab)} por $${fmt(A.mon)}.`;render()}return ok}
+async function anDeposito(id){const g=anLista().find(x=>String(x.id)===String(id)),m=$('anMsg');m.className='msg err';if(!g)return;const f=($(`anDF_${id}`)||{}).value,net=num(($(`anDN_${id}`)||{}).value),mon=Math.round(+g.monto||0),M=anMapa(),dif=mon-net,cDif=S.anTbkRcv!==false?M.prov:M.comi;
+  if(!f||!net){m.textContent='Escribe la fecha y el monto que depositó Transbank.';return}if(net>mon){m.textContent='El depósito no puede ser mayor que el pago.';return}if(!enPlan(M.banco)||!enPlan(M.tbk)||(dif&&!enPlan(cDif))){m.textContent='Faltan cuentas (banco, Transbank por cobrar o comisión/proveedores).';return}
+  const L=[{c:M.banco,d:net,h:0}];if(dif)L.push({c:cDif,d:dif,h:0});L.push({c:M.tbk,d:0,h:mon});S.manual=(S.manual||[]).filter(a=>a.id!=='and-'+id);S.manual.push({id:'and-'+id,fecha:f,glosa:`Depósito Transbank · anticipo de ${g.cliente||''}${g.comprobante?' voucher '+g.comprobante:''}${dif?' · comisión $'+fmt(dif):''}`,lineas:L,rut:''});save();
+  if(await anUpd(id,{fecha_deposito:f,comision:dif})){m.className='msg';m.textContent=`✔ Depósito registrado: banco $${fmt(net)}${dif?`, comisión $${fmt(dif)}`:''}.`;render()}}
+function renderAnti(){const M=anMapa(),emp=rutN(S.emp.rut),L=anLista();
+  $('anLink').value=`${location.origin==='null'||location.protocol==='file:'?'https://pmoragacontable-sys.github.io':location.origin+location.pathname.replace(/[^/]*$/,'')}/anticipos.html?e=${emp}&o=${uid||''}&n=${encodeURIComponent(S.emp.raz||'')}`.replace(/([^:])\/\//,'$1/');
+  if(!anOk()&&!$('anMsg').textContent){$('anMsg').className='msg';$('anMsg').textContent='Sin conexión a la nube: lo que registres aquí queda solo en este navegador, y Anticipos en línea no está disponible.'}
+  if(!$('anFec').value)$('anFec').value=new Date().toISOString().slice(0,10);document.querySelectorAll('.anD').forEach(x=>x.classList.toggle('hide',$('anTipo').value!=='aplicacion'));document.querySelectorAll('.anM').forEach(x=>x.classList.toggle('hide',$('anTipo').value==='aplicacion'));
+  $('anTbkRcv').checked=S.anTbkRcv!==false;
+  $('anMapa').innerHTML=[['anti','Anticipo de clientes (pasivo)'],['banco','Banco'],['caja','Caja (efectivo)'],['tbk','Transbank por cobrar (activo)'],['cli','Clientes (al aplicar a una factura)'],['prov','Proveedores (factura de comisiones Transbank)'],['comi','Gasto comisión Transbank (si no hay factura en compras)']].map(([k,t])=>`<label>${t}<input list="dlPlan" data-anmap="${k}" value="${esc(M[k])}"><span class="note">${enPlan(M[k])?esc(nom(M[k])):'<b style="color:var(--acc)">Falta elegir una cuenta del plan</b>'}</span></label>`).join('');
+  const C={};let tbkP=0,pend=0;L.forEach(g=>{if(g.estado==='pendiente')pend++;if(g.estado!=='aprobado')return;const k=rutN(g.cliente_rut)||norm(g.cliente||''),c=C[k]=C[k]||{n:g.cliente,r:g.cliente_rut,a:0,ap:0,dv:0};const v=+g.monto||0;if(g.tipo==='anticipo'){c.a+=v;if(g.medio==='transbank'&&!g.fecha_deposito)tbkP+=v}else if(g.tipo==='aplicacion')c.ap+=v;else c.dv+=v});
+  const R=Object.values(C).map(c=>({...c,s:c.a-c.ap-c.dv})).sort((a,b)=>b.s-a.s),tot=R.reduce((a,c)=>a+c.s,0);
+  let cont=null;try{if(enPlan(M.anti)){const Ls=asientos(+S.emp.per,false).filter(l=>l.c===M.anti);cont=Ls.reduce((a,l)=>a+l.h-l.d,0)}}catch(_){}
+  $('anKpi').innerHTML=[['Saldo de anticipos por aplicar',tot],['Transbank por depositar',tbkP],['Pendientes de aprobar',pend,1],['Saldo contable al cierre '+S.emp.per,cont==null?'—':cont,1]].map(([l,v,raw])=>`<div class="kpi ${l.startsWith('Saldo contable')&&cont!=null&&Math.abs(cont-tot)>1?'bad':''}"><span>${l}</span><strong>${typeof v==='number'&&!raw?'$'+fmt(v):typeof v==='number'?fmt(v):v}</strong></div>`).join('');
+  $('anSal').innerHTML=R.length?'<thead><tr><th>Cliente</th><th>RUT</th><th class="n">Anticipos</th><th class="n">Aplicado</th><th class="n">Devuelto</th><th class="n">Saldo</th></tr></thead><tbody>'+R.map(c=>`<tr><td>${esc(c.n||'')}</td><td>${esc(c.r||'')}</td><td class="n">${fmt(c.a)}</td><td class="n">${fmt(c.ap)}</td><td class="n">${fmt(c.dv)}</td><td class="n"><b>${fmt(c.s)}</b></td></tr>`).join('')+`<tr><td colspan="5"><b>Total</b>${cont!=null?` <span class="note">(contabilidad: $${fmt(cont)}${Math.abs(cont-tot)>1?' — <b style="color:var(--acc)">no cuadra</b>: revisa movimientos sin aprobar o asientos manuales a la cuenta':' — cuadra'})</span>`:''}</td><td class="n"><b>${fmt(tot)}</b></td></tr></tbody>`:'<tbody><tr><td>Sin anticipos aprobados.</td></tr></tbody>';
+  $('anCliL').innerHTML=[...new Set(L.map(g=>g.cliente).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
+  const V=L.filter(g=>!$('anSoloP').checked||g.estado==='pendiente');
+  $('anTab').innerHTML=V.length?'<thead><tr><th>Fecha</th><th>Tipo</th><th>Cliente</th><th>Detalle</th><th class="n">Monto</th><th>Medio / doc.</th><th>Registró</th><th>Estado</th><th></th></tr></thead><tbody>'+V.map(g=>{const id=esc(String(g.id)),tb=g.estado==='aprobado'&&g.tipo==='anticipo'&&g.medio==='transbank';return`<tr><td>${fdm(g.fecha)}</td><td>${AN_T[g.tipo]||''}</td><td>${esc(g.cliente||'')}${g.cliente_rut?`<br><span class="note">${esc(g.cliente_rut)}</span>`:''}</td><td>${esc(g.detalle||'')}</td><td class="n">${fmt(g.monto)}</td><td>${g.tipo==='aplicacion'?'Doc. '+esc(g.documento||''):AN_M[g.medio]||''}${g.comprobante?`<br><span class="note">N° ${esc(g.comprobante)}</span>`:''}</td><td>${esc(g.autor_nombre||'')}</td><td>${esc(g.estado)}${tb&&g.fecha_deposito?`<br><span class="note">Depositado ${fdm(g.fecha_deposito)}${+g.comision?' · comisión '+fmt(g.comision):''}</span>`:''}</td><td style="white-space:nowrap">${g.estado==='pendiente'?`<button class="btn acc" type="button" data-anact="aprobar|${id}" style="min-height:32px;padding:2px 10px">Aprobar</button> <button class="btn alt" type="button" data-anact="rechazar|${id}" style="min-height:32px;padding:2px 10px">Rechazar</button>`:`<button class="btn alt" type="button" data-anact="anular|${id}" style="min-height:32px;padding:2px 10px">Anular</button>`}${tb&&!g.fecha_deposito?`<div class="row" style="margin-top:4px;gap:4px"><input type="date" id="anDF_${id}" style="max-width:150px"><input id="anDN_${id}" inputmode="numeric" placeholder="Monto depositado" style="max-width:140px"><button class="btn alt" type="button" data-andep="${id}" style="min-height:32px;padding:2px 10px">Depósito</button></div>`:''}</td></tr>`}).join('')+'</tbody>':'<tbody><tr><td>Sin movimientos.</td></tr></tbody>'}
+$('anTipo').addEventListener('change',()=>renderAnti());$('anSoloP').addEventListener('change',()=>renderAnti());
+$('anTbkRcv').addEventListener('change',e=>{S.anTbkRcv=e.target.checked;save()});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.anmap;if(!k)return;S.anMap=S.anMap||{};S.anMap[k]=e.target.value.trim();save();renderAnti()});
+document.addEventListener('click',async e=>{const t=e.target;if(t.id==='anCopy'){const i=$('anLink');i.select();try{navigator.clipboard.writeText(i.value)}catch(_){document.execCommand('copy')}t.textContent='✔ Copiado';setTimeout(()=>t.textContent='Copiar enlace de Anticipos en línea',1500);return}
+  if(t.id==='anRec'){anCargar(true);return}
+  if(t.id==='anTodos'){let n=0;for(const g of anLista().filter(x=>x.estado==='pendiente'))if(await anAccion('aprobar',g.id,true))n++;$('anMsg').className='msg ok';$('anMsg').textContent=`✔ ${n} movimiento(s) aprobados.`;render();return}
+  const b=t.closest&&t.closest('[data-anact]');if(b){const[a,id]=b.dataset.anact.split('|');anAccion(a,id);return}
+  const d=t.closest&&t.closest('[data-andep]');if(d){anDeposito(d.dataset.andep);return}
+  if(t.id==='anAdd'){const m=$('anMsg');m.className='msg err';const tipo=$('anTipo').value,mon=num($('anMon').value),cli=$('anCli').value.trim();if(!cli){m.textContent='Escribe el cliente.';return}if(!mon){m.textContent='Escribe el monto.';return}if(!$('anFec').value){m.textContent='Escribe la fecha.';return}if(tipo==='aplicacion'&&!$('anDoc').value.trim()){m.textContent='Escribe el N° de la factura o boleta.';return}
+    const r={owner:uid||'local',empresa:rutN(S.emp.rut),empresa_nombre:S.emp.raz||'',autor_nombre:'Contadora',tipo,fecha:$('anFec').value,cliente:cli,cliente_rut:$('anRut').value.trim(),detalle:$('anDet').value.trim(),monto:mon,medio:tipo==='aplicacion'?'':$('anMed').value,comprobante:$('anComp').value.trim(),documento:tipo==='aplicacion'?$('anDoc').value.trim():'',estado:'pendiente'};
+    let id;if(anOk()){r.autor_uid=uid;const{data,error}=await SB.from('anticipos_cli').insert(r).select().single();if(error){m.textContent='No se pudo guardar: '+error.message+(/relation|does not exist|schema cache/i.test(error.message)?' (falta crear la tabla anticipos_cli en Supabase).':'');return}AN.unshift(data);id=data.id}else{r.id='l'+Date.now();(S.antLoc=S.antLoc||[]).unshift(r);save();id=r.id}
+    if(await anAccion('aprobar',id,true)){m.className='msg ok';m.textContent='✔ Movimiento guardado y contabilizado.';['anDet','anMon','anComp','anDoc'].forEach(i=>$(i).value='');render()}else render()}});
 
 }
 </script>
