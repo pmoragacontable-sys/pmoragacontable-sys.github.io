@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anticipos en línea</title>
+<style>
+:root{--bg:#f6f5f1;--pan:#fff;--ink:#1d2421;--mut:#5f6b66;--lin:#dcdcd4;--acc:#b8361e;--ok:#2f7d4f;--warn:#b7791f;--chip:#efeee8}
+@media (prefers-color-scheme:dark){:root{--bg:#161a18;--pan:#1f2422;--ink:#ecefe9;--mut:#a3ada7;--lin:#36403b;--acc:#e0603f;--ok:#5fbf86;--warn:#e0a03a;--chip:#2a312e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:18px 16px 40px}h1{font-size:23px;margin:0}h2{font-size:17px;margin:0 0 10px}h3{font-size:15px;margin:14px 0 6px}.sub{color:var(--mut);margin:2px 0 14px}
+.panel{background:var(--pan);border:1px solid var(--lin);border-radius:14px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--lin);border-radius:8px;padding:9px 10px;min-height:40px}
+.btn{border:1px solid var(--ink);background:transparent;color:var(--ink);padding:9px 14px;border-radius:9px;cursor:pointer;font-weight:600;min-height:40px}.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}.btn.sm{padding:3px 9px;min-height:0;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.note{color:var(--mut);font-size:13px}.msg{min-height:1.2em;margin:8px 0 0}.err{color:var(--acc)}.ok{color:var(--ok)}.hide{display:none!important}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.kpi{background:var(--chip);border-radius:12px;padding:12px}.kpi span{display:block;color:var(--mut);font-size:12px;font-weight:600}.kpi strong{font-size:19px}.kpi.bad strong{color:var(--acc)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;border-bottom:1px solid var(--lin);text-align:left;vertical-align:top}th{color:var(--mut);font-size:12px}td.n,th.n{text-align:right;white-space:nowrap}
+tr.sel td{background:var(--chip)}tr.click{cursor:pointer}.tag{display:inline-block;border-radius:20px;padding:1px 9px;font-size:12px;font-weight:700;background:var(--chip)}.tag.r{color:#fff;background:var(--acc)}.tag.v{color:#fff;background:var(--ok)}.tag.a{color:#fff;background:var(--warn)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{border:1px solid var(--lin);background:var(--pan);color:var(--ink);border-radius:9px;padding:7px 12px;cursor:pointer;font-weight:600}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Anticipos en línea</h1><p class="sub" id="sub">Notas de venta, abonos de clientes y su facturación</p>
+  <div id="vLogin" class="panel">
+    <h2>Ingreso</h2><p class="note" id="lgMsg">Entra con tu correo y clave. Si es tu primera vez, escribe tu correo, inventa una clave de al menos 8 caracteres y aprieta «Crear cuenta».</p>
+    <div class="grid"><label>Correo<input id="lgMail" type="email" autocomplete="username"></label><label>Clave<input id="lgPass" type="password" autocomplete="current-password"></label></div>
+    <div class="row" style="margin-top:12px"><button class="btn acc" id="lgIn" type="button">Entrar</button><button class="btn" id="lgUp" type="button">Crear cuenta</button></div>
+  </div>
+  <div id="vApp" class="hide">
+    <div class="panel">
+      <div class="grid">
+        <label>Empresa<select id="selEmp"></select></label>
+        <label>Año<select id="fAnio"></select></label>
+        <label>Mes<select id="fMes"><option value="">Todo el año</option></select></label>
+        <label>Mi nombre (aparece en lo que registro)<input id="miNom"></label>
+      </div>
+      <div class="row" style="margin-top:10px"><span class="note" id="sMail"></span><button class="btn sm" id="bAddEmp" type="button">+ Agregar empresa</button><button class="btn sm" id="bRec" type="button">↻ Actualizar</button><button class="btn sm" id="bSalir" type="button" style="margin-left:auto">🔒 Cerrar sesión</button></div>
+      <div id="addEmp" class="grid hide" style="margin-top:10px"><label>RUT de la empresa<input id="neRut" placeholder="76.123.456-7"></label><label>Nombre<input id="neNom"></label><div class="row" style="align-self:end"><button class="btn acc" id="bNE" type="button">Guardar empresa</button></div></div>
+      <p class="msg" id="gMsg"></p>
+    </div>
+    <div id="vEmp" class="hide">
+    <div class="panel"><div class="kpis" id="kpis"></div></div>
+    <div class="panel">
+      <div class="seg" id="vista"><button data-v="ctr" class="on">Notas de venta</button><button data-v="nueva">+ Nueva nota de venta</button><button data-v="rac">Libro del período</button><button data-v="sf">Entregados sin factura</button></div>
+      <div id="pNueva" class="hide" style="margin-top:14px">
+        <h2>Nueva nota de venta o contrato</h2>
+        <div class="grid">
+          <label>N° nota de venta / contrato<input id="nFol" placeholder="Ej: 145"></label>
+          <label>Fecha<input id="nFec" type="date"></label>
+          <label>RUT del cliente<input id="nRut" placeholder="12.345.678-9" list="dlRut"><datalist id="dlRut"></datalist></label>
+          <label>Nombre del cliente<input id="nCli"></label>
+          <label>Detalle (qué se vende)<input id="nDet" placeholder="Ej: rifle, accesorios, servicio"></label>
+          <label>Precio total<input id="nPre" inputmode="numeric"></label>
+        </div>
+        <h3>Primer abono (si pagó algo hoy)</h3>
+        <div class="grid">
+          <label>Monto del abono<input id="nAbo" inputmode="numeric" placeholder="0"></label>
+          <label>Medio de pago<select id="nMed"></select></label>
+          <label>N° comprobante / voucher<input id="nComp"></label>
+        </div>
+        <div class="row" style="margin-top:12px"><button class="btn acc" id="bNueva" type="button">Guardar nota de venta</button></div>
+        <p class="note">El N° no necesita ser correlativo: usa el número que trae la nota de venta o el contrato de compraventa. El programa avisa si ya existe.</p>
+      </div>
+      <div id="pCtr" style="margin-top:14px">
+        <div class="grid" style="margin-bottom:8px"><label>Buscar (N°, cliente o RUT)<input id="fBus"></label><label>Mostrar<select id="fEst"><option value="abiertas">Abiertas (con saldo o sin facturar)</option><option value="todas">Todas las del período</option><option value="fact">Facturadas</option><option value="nulas">Nulas y devueltas</option></select></label></div>
+        <div class="tw"><table id="tCtr"></table></div>
+        <div id="detalle" class="hide" style="margin-top:14px"></div>
+      </div>
+      <div id="pRac" class="hide" style="margin-top:14px">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0" id="racTit"></h2><button class="btn" id="bCsv" type="button">Descargar en Excel (CSV)</button></div>
+        <div class="tw" style="margin-top:8px"><table id="tRac"></table></div>
+        <h3>Abonos por medio de pago</h3><div class="tw"><table id="tMed"></table></div>
+      </div>
+      <div id="pSf" class="hide" style="margin-top:14px">
+        <p class="note">Ventas entregadas al cliente <b>sin factura ni boleta</b>. Hay que documentarlas: si no, el IVA de esa venta queda sin declarar.</p>
+        <div class="tw"><table id="tSf"></table></div>
+      </div>
+    </div>
+    </div>
+  </div>
+</main>
+<script>
+(()=>{'use strict';
+const SUPA={url:'https://rtvedgrgqoamrmvqwayh.supabase.co',key:'sb_publishable_ArR2hcpJtuLqBZFt2wfqTQ_-TwvnM8b'};
+const $=id=>document.getElementById(id),fmt=n=>Math.round(+n||0).toLocaleString('es-CL'),num=v=>+String(v??'').replace(/[^\d]/g,'')||0,esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hoy=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)},fdm=f=>f?String(f).slice(0,10).split('-').reverse().join('-'):'';
+const rutN=r=>String(r||'').replace(/[^0-9kK]/g,'').toUpperCase(),rutF=r=>{const m=rutN(r).match(/^(\d{1,8})([\dK])$/);return m?m[1].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'-'+m[2]:String(r||'').trim()};
+const MED={efectivo:'Efectivo',transferencia:'Transferencia',deposito:'Depósito',webpay:'Web Pay',tarjeta:'Tarjeta crédito/débito',cheque:'Cheque',parte_pago:'Bien en parte de pago',otro:'Otro'};
+const MES='Enero Febrero Marzo Abril Mayo Junio Julio Agosto Septiembre Octubre Noviembre Diciembre'.split(' ');
+const MESES_TIPO={contrato:'Nota de venta',anticipo:'Abono',aplicacion:'Facturado',devolucion:'Devolución',entrega_sf:'Entregado sin factura',nulo:'Nula'};
+function tr(m){m=String(m||'');let x;if(x=m.match(/after (\d+) seconds?/i))return`Por seguridad, espera ${x[1]} segundos antes de intentarlo de nuevo.`;const T=[[/invalid login credentials/i,'Correo o clave incorrectos.'],[/email not confirmed/i,'Primero confirma tu correo con el enlace que te llegó (revisa también Spam) y vuelve a esta página.'],[/already (registered|been registered)|user already exists/i,'Ese correo ya tiene cuenta: usa «Entrar».'],[/password should be at least/i,'La clave es muy corta.'],[/row-level security|violates row/i,'Tu correo no tiene acceso a esta empresa. Pide a la contadora que te agregue en «Personas con acceso».'],[/relation|does not exist|schema cache/i,'Falta crear las tablas de anticipos en Supabase (la contadora debe ejecutar el código SQL).'],[/failed to fetch|network/i,'Sin conexión a internet.']];for(const[r,t]of T)if(r.test(m))return t;return'Ocurrió un problema: '+m}
+const P=new URLSearchParams(location.search),LE=rutN(P.get('e')||''),LO=P.get('o')||'',LN=P.get('n')||'';
+let SB,U,EMPS=[],CUR=null,M=[],vista='ctr',selF=null;
+const lmsg=(t,b)=>{$('lgMsg').textContent=t;$('lgMsg').className='note'+(b?' err':'')};
+const gmsg=(t,c)=>{$('gMsg').textContent=t;$('gMsg').className='msg'+(c?' '+c:'')};
+$('nMed').innerHTML=Object.entries(MED).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('fMes').innerHTML+=MES.map((m,i)=>`<option value="${String(i+1).padStart(2,'0')}">${m}</option>`).join('');
+const y0=new Date().getFullYear();$('fAnio').innerHTML=Array.from({length:y0-2014},(_,i)=>y0-i).map(y=>`<option>${y}</option>`).join('');
+async function entrar(u){U=u;$('vLogin').classList.add('hide');$('vApp').classList.remove('hide');$('sMail').textContent='Sesión: '+u.email;try{$('miNom').value=localStorage.getItem('anNom_'+u.id)||''}catch(_){}await cargarEmpresas()}
+async function cargarEmpresas(){const{data,error}=await SB.from('anticipos_empresas').select('*');if(error){gmsg(tr(error.message),'err')}EMPS=(data||[]).map(e=>({owner:e.owner,empresa:e.empresa,nombre:e.nombre||e.empresa}));
+  if(LE&&LO&&!EMPS.some(e=>e.owner===LO&&e.empresa===LE))EMPS.unshift({owner:LO,empresa:LE,nombre:LN||LE});
+  EMPS.sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
+  $('selEmp').innerHTML=EMPS.length?EMPS.map((e,i)=>`<option value="${i}">${esc(e.nombre)} · ${esc(rutF(e.empresa))}${e.owner===U.id?'':' (acceso por la contadora)'}</option>`).join(''):'<option value="">Sin empresas: agrega una</option>';
+  let i=EMPS.findIndex(e=>e.owner===LO&&e.empresa===LE);if(i<0){try{const k=localStorage.getItem('anEmp_'+U.id);i=EMPS.findIndex(e=>e.owner+'|'+e.empresa===k)}catch(_){}}if(i<0)i=0;
+  if(EMPS.length){$('selEmp').value=String(i);await elegir(i)}else{CUR=null;$('vEmp').classList.add('hide');gmsg('Agrega tu primera empresa con «+ Agregar empresa», o abre el enlace que te mandó la contadora.')}}
+async function elegir(i){CUR=EMPS[+i];if(!CUR)return;try{localStorage.setItem('anEmp_'+U.id,CUR.owner+'|'+CUR.empresa)}catch(_){}$('sub').textContent=`${CUR.nombre} · ${rutF(CUR.empresa)}`;$('vEmp').classList.remove('hide');selF=null;await cargar()}
+async function cargar(){if(!CUR)return;const{data,error}=await SB.from('anticipos_cli').select('*').eq('owner',CUR.owner).eq('empresa',CUR.empresa).order('fecha').order('created_at');if(error){gmsg('No se pudieron leer los datos: '+tr(error.message),'err');M=[];}else{M=(data||[]).filter(r=>r.estado!=='rechazado')}pintar()}
+function notas(){const F={};M.forEach(r=>{const k=String(r.folio||'s/n'),f=F[k]=F[k]||{folio:k,cliente:'',rut:'',det:'',fecha:'',precio:0,abo:0,apl:0,dev:0,sf:null,nulo:null,docs:[],movs:[],ultimo:''};f.movs.push(r);if(r.fecha>f.ultimo)f.ultimo=r.fecha;
+    if(r.tipo==='contrato'){f.precio+=+r.monto||0;f.cliente=r.cliente;f.rut=r.cliente_rut;f.det=r.detalle;f.fecha=r.fecha}else{if(!f.cliente){f.cliente=r.cliente;f.rut=r.cliente_rut}if(!f.fecha||r.fecha<f.fecha)f.fecha=f.fecha||r.fecha}
+    if(r.tipo==='anticipo')f.abo+=+r.monto||0;if(r.tipo==='aplicacion'){f.apl+=+r.monto||0;if(r.documento)f.docs.push(r.documento)}if(r.tipo==='devolucion')f.dev+=+r.monto||0;if(r.tipo==='entrega_sf')f.sf=r;if(r.tipo==='nulo')f.nulo=r});
+  Object.values(F).forEach(f=>{f.vig=f.abo-f.apl-f.dev;f.saldo=Math.max(0,f.precio-f.abo);f.est=f.nulo?['Nula','']:f.docs.length?['Facturada','v']:f.sf?['Entregada sin factura','r']:f.dev&&f.dev>=f.abo&&f.abo>0?['Devuelta','']:f.precio&&f.abo>=f.precio?['Pagada, falta facturar','a']:f.abo>0?['Con abono','']:['Sin abono',''];f.abierta=!f.nulo&&!(f.dev>=f.abo&&f.abo>0)&&(!f.docs.length||f.vig>0||f.saldo>0)});
+  return Object.values(F).sort((a,b)=>a.fecha<b.fecha?1:-1)}
+const enPer=f=>{const y=$('fAnio').value,m=$('fMes').value,p=y+(m?'-'+m:'');return String(f||'').startsWith(p)};
+function pintar(){const N=notas(),y=$('fAnio').value,m=$('fMes').value,per=m?`${MES[+m-1]} ${y}`:`año ${y}`;
+  const Mp=M.filter(r=>enPer(r.fecha)),s=t=>Mp.filter(r=>r.tipo===t).reduce((a,r)=>a+(+r.monto||0),0),vig=N.reduce((a,f)=>a+(f.nulo?0:f.vig),0),sf=N.filter(f=>f.sf&&!f.docs.length&&!f.nulo).length,porFact=N.filter(f=>!f.nulo&&!f.docs.length&&!f.sf&&f.precio&&f.abo>=f.precio).length;
+  $('kpis').innerHTML=[['Ventas pactadas ('+per+')',s('contrato')],['Abonos recibidos ('+per+')',s('anticipo')],['Facturado con anticipo ('+per+')',s('aplicacion')],['Anticipos vigentes hoy',vig],['Pagadas sin facturar',porFact,1,porFact>0],['Entregadas sin factura',sf,1,sf>0]].map(([l,v,raw,bad])=>`<div class="kpi${bad?' bad':''}"><span>${l}</span><strong>${raw?fmt(v):'$'+fmt(v)}</strong></div>`).join('');
+  ['ctr','nueva','rac','sf'].forEach(v=>{$({ctr:'pCtr',nueva:'pNueva',rac:'pRac',sf:'pSf'}[v]).classList.toggle('hide',vista!==v)});document.querySelectorAll('#vista button').forEach(b=>b.classList.toggle('on',b.dataset.v===vista));
+  if(!$('nFec').value)$('nFec').value=hoy();
+  const R={};M.forEach(r=>{if(r.cliente_rut)R[rutN(r.cliente_rut)]=[r.cliente_rut,r.cliente]});$('dlRut').innerHTML=Object.values(R).map(([r,n])=>`<option value="${esc(rutF(r))}">${esc(n)}</option>`).join('');
+  // notas de venta
+  const q=$('fBus').value.trim().toLowerCase(),fe=$('fEst').value;let L=N.filter(f=>fe==='abiertas'?f.abierta:fe==='fact'?f.docs.length&&f.movs.some(r=>enPer(r.fecha)):fe==='nulas'?(f.nulo||f.est[0]==='Devuelta'):f.movs.some(r=>enPer(r.fecha)));if(q)L=L.filter(f=>(f.folio+' '+f.cliente+' '+rutN(f.rut)).toLowerCase().includes(q.replace(/[.\-]/g,'')));
+  $('tCtr').innerHTML='<tr><th>N°</th><th>Fecha</th><th>Cliente</th><th>Detalle</th><th class="n">Precio</th><th class="n">Abonado</th><th class="n">Saldo por pagar</th><th class="n">Anticipo vigente</th><th>Estado</th><th>Fact./Bol.</th></tr>'+(L.map(f=>`<tr class="click${selF===f.folio?' sel':''}" data-fol="${esc(f.folio)}"><td><b>${esc(f.folio)}</b></td><td>${fdm(f.fecha)}</td><td>${esc(f.cliente)}<br><span class="note">${esc(rutF(f.rut))}</span></td><td>${esc(f.det||'')}</td><td class="n">${fmt(f.precio)}</td><td class="n">${fmt(f.abo)}</td><td class="n">${fmt(f.saldo)}</td><td class="n">${fmt(f.vig)}</td><td><span class="tag ${f.est[1]}">${f.est[0]}</span></td><td>${esc(f.docs.join(', '))}</td></tr>`).join('')||'<tr><td colspan="10" class="note">No hay notas de venta para mostrar.</td></tr>');
+  pintarDetalle(N);
+  // libro del período
+  $('racTit').textContent='Ingresos por anticipos recibidos · '+per;const run={};let tc=0,ta=0;
+  const Rr=Mp.slice().sort((a,b)=>(a.folio+a.fecha+a.created_at)<(b.folio+b.fecha+b.created_at)?-1:1).map(r=>{const k=r.folio||'s/n',f=N.find(x=>x.folio===String(k)),c=r.tipo==='contrato'?+r.monto||0:r.tipo==='devolucion'?+r.monto||0:0,a=r.tipo==='anticipo'?+r.monto||0:0;run[k]=(run[k]||0)+c-a;tc+=c;ta+=a;return[fdm(r.fecha),k,(rutF(r.cliente_rut)?'RUT:'+rutF(r.cliente_rut)+'  ':'')+r.cliente,c,a,run[k],r.tipo==='anticipo'||r.tipo==='devolucion'?MED[r.medio]||'':MESES_TIPO[r.tipo],f?f.est[0]:'',r.documento||'']});
+  $('tRac').innerHTML='<tr><th>Fecha</th><th>N° folio</th><th>Razón social</th><th class="n">Cargo</th><th class="n">Abonos</th><th class="n">Saldo</th><th>Tipo pago</th><th>Estado</th><th>N° Fa-Bo</th></tr>'+Rr.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td><td class="n">${x[3]?fmt(x[3]):''}</td><td class="n">${x[4]?fmt(x[4]):''}</td><td class="n">${fmt(x[5])}</td><td>${esc(x[6])}</td><td>${esc(x[7])}</td><td>${esc(x[8])}</td></tr>`).join('')+`<tr><td colspan="3"><b>Totales</b></td><td class="n"><b>${fmt(tc)}</b></td><td class="n"><b>${fmt(ta)}</b></td><td class="n"><b>${fmt(tc-ta)}</b></td><td colspan="3"></td></tr>`;$('tRac').dataset.csv=JSON.stringify(Rr);
+  const Md={};Mp.filter(r=>r.tipo==='anticipo').forEach(r=>{Md[r.medio||'otro']=(Md[r.medio||'otro']||0)+(+r.monto||0)});$('tMed').innerHTML='<tr><th>Medio</th><th class="n">Monto</th></tr>'+(Object.entries(Md).map(([k,v])=>`<tr><td>${MED[k]||k}</td><td class="n">${fmt(v)}</td></tr>`).join('')||'<tr><td colspan="2" class="note">Sin abonos en el período.</td></tr>');
+  const SF=N.filter(f=>f.sf&&!f.nulo);$('tSf').innerHTML='<tr><th>N°</th><th>Entregado</th><th>Cliente</th><th class="n">Precio</th><th class="n">Abonado</th><th>Nota</th><th>Situación</th></tr>'+(SF.map(f=>`<tr class="click" data-fol="${esc(f.folio)}"><td><b>${esc(f.folio)}</b></td><td>${fdm(f.sf.fecha)}</td><td>${esc(f.cliente)}</td><td class="n">${fmt(f.precio)}</td><td class="n">${fmt(f.abo)}</td><td>${esc(f.sf.detalle||'')}</td><td>${f.docs.length?'<span class="tag v">Ya facturada '+esc(f.docs.join(', '))+'</span>':'<span class="tag r">Falta factura o boleta</span>'}</td></tr>`).join('')||'<tr><td colspan="7" class="note">No hay ventas entregadas sin factura. 👍</td></tr>')}
+function pintarDetalle(N){const d=$('detalle'),f=N.find(x=>x.folio===selF);if(!f){d.classList.add('hide');return}d.classList.remove('hide');const yo=CUR.owner===U.id;
+  d.innerHTML=`<div class="panel" style="margin:0"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Nota de venta N° ${esc(f.folio)} · ${esc(f.cliente)}</h2><button class="btn sm" id="bCerrarD" type="button">Cerrar</button></div>
+   <p class="note">Precio $${fmt(f.precio)} · Abonado $${fmt(f.abo)} · Saldo por pagar $${fmt(f.saldo)} · Anticipo vigente $${fmt(f.vig)} · <span class="tag ${f.est[1]}">${f.est[0]}</span></p>
+   <div class="tw"><table><tr><th>Fecha</th><th>Movimiento</th><th class="n">Monto</th><th>Medio / doc.</th><th>Registró</th><th>Contabilidad</th><th></th></tr>${f.movs.map(r=>`<tr><td>${fdm(r.fecha)}</td><td>${MESES_TIPO[r.tipo]||r.tipo}${r.detalle&&r.tipo!=='contrato'?`<br><span class="note">${esc(r.detalle)}</span>`:''}</td><td class="n">${fmt(r.monto)}</td><td>${r.tipo==='aplicacion'?'Doc. '+esc(r.documento||''):esc(MED[r.medio]||'')}${r.comprobante?`<br><span class="note">N° ${esc(r.comprobante)}</span>`:''}</td><td>${esc(r.autor_nombre||'')}</td><td>${r.estado==='aprobado'?'<span class="tag v">Contabilizado</span>':'<span class="tag">Pendiente</span>'}</td><td>${r.estado==='pendiente'&&(r.autor_uid===U.id||yo)?`<button class="btn sm" data-del="${r.id}" type="button">Borrar</button>`:''}</td></tr>`).join('')}</table></div>
+   <h3>Registrar</h3><div class="seg" id="accSeg"><button data-acc="anticipo" class="on">Abono</button><button data-acc="aplicacion">Facturar / boletear</button><button data-acc="entrega_sf">Entregado sin factura</button><button data-acc="devolucion">Devolución</button><button data-acc="nulo">Anular</button></div>
+   <div class="grid" style="margin-top:10px"><label>Fecha<input id="aFec" type="date" value="${hoy()}"></label><label class="aMon">Monto<input id="aMon" inputmode="numeric"></label><label class="aMed">Medio de pago<select id="aMed">${Object.entries(MED).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><label class="aComp">N° comprobante / voucher<input id="aComp"></label><label class="aDoc hide">N° factura o boleta<input id="aDoc"></label><label class="aDet">Nota<input id="aDet"></label></div>
+   <div class="row" style="margin-top:10px"><button class="btn acc" id="bAcc" type="button">Guardar</button><span class="note" id="accNota"></span></div></div>`;
+  accUI('anticipo',f)}
+let accT='anticipo';
+function accUI(t,f){accT=t;document.querySelectorAll('#accSeg button').forEach(b=>b.classList.toggle('on',b.dataset.acc===t));const sh=(c,v)=>document.querySelectorAll('.'+c).forEach(x=>x.classList.toggle('hide',!v));
+  sh('aMon',t==='anticipo'||t==='aplicacion'||t==='devolucion');sh('aMed',t==='anticipo'||t==='devolucion');sh('aComp',t==='anticipo'||t==='devolucion');sh('aDoc',t==='aplicacion');
+  f=f||notas().find(x=>x.folio===selF);if(!f)return;const n=$('accNota');
+  if(t==='anticipo')$('aMon').value=f.saldo?fmt(f.saldo):'',n.textContent=f.saldo?`Falta pagar $${fmt(f.saldo)}.`:'';
+  if(t==='aplicacion'){$('aMon').value=f.vig?fmt(f.vig):'';n.textContent='Monto = lo abonado que se rebaja con esta factura o boleta (anticipo vigente: $'+fmt(f.vig)+'). Si el último pago se hizo junto con la factura, regístralo primero como Abono.'}
+  if(t==='devolucion'){$('aMon').value=f.vig?fmt(f.vig):'';n.textContent='Dinero devuelto al cliente.'}
+  if(t==='entrega_sf')n.textContent='Marca que el producto se entregó sin documento. Queda como alerta hasta que se emita la factura o boleta.';
+  if(t==='nulo')n.textContent='Anula la nota de venta (por ejemplo, si se hizo por error). Si hubo abonos, registra antes la devolución.'}
+async function insertar(r){r={owner:CUR.owner,empresa:CUR.empresa,empresa_nombre:CUR.nombre,autor_uid:U.id,autor_nombre:$('miNom').value.trim()||U.email,estado:'pendiente',...r};const{error}=await SB.from('anticipos_cli').insert(r);if(error){gmsg('No se pudo guardar: '+tr(error.message),'err');return false}return true}
+(async()=>{try{await new Promise((ok,ko)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';t.onload=ok;t.onerror=ko;document.head.appendChild(t)});SB=window.supabase.createClient(SUPA.url,SUPA.key);
+  const{data}=await SB.auth.getSession();if(data&&data.session)entrar(data.session.user)}catch(e){lmsg('No se pudo conectar. Revisa tu internet y recarga la página.',true)}})();
+$('lgIn').onclick=async()=>{const m=$('lgMail').value.trim(),p=$('lgPass').value;if(!m||!p)return lmsg('Escribe tu correo y tu clave.',true);lmsg('Entrando…');const{data,error}=await SB.auth.signInWithPassword({email:m,password:p});if(error)return lmsg(tr(error.message),true);entrar(data.user)};
+$('lgUp').onclick=async()=>{const m=$('lgMail').value.trim(),p=$('lgPass').value;if(!m||p.length<8)return lmsg('Escribe tu correo y una clave de al menos 8 caracteres.',true);const{data,error}=await SB.auth.signUp({email:m,password:p});if(error)return lmsg('No se pudo crear la cuenta. '+tr(error.message),true);if(data&&data.session)return entrar(data.user);lmsg('Cuenta creada. Revisa tu correo y aprieta el enlace de confirmación; después vuelve a ESTE enlace y aprieta «Entrar».')};
+$('bSalir').onclick=async()=>{await SB.auth.signOut();location.reload()};
+$('miNom').addEventListener('change',()=>{try{localStorage.setItem('anNom_'+U.id,$('miNom').value.trim())}catch(_){}});
+$('selEmp').addEventListener('change',e=>elegir(e.target.value));
+['fAnio','fMes','fEst'].forEach(i=>$(i).addEventListener('change',pintar));$('fBus').addEventListener('input',pintar);
+$('bRec').onclick=()=>cargar();
+$('bAddEmp').onclick=()=>$('addEmp').classList.toggle('hide');
+$('bNE').onclick=async()=>{const r=rutN($('neRut').value),n=$('neNom').value.trim();if(!/^\d{7,8}[\dK]$/.test(r)||!n)return gmsg('Escribe el RUT y el nombre de la empresa.','err');const{error}=await SB.from('anticipos_empresas').upsert({owner:U.id,empresa:r,nombre:n});if(error)return gmsg('No se pudo guardar la empresa: '+tr(error.message),'err');$('addEmp').classList.add('hide');$('neRut').value='';$('neNom').value='';try{localStorage.setItem('anEmp_'+U.id,U.id+'|'+r)}catch(_){}await cargarEmpresas();gmsg('✔ Empresa agregada.','ok')};
+$('vista').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;vista=b.dataset.v;pintar()});
+$('nRut').addEventListener('change',()=>{const r=rutN($('nRut').value),x=M.find(m=>rutN(m.cliente_rut)===r);if(x&&!$('nCli').value)$('nCli').value=x.cliente;$('nRut').value=rutF($('nRut').value)});
+$('bNueva').onclick=async()=>{const fol=$('nFol').value.trim(),pre=num($('nPre').value),abo=num($('nAbo').value),cli=$('nCli').value.trim();
+  if(!fol)return gmsg('Escribe el N° de la nota de venta o contrato.','err');if(!cli)return gmsg('Escribe el nombre del cliente.','err');if(!pre)return gmsg('Escribe el precio total.','err');if(abo>pre)return gmsg('El abono no puede ser mayor que el precio.','err');
+  if(M.some(r=>String(r.folio)===fol&&r.tipo==='contrato')&&!confirm(`Ya existe la nota de venta N° ${fol}. ¿Guardar otra con el mismo número?`))return;
+  const base={folio:fol,fecha:$('nFec').value||hoy(),cliente:cli,cliente_rut:rutF($('nRut').value),detalle:$('nDet').value.trim()};gmsg('Guardando…');
+  if(!await insertar({...base,tipo:'contrato',monto:pre}))return;if(abo&&!await insertar({...base,tipo:'anticipo',monto:abo,medio:$('nMed').value,comprobante:$('nComp').value.trim()}))return;
+  ['nFol','nRut','nCli','nDet','nPre','nAbo','nComp'].forEach(i=>$(i).value='');gmsg(`✔ Nota de venta N° ${fol} guardada.`,'ok');vista='ctr';selF=fol;await cargar()};
+document.addEventListener('click',async e=>{const t=e.target;const tr_=t.closest&&t.closest('[data-fol]');if(tr_&&!t.closest('button')){selF=tr_.dataset.fol;vista='ctr';pintar();$('detalle').scrollIntoView({behavior:'smooth'});return}
+  if(t.id==='bCerrarD'){selF=null;pintar();return}
+  const a=t.closest&&t.closest('[data-acc]');if(a){accUI(a.dataset.acc);return}
+  if(t.dataset&&t.dataset.del){if(!confirm('¿Borrar este movimiento?'))return;const{error}=await SB.from('anticipos_cli').delete().eq('id',t.dataset.del);if(error)gmsg('No se pudo borrar: '+tr(error.message),'err');await cargar();return}
+  if(t.id==='bAcc'){const f=notas().find(x=>x.folio===selF);if(!f)return;const mon=num($('aMon').value),fec=$('aFec').value||hoy();
+    if(['anticipo','aplicacion','devolucion'].includes(accT)&&!mon)return gmsg('Escribe el monto.','err');if(accT==='aplicacion'&&!$('aDoc').value.trim())return gmsg('Escribe el N° de la factura o boleta.','err');if(accT==='aplicacion'&&mon>f.vig)return gmsg(`El monto aplicado no puede superar el anticipo vigente ($${fmt(f.vig)}).`,'err');if(accT==='devolucion'&&mon>f.vig)return gmsg(`No se puede devolver más de lo abonado vigente ($${fmt(f.vig)}).`,'err');
+    if(accT==='nulo'&&f.vig>0&&!confirm('Esta nota tiene abonos sin devolver. ¿Anularla igual?'))return;
+    const r={tipo:accT,folio:f.folio,fecha:fec,cliente:f.cliente,cliente_rut:f.rut,detalle:$('aDet').value.trim(),monto:['anticipo','aplicacion','devolucion'].includes(accT)?mon:(accT==='entrega_sf'?f.precio:0),medio:['anticipo','devolucion'].includes(accT)?$('aMed').value:'',comprobante:['anticipo','devolucion'].includes(accT)?$('aComp').value.trim():'',documento:accT==='aplicacion'?$('aDoc').value.trim():''};
+    if(await insertar(r)){gmsg(`✔ ${MESES_TIPO[accT]} registrado en la nota N° ${f.folio}.`,'ok');await cargar()}return}
+  if(t.id==='bCsv'){const R=JSON.parse($('tRac').dataset.csv||'[]'),H=['Fecha','N° folio','Razón social','Cargo','Abonos','Saldo','Tipo pago','Estado','N° Fa-Bo'],L=[H,...R].map(x=>x.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\r\n'),b=new Blob(['﻿'+L],{type:'text/csv'}),u=URL.createObjectURL(b),a2=document.createElement('a');a2.href=u;a2.download=`Anticipos_${rutN(CUR.empresa)}_${$('fAnio').value}${$('fMes').value?'-'+$('fMes').value:''}.csv`;document.body.appendChild(a2);a2.click();a2.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}});
+})();
+</script>
+</body>
+</html>
