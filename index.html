@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 06-12-2026 · 19:20</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 08-12-2026 · 17:30</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -2859,7 +2859,7 @@ function renderDJ(e){const y=e.per,MS=MESES.map(m=>m.slice(0,3));$('djDat').inne
   if(djV==='1887'){const F=dj1887Of(y),A=(S.djF29||{})[y]||{},C48=A['48']||{},sm=(k)=>F.reduce((a,x)=>a+x[k],0);$('djTit').textContent='DJ 1887 · SUELDOS Y OTRAS RENTAS DEL ART. 42 N°1 (formato AT '+(+y+1)+')';$('djSub').textContent=`Rentas pagadas en ${y} · año tributario ${+y+1}`;
     $('djKpi').innerHTML=kp([['Trabajadores',F.length],['Renta neta actualizada (C3)',sm('renta')],['Impuesto único actualizado (C4)',sm('imp')],['Renta no gravada actualizada (C8)',sm('ngA')]]);
     if(!F.length){$('tDJ').innerHTML='<tr><td>No hay libros de remuneraciones cargados con detalle por trabajador para este año. Sube el libro en la pestaña Remuneraciones.</td></tr>';$('djExtra').innerHTML='';$('djNota').textContent='';return}
-    $('tDJ').innerHTML=`<thead><tr><th>N°</th><th>RUT</th><th>Nombre</th><th class="n">C3 Renta neta act.</th><th class="n">C4 Impuesto único act.</th><th class="n">C8 No gravada act.</th>${MS.map(m=>`<th>${m}</th>`).join('')}<th class="n">C64 Horas semanales a dic.</th></tr></thead><tbody>`+F.map(x=>`<tr><td>${x.cert}</td><td>${esc(x.rut)}</td><td>${esc(x.nom)}</td><td class="n">${fmt(x.renta)}</td><td class="n">${fmt(x.imp)}</td><td class="n">${fmt(x.ngA)}</td>${x.meses.map(v=>`<td>${v?'✓':''}</td>`).join('')}<td class="n"><input data-hr="${esc(x.rut)}" inputmode="numeric" value="${x.hr}" style="max-width:60px;text-align:right"></td></tr>`).join('')+'</tbody>';
+    $('tDJ').innerHTML=`<thead><tr><th>N°</th><th>RUT</th><th>Nombre</th><th class="n">C3 Renta neta act.</th><th class="n">C4 Impuesto único act.</th><th class="n">C8 No gravada act.</th>${MS.map(m=>`<th>${m}</th>`).join('')}<th class="n">C64 Horas semanales a dic.</th></tr></thead><tbody>`+F.map(x=>`<tr><td>${x.cert}</td><td>${esc(x.rut)}</td><td>${esc(x.nom)}</td><td class="n">${fmt(x.renta)}</td><td class="n">${fmt(x.imp)}</td><td class="n">${fmt(x.ngA)}</td>${x.letra.map(v=>`<td style="text-align:center"><b>${v}</b></td>`).join('')}<td class="n"><input data-hr="${esc(x.rut)}" inputmode="numeric" value="${x.hr}" style="max-width:60px;text-align:right"></td></tr>`).join('')+'</tbody>';
     const im=Array(12).fill(0),ingT=Array(12).fill(0);F.forEach(x=>{x.det.forEach(d=>{im[d.m-1]+=Math.round(d.imp)});x.ing.forEach((v,i)=>ingT[i]+=v)});
     const fila=(a,b,c)=>`<tr><td>${a}</td><td class="n">${b}</td><td class="n">${c}</td></tr>`;
     const cuadre=MESES.map((mn,i)=>{const dec=C48[i+1],d=dec!=null&&dec!==''?+dec:null,dif=d==null?'':d-im[i];return`<tr><td>${mn}</td><td class="n">${fmt(im[i])}</td><td class="n"><input data-c29="48|${i+1}" inputmode="numeric" value="${d==null?'':fmt(d)}" style="max-width:120px;text-align:right"></td><td class="n"${dif!==''&&Math.abs(dif)>1?' style="color:#e0a03a;font-weight:700"':''}>${dif===''?'':fmt(dif)}</td></tr>`}).join('');
