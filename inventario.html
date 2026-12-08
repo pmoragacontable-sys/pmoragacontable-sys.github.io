@@ -52,10 +52,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <p class="note">El ticket es un comprobante interno para emitir después la boleta electrónica en el SII. Cuando la emitas, anota su número en la lista de abajo.</p></div>
   <div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Ventas</h2><input type="month" id="vMes"></div><div class="kpis" id="vKpi" style="margin-top:10px"></div><div class="scroll" style="margin-top:10px"><table><thead><tr><th>Ticket</th><th>Fecha</th><th>Cliente</th><th>Ítems</th><th class="n">Total</th><th>Pago</th><th>Documento</th><th></th></tr></thead><tbody id="tVen"></tbody></table></div></div>
   <div class="panel"><h2>Órdenes de venta (reservas con abono)</h2><p class="note">Productos apartados: no se pueden vender a otro cliente. Al completar el pago, presiona «Entregar» y se registra la venta.</p><div class="row"><label style="flex-direction:row;align-items:center;gap:6px;font-weight:400;margin:0"><input type="checkbox" id="rTodas" style="width:18px;min-height:18px"> Ver también entregadas y anuladas</label></div><div class="scroll" style="margin-top:8px"><table><thead><tr><th>N°</th><th>Fecha</th><th>Cliente</th><th>Productos</th><th class="n">Total</th><th class="n">Abonado</th><th class="n">Saldo</th><th>Estado</th><th></th></tr></thead><tbody id="tRes"></tbody></table></div></div></section>
-<section data-v="pro" class="hide"><div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Productos (<span id="nPro"></span>)</h2><div class="row"><select id="fCat"></select><input id="qPro" placeholder="Buscar código, nombre, marca o calibre"><button class="btn" id="camPro" type="button">📷 Escanear producto</button><button class="btn acc" id="bProNew" type="button">+ Nuevo producto</button></div></div>
+<section data-v="pro" class="hide"><div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Productos (<span id="nPro"></span>)</h2><div class="row"><select id="fCat"></select><input id="qPro" placeholder="Buscar código, nombre, marca o calibre"><button class="btn" id="camPro" type="button">📷 Escanear producto</button><button class="btn" id="bEtiq" type="button">🏷️ Códigos y etiquetas</button><button class="btn acc" id="bProNew" type="button">+ Nuevo producto</button></div></div>
   <div class="scroll" style="margin-top:10px"><table><thead><tr><th></th><th>Código</th><th>Producto</th><th>Categoría</th><th class="n">Stock</th><th>Estado</th><th class="n">Precio</th><th class="n">Valor a costo</th><th></th></tr></thead><tbody id="tPro"></tbody></table></div></div></section>
 <section data-v="mov" class="hide"><div class="panel"><h2>Registrar compra con documento</h2><p class="note">Factura, factura exenta, boleta, guía de despacho, nota de crédito, nota de débito o DIN de importación. Cada tipo mueve el stock y el costo como corresponde.</p>
-  <div class="row" style="gap:8px;margin:6px 0 10px;align-items:center;flex-wrap:wrap"><label class="btn acc" style="flex-direction:row;cursor:pointer">📄 Cargar desde el XML de la factura<input type="file" id="kXml" accept=".xml,text/xml" multiple class="hide"></label><span class="note">El XML viene adjunto en el correo del proveedor o se descarga del SII. Lee productos, descuentos e impuestos especiales.</span></div>
+  <div class="row" style="gap:8px;margin:6px 0 10px;align-items:center;flex-wrap:wrap"><label class="btn acc" style="flex-direction:row;cursor:pointer">📄 Cargar desde el XML de la factura<input type="file" id="kXml" accept=".xml,text/xml" multiple class="hide"></label><label class="btn" style="flex-direction:row;cursor:pointer">📑 Cargar desde el PDF<input type="file" id="kPdf" accept=".pdf,application/pdf" multiple class="hide"></label><span class="note">Lo más exacto es el XML (viene en el correo del proveedor o se descarga del SII). Si no lo tienes, sube el PDF de la factura: sirve el PDF con texto, no el escaneado.</span></div>
   <div class="grid"><label>Tipo de documento<select id="kTD"><option value="FA">Factura electrónica (33)</option><option value="FE">Factura exenta (34)</option><option value="BE">Boleta (compra sin factura)</option><option value="GD">Guía de despacho (52)</option><option value="NC">Nota de crédito (61)</option><option value="ND">Nota de débito (56)</option><option value="DIN">DIN importación (914)</option></select></label><label>N° de documento<input id="kFol"></label><label>Fecha<input type="date" id="kFec"></label><label>RUT del proveedor<input id="kRut"></label><label>Nombre del proveedor<input id="kNom"></label>
   <label id="kRefL" class="hide">Factura que modifica (N°)<input id="kRef"></label><label id="kModoL" class="hide">La nota de crédito es por<select id="kModo"><option value="dev">Devolución de productos (sale stock)</option><option value="desc">Descuento o rebaja de precio (solo costo)</option></select></label><label id="kGasL" class="hide">Gastos de importación a prorratear: flete, seguro, derechos, agente ($ neto)<input id="kGas" inputmode="numeric" placeholder="0"></label></div>
   <p class="note" id="kAyuda" style="margin-top:6px"></p>
@@ -177,6 +177,7 @@ function fichaPro(id,codNuevo){const n=!id,p=n?{id:uid(),origen:'',estado:'',ubi
     <label style="margin-top:8px">Descripción para el catálogo<textarea data-f="desc" rows="2" style="width:100%">${esc(p.desc||'')}</textarea></label>
     <div class="row" style="margin-top:8px"><label class="btn" style="flex-direction:row;color:var(--ink)">📷 Foto<input type="file" accept="image/*" class="hide" id="pFoto"></label><img id="pPrev" src="${p.foto||''}" alt="" class="${p.foto?'':'hide'}" style="width:70px;height:70px;object-fit:cover;border-radius:8px"><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" data-f="pub" ${p.pub?'checked':''} style="width:20px;min-height:20px"> Mostrar en el catálogo web</label></div>
     <p class="msg err" id="oMsg"></p><div class="row" style="justify-content:flex-end"><button class="btn acc" data-x="ok" type="button">Guardar</button>${n?'':'<button class="btn" data-x="del" type="button">Eliminar</button>'}<button class="btn" data-x="no" type="button">Cerrar</button></div>`);
+  {const ci=o.querySelector('[data-f=cod]'),gb=document.createElement('button');gb.type='button';gb.className='btn sm';gb.textContent='Generar código de barra';gb.style.marginTop='4px';gb.onclick=()=>{if(ci.value.trim()&&!confirm('Este producto ya tiene código. ¿Reemplazarlo por uno nuevo?'))return;ci.value=sigBarra()};ci.insertAdjacentElement('afterend',gb)}
   o.querySelector('#pFoto').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader(),img=new Image();r.onload=()=>{img.onload=()=>{const k=Math.min(1,480/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);p.foto=c.toDataURL('image/jpeg',.72);const pv=o.querySelector('#pPrev');pv.src=p.foto;pv.classList.remove('hide')};img.src=r.result};r.readAsDataURL(f)});
   o.addEventListener('click',e=>{const x=e.target.dataset.x;if(x==='no')o.remove();
     if(x==='del'){if(S.mov.some(m=>m.prod===p.id)){o.querySelector('#oMsg').textContent='Tiene movimientos: no se puede eliminar. Puedes quitarle «Mostrar en el catálogo web».';return}tumba(p.id);S.prods=S.prods.filter(z=>z.id!==p.id);guardar();o.remove();render()}
@@ -395,21 +396,22 @@ function xmlRevisar(d){
   const dup=S.mov.some(m=>String(m.folio)===String(d.folio)&&xrut(m.rut)===xrut(d.rut)&&(m.td||'')===(XTD[d.tipo]||'FA'));
   const otro=S.cfg.rut&&xrut(S.cfg.rut)!==xrut(d.rutRec);
   const sumImp=d.imps.reduce((a,i)=>a+i.monto,0),cuadre=d.neto+d.exento+d.iva+sumImp,noCuadra=Math.abs(cuadre-d.total)>2;
-  const impL=l=>{if(!l.ci||!suma[l.ci])return 0;const i=d.imps.find(x=>x.cod===l.ci);if(!i)return 0;const b=d.lineas.filter(x=>x.ci===l.ci).reduce((a,x)=>a+x.neto,0);return b?i.monto*l.neto/b:0};
+  const impL=l=>{let i=l.ci&&d.imps.find(x=>x.cod===l.ci),g;if(i)g=d.lineas.filter(x=>x.ci===l.ci);else{i=d.imps.find(x=>x.cod==='');if(!i)return 0;const ci=d.lineas.filter(x=>x.ci);g=ci.length?ci:d.lineas;if(!g.includes(l))return 0}if(!suma[i.cod])return 0;const b=g.reduce((a,x)=>a+x.neto,0);return b?i.monto*l.neto/b:0};
   const cu=l=>{const u=l.cant*(l.pc||1);return u?(l.neto+impL(l))/u:0};
   const opts=S.prods.filter(p=>p.cat!=='Servicios').sort((a,b)=>a.nom.localeCompare(b.nom));
   const o=ov('<div id="xBox"></div>');o.querySelector('.panel').style.maxWidth='1000px';
   const pinta=()=>{o.querySelector('#xBox').innerHTML=`<h2>${esc({33:'Factura electrónica',34:'Factura exenta',52:'Guía de despacho',61:'Nota de crédito',56:'Nota de débito'}[d.tipo]||'Documento '+d.tipo)} N° ${esc(d.folio)}</h2>
     <p style="margin:0">${esc(d.prov)} · RUT ${esc(d.rut)} · ${fdm(d.fecha)}<br><span class="note">Para: ${esc(d.rec)} · RUT ${esc(d.rutRec)}</span>${XQ.length?'<br><span class="note">Quedan '+XQ.length+' documentos más por revisar.</span>':''}</p>
+    ${d.origen==='pdf'?'<p class="note" style="color:var(--acc)">Leído desde el PDF «'+esc(d.archivo)+'». Revisa cantidades, costos y totales antes de pasar al formulario.</p>':''}
     ${dup?'<p class="msg err">⚠️ Este documento ya está registrado en el inventario. Si lo guardas otra vez, el stock se sumará dos veces.</p>':''}
     ${otro?`<p class="msg err">⚠️ Este documento no viene a nombre de ${esc(S.cfg.nombre||'este negocio')} (RUT ${esc(S.cfg.rut)}). Revisa que sea la empresa correcta.</p>`:''}
     ${noCuadra?`<p class="msg err">⚠️ Los totales no cuadran: neto + exento + IVA + impuestos = $${fmt(cuadre)}, pero el total dice $${fmt(d.total)}. Puede faltar un impuesto especial.</p>`:''}
     <table style="max-width:620px"><tr><td>Neto</td><td class="n">${fmt(d.neto)}</td><td></td></tr>${d.exento?`<tr><td>Exento</td><td class="n">${fmt(d.exento)}</td><td></td></tr>`:''}<tr><td>IVA</td><td class="n">${fmt(d.iva)}</td><td></td></tr>
-    ${d.imps.map(i=>`<tr><td>${esc((XCOD[i.cod]||['Impuesto código '+i.cod])[0])}${i.tasa?' ('+String(i.tasa).replace('.',',')+'%)':''}</td><td class="n">${fmt(i.monto)}</td><td><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-xi="${esc(i.cod)}" ${suma[i.cod]?'checked':''} style="width:18px;min-height:18px"> Sumar al costo (no se recupera)</label></td></tr>`).join('')}
+    ${d.imps.map(i=>`<tr><td>${esc((XCOD[i.cod]||[i.nombre||'Impuesto código '+i.cod])[0])}${i.tasa?' ('+String(i.tasa).replace('.',',')+'%)':''}</td><td class="n">${fmt(i.monto)}</td><td><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-xi="${esc(i.cod)}" ${suma[i.cod]?'checked':''} style="width:18px;min-height:18px"> Sumar al costo (no se recupera)</label></td></tr>`).join('')}
     <tr><td><b>Total</b></td><td class="n"><b>${fmt(d.total)}</b></td><td></td></tr></table>
     ${fA<.999?`<p class="note">La factura trae descuentos al total: cada producto queda al ${(fA*100).toFixed(2).replace('.',',')}% de su valor de línea, y ese es su costo real.</p>`:''}
     <div style="overflow-x:auto"><table><tr><th>Línea de la factura</th><th class="n">Cant.</th><th class="n">Neto línea</th><th>¿Al inventario?</th><th>Producto del inventario</th><th class="n">Unid. por paquete</th><th class="n">Costo unitario</th><th>Categoría y precio (si es nuevo)</th></tr>
-    ${d.lineas.map((l,i)=>{const c=cu(l);return`<tr><td>${esc(l.nom)}<br><span class="note">${esc([l.cod,l.ean,l.uni,l.exe?'exento':'',l.ci?(XCOD[l.ci]||['imp. '+l.ci])[0]:''].filter(Boolean).join(' · '))}</span></td><td class="n">${fmt(l.cant)}</td><td class="n">${fmt(l.neto)}</td>
+    ${d.lineas.map((l,i)=>{const c=cu(l);return`<tr><td>${esc(l.nom)}<br><span class="note">${esc([l.cod,l.ean,l.uni,l.exe?'exento':'',l.ci?(XCOD[l.ci]||['imp. '+l.ci])[0]:''].filter(Boolean).join(' · '))}</span></td><td class="n">${(+l.cant).toLocaleString('es-CL',{maximumFractionDigits:3})}</td><td class="n">${fmt(l.neto)}</td>
       <td><select data-xa="${i}"><option value="si" ${l.acc==='si'?'selected':''}>Sí, entra al stock</option><option value="no" ${l.acc==='no'?'selected':''}>No (servicio, flete…)</option></select></td>
       <td>${l.acc==='no'?'—':`<select data-xp="${i}"><option value="">➕ Crear producto nuevo</option>${opts.map(p=>`<option value="${p.id}" ${p.id===l.prod?'selected':''}>${esc(p.nom)}${p.cod?' · '+esc(p.cod):''}</option>`).join('')}</select>`}</td>
       <td class="n">${l.acc==='no'?'':`<input data-xc="${i}" inputmode="numeric" value="${l.pc}" style="max-width:70px">`}</td><td class="n">${l.acc==='no'?'':fmt(c)}</td>
@@ -428,9 +430,87 @@ function xmlRevisar(d){
       if(nuevos)guardar();
       $('kTD').value=XTD[d.tipo]||'FA';$('kFol').value=d.folio;$('kFec').value=d.fecha;$('kRut').value=d.rut;$('kNom').value=d.prov;
       KL=L.length?L:[{prod:'',cant:'',unit:''}];o.remove();pintarCompra();
-      const m=$('kMsg');m.className='msg';m.textContent=`XML cargado${nuevos?' ('+nuevos+' producto'+(nuevos>1?'s nuevos creados':' nuevo creado')+')':''}. Revisa y presiona «Guardar documento».`+(XQ.length?' Después se abrirá el siguiente.':'');
+      const m=$('kMsg');m.className='msg';m.textContent=`${d.origen==='pdf'?'PDF':'XML'} cargado${nuevos?' ('+nuevos+' producto'+(nuevos>1?'s nuevos creados':' nuevo creado')+')':''}. Revisa y presiona «Guardar documento».`+(XQ.length?' Después se abrirá el siguiente.':'');
       $('kGuardar').scrollIntoView({block:'center'})}})}
 $('kXml').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';if(f.length)xmlCargar(f)});
+/* ---------- cargar compra desde el PDF de la factura (PDF con texto, sin XML) ---------- */
+const MESES={enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
+function pNum(t){t=String(t).replace(/[$\s]/g,'');if(!/^\d[\d.,]*$/.test(t))return null;
+  if(t.includes(','))return+t.replace(/\./g,'').replace(',','.');const g=t.split('.');if(g.length>1&&g.slice(1).every(x=>x.length===3))return+g.join('');return+t}
+function pFilas(items){const its=items.filter(i=>String(i.s).trim()).sort((a,b)=>a.y-b.y||a.x-b.x),F=[];
+  for(const i of its){const f=F.find(r=>Math.abs(r.y-i.y)<=3);if(f)f.it.push(i);else F.push({y:i.y,it:[i]})}
+  return F.map(r=>{r.it.sort((a,b)=>a.x-b.x);return r.it.map(i=>String(i.s).trim()).join(' ')})}
+const pCodigo=t=>/\d/.test(t)&&!/[a-zñ]/.test(t)&&(/[-_]/.test(t)||t.replace(/\D/g,'').length>=5)&&!/^\d[\d.,]*$/.test(t);
+const pUni=t=>/^(KG|KGS|UN|UND|U|UNI|CU|CJ|CAJ|CAJA|PAC|PAQ|EA|MT|MTS|M|LT|LTS|SB|DZ|BO|GL|PAR|001)$/i.test(t);
+function pLinea(fila,conImp){const tk=fila.split(/\s+/).filter(Boolean);const N=tk.map(pNum);const idx=N.map((v,i)=>v==null?-1:i).filter(i=>i>=0);
+  if(idx.length<2)return null;const iv=idx[idx.length-1],valor=N[iv];if(!(valor>0))return null;
+  for(let a=idx.length-2;a>=0;a--){const ip=idx[a],p=N[ip];if(!(p>0))continue;
+    const entre=idx.filter(i=>i>ip&&i<iv).map(i=>N[i]);if(entre.some(v=>v>100))continue;
+    for(const salto of(pUni(tk[ip-1]||'')?[2,1]:[1,2])){const iq=ip-salto;if(iq<0)continue;if(salto===2&&!pUni(tk[ip-1])&&pNum(tk[ip-1])==null)continue;
+      const q=N[iq];if(q==null||!(q>0)||q>100000)continue;
+      const ds=[0,...entre];if(!ds.some(d=>Math.abs(q*p*(1-d/100)-valor)<=Math.max(2,valor*.006)))continue;
+      let ini=0;if(pCodigo(tk[0]))ini=1;const cod=ini?tk[0].replace(/^(INT1|EAN13|INTERNA)-/i,'').replace(/^-/,'').replace(/^0(?=\d{13}$)/,''):'';
+      const nom=tk.slice(ini,iq).join(' ').replace(/^[-–]\s*/,'').trim();if(!nom||!/[a-záéíóúñ]/i.test(nom))return null;
+      const uni=pUni(tk[iq+1]||'')?tk[iq+1]:'';return{nom,cod:/^[27]\d{12}$/.test(cod)?'':cod,ean:/^[27]\d{12}$/.test(cod)?cod:'',cant:q,uni:uni==='001'?'U':uni,monto:valor,exe:false,ci:''}}}
+  const iu=tk.findIndex((t,k)=>k>0&&pUni(t)&&N[k-1]>0&&k<iv);if(iu>0){const iq=iu-1,q=N[iq],resto=idx.filter(i=>i>iu&&i<iv).map(i=>N[i]);
+    let ini=0;if(pCodigo(tk[0]))ini=1;const cod=ini?tk[0].replace(/^(INT1|EAN13|INTERNA)-/i,'').replace(/^-/,'').replace(/^0(?=\d{13}$)/,''):'';const nom=tk.slice(ini,iq).join(' ').replace(/^[-–]\s*/,'').trim();
+    if(nom&&/[a-záéíóúñ]/i.test(nom)){const ila=conImp&&resto.length>=2?{10:'27',18:'271',20.5:'25',31.5:'24'}[resto[1]]||'':'';return{nom,cod:/^[27]\d{12}$/.test(cod)?'':cod,ean:/^[27]\d{12}$/.test(cod)?cod:'',cant:q,uni:tk[iu]==='001'?'U':tk[iu],monto:valor,exe:false,ci:ila}}}
+  return null}
+function pDocumento(items,nombre){const F=pFilas(items),T=F.join('\n');if(T.replace(/\s/g,'').length<40)return{error:'sin texto'};
+  const tipo=/NOTA\s+DE\s+CR[EÉ]DITO/i.test(T)?'61':/NOTA\s+DE\s+D[EÉ]BITO/i.test(T)?'56':/GU[IÍ]A\s+DE\s+DESPACHO/i.test(T)?'52':/NO\s+AFECTA|EXENTA/i.test(T)?'34':'33';
+  const folio=(/(?:FACTURA|NOTA|GU[IÍ]A)[^\n]*\n?[^\n]*?N[º°o]\.?\s*:?\s*(\d{1,12})/i.exec(T)||/\bN[º°]\s*(\d{3,12})/.exec(T)||[])[1]||'';
+  let fecha='';const m1=/(\d{1,2})\s+de\s+([a-záé]+)\s+del?\s+(\d{4})/i.exec(T),m2=/\b(\d{2})[-/](\d{2})[-/](\d{4})\b/.exec(T);
+  if(m1&&MESES[m1[2].toLowerCase()])fecha=m1[3]+'-'+String(MESES[m1[2].toLowerCase()]).padStart(2,'0')+'-'+m1[1].padStart(2,'0');else if(m2)fecha=m2[3]+'-'+m2[2]+'-'+m2[1];
+  const ruts=[...T.matchAll(/(\d{1,2}\.?\d{3}\.?\d{3}\s?-\s?[\dkK])\b/g)].map(x=>x[1].replace(/\s/g,''));
+  const iSen=F.findIndex(f=>/SE[ÑN]OR/i.test(f));let rutRec='',rec='';
+  if(iSen>=0){rec=F[iSen].replace(/.*SE[ÑN]OR(\(ES\))?\s*:?\s*/i,'').trim();for(let k=iSen;k<Math.min(F.length,iSen+4)&&!rutRec;k++){const r=/(\d{1,2}\.?\d{3}\.?\d{3}-[\dkK])/.exec(F[k]);if(r)rutRec=r[1]}}
+  const rut=ruts.find(r=>xrut(r)!==xrut(rutRec))||'';
+  const prov=(F.find(f=>/[a-z]{3}/i.test(f)&&!/documento electr|r\.?u\.?t|factura|giro|^se[ñn]or|direcci|comuna|fecha/i.test(f))||'').trim();
+  const val=re=>{const m=re.exec(T);return m?pNum(m[1])||0:0};
+  const neto=val(/MONTO\s+NETO\s*\$?\s*([\d.,]+)/i)||val(/(?:^|\n)\s*NETO\s*\$?\s*([\d.,]+)/i),exento=val(/MONTO\s+(?:NO\s+AFECTO\s+O\s+)?EXENTO\s*\$?\s*([\d.,]+)/i),iva=val(/I\.?\s?V\.?\s?A\.?\s*(?:\(?19\s*%\)?)?\s*\$?\s*([\d.,]+)/i);
+  const tots=[...T.matchAll(/(?<!SUB[- ]?)\bTOTAL\s*\$?\s*([\d.,]+)/gi)];const total=tots.length?pNum(tots[tots.length-1][1])||0:0;
+  const adic=val(/IMPUESTO\s+ADICIONAL\s*\$?\s*([\d.,]+)/i);
+  let ini=F.findIndex(f=>/descripci/i.test(f)&&/cantidad|cant\./i.test(f));const fin=F.findIndex((f,k)=>k>ini&&/MONTO\s+NETO|MONTO\s+EXENTO|SUB-?\s?TOTAL|Timbre|^\s*NETO\b|DESCUENTO\s*\d|Referencias/i.test(f));
+  const zona=F.slice(ini>=0?ini+1:0,fin>ini?fin:F.length);const conImp=/impto|imp\.\s*adic/i.test(T);const lineas=zona.map(f=>pLinea(f,conImp)).filter(Boolean);
+  if(tipo==='34'||(exento>0&&!neto))lineas.forEach(l=>l.exe=true);
+  const imps=[];const dif=Math.round(total-neto-exento-iva);if(adic>0)imps.push({cod:'',nombre:'Impuesto adicional',tasa:0,monto:adic});else if(dif>2&&neto>0)imps.push({cod:'',nombre:'Impuesto no detallado en el PDF',tasa:0,monto:dif});
+  return{tipo,folio,fecha,rut,prov,rutRec,rec,neto,exento,iva,total,imps,lineas,origen:'pdf',archivo:nombre}}
+function cargarScript(src){return new Promise((ok,ko)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=()=>ko(new Error('No se pudo cargar el lector de PDF. Revisa tu internet.'));document.head.appendChild(t)})}
+async function pdfLib(){if(window.pdfjsLib)return window.pdfjsLib;const b='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';await cargarScript(b+'pdf.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc=b+'pdf.worker.min.js';return window.pdfjsLib}
+async function pdfCargar(files){const m=$('kMsg');m.className='msg';m.textContent='Leyendo PDF…';const errs=[];XQ=[];
+  for(const f of files){try{const lib=await pdfLib();const pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;
+      for(let n=1;n<=pdf.numPages;n++){const pg=await pdf.getPage(n),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
+        const items=tc.items.map(i=>({s:i.str,x:i.transform[4],y:vp.height-i.transform[5]}));const d=pDocumento(items,f.name);const donde=f.name+(pdf.numPages>1?' (página '+n+')':'');
+        if(d.error){errs.push(donde+': es una imagen escaneada, no trae texto. Usa el XML o ingrésala a mano.');continue}
+        if(!d.lineas.length){errs.push(donde+': no se encontraron productos.');continue}
+        XQ.push(d)}}
+    catch(e){errs.push(f.name+': '+(e.message||'no se pudo abrir'))}}
+  m.className=errs.length?'msg err':'msg';m.textContent=errs.join(' ')||(XQ.length?'':'No se encontraron facturas en el PDF.');if(XQ.length)xmlRevisar(XQ.shift())}
+$('kPdf').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';if(f.length)pdfCargar(f)});
+/* ---------- códigos de barra EAN-13 y etiquetas ---------- */
+const eanDV=d=>{let s=0;for(let i=0;i<12;i++)s+=(+d[i])*(i%2?3:1);return(10-s%10)%10};
+function sigBarra(){S.cfg.seqBarra=+S.cfg.seqBarra||0;let c;do{S.cfg.seqBarra++;const d='20'+String(S.cfg.seqBarra).padStart(10,'0');c=d+eanDV(d)}while(S.prods.some(p=>p.cod===c));return c}
+const EAN_L=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'],EAN_R=EAN_L.map(s=>[...s].map(b=>b==='1'?'0':'1').join('')),EAN_G=EAN_R.map(s=>[...s].reverse().join('')),EAN_P=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+function eanSvg(code){const d=[...code].map(Number),par=EAN_P[d[0]];let b='101';for(let i=1;i<7;i++)b+=(par[i-1]==='L'?EAN_L:EAN_G)[d[i]];b+='01010';for(let i=7;i<13;i++)b+=EAN_R[d[i]];b+='101';
+  let r='';for(let i=0;i<b.length;i++)if(b[i]==='1'){const g=i<3||(i>=45&&i<50)||i>=92;r+=`<rect x="${i+7}" y="0" width="1" height="${g?46:40}"/>`}
+  return`<svg viewBox="0 0 109 52" preserveAspectRatio="none" style="width:100%;height:12mm;display:block" xmlns="http://www.w3.org/2000/svg"><g fill="#000">${r}</g><g font-family="monospace" font-size="9" fill="#000"><text x="1" y="51">${d[0]}</text><text x="10" y="51" textLength="40">${code.slice(1,7)}</text><text x="57" y="51" textLength="40">${code.slice(7)}</text></g></svg>`}
+function etiquetas(){const sel=new Set(),qty={};
+  const o=ov(`<h2>Códigos de barra y etiquetas</h2><p class="note">Los códigos que genera el programa empiezan con 2: es el rango EAN-13 reservado para el uso interno de cada tienda. Sirven en tu local con el lector o la cámara.</p>
+    <div class="row" style="gap:8px;align-items:center"><input id="eQ" placeholder="Buscar producto" style="flex:1"><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="eSin" style="width:20px;min-height:20px"> Solo sin código</label></div>
+    <div style="max-height:45vh;overflow:auto;margin:8px 0"><table><tr><th><input type="checkbox" id="eAll" style="width:20px;min-height:20px" title="Marcar todos"></th><th>Producto</th><th>Código</th><th class="n">Precio</th><th class="n">Etiquetas</th></tr><tbody id="eT"></tbody></table></div>
+    <p class="msg" id="eMsg"></p><div class="row" style="justify-content:flex-end;gap:8px;flex-wrap:wrap"><button class="btn" data-x="gen" type="button">Generar códigos faltantes</button><button class="btn acc" data-x="imp" type="button">🖨️ Imprimir etiquetas</button><button class="btn" data-x="no" type="button">Cerrar</button></div>`);
+  o.querySelector('.panel').style.maxWidth='860px';
+  const lista=()=>{const q=norm(o.querySelector('#eQ').value),sin=o.querySelector('#eSin').checked;return S.prods.filter(p=>p.cat!=='Servicios'&&(!q||norm(p.nom+' '+(p.cod||'')).includes(q))&&(!sin||!p.cod)).sort((a,b)=>a.nom.localeCompare(b.nom)).slice(0,400)};
+  const pinta=()=>{o.querySelector('#eT').innerHTML=lista().map(p=>`<tr><td><input type="checkbox" data-es="${p.id}" ${sel.has(p.id)?'checked':''} style="width:20px;min-height:20px"></td><td>${esc(p.nom)}</td><td>${p.cod?esc(p.cod):'<span class="note">sin código</span>'}</td><td class="n">${fmt(p.precio)}</td><td class="n"><input data-eq="${p.id}" value="${qty[p.id]||1}" inputmode="numeric" style="max-width:60px"></td></tr>`).join('')||'<tr><td colspan="5" class="note">No hay productos.</td></tr>'};
+  pinta();
+  o.addEventListener('input',e=>{const t=e.target;if(t.id==='eQ')pinta();if(t.dataset.eq)qty[t.dataset.eq]=Math.max(1,num(t.value)||1)});
+  o.addEventListener('change',e=>{const t=e.target;if(t.dataset.es)t.checked?sel.add(t.dataset.es):sel.delete(t.dataset.es);if(t.id==='eAll'){lista().forEach(p=>t.checked?sel.add(p.id):sel.delete(p.id));pinta()}if(t.id==='eSin')pinta()});
+  o.addEventListener('click',e=>{const x=e.target.dataset&&e.target.dataset.x,m=o.querySelector('#eMsg');if(x==='no')o.remove();
+    if(x==='gen'){const L=S.prods.filter(p=>sel.has(p.id)&&!p.cod);if(!L.length){m.className='msg err';m.textContent='Marca productos que no tengan código.';return}L.forEach(p=>p.cod=sigBarra());guardar();render();pinta();m.className='msg';m.textContent=L.length+(L.length>1?' códigos generados.':' código generado.')}
+    if(x==='imp'){const L=S.prods.filter(p=>sel.has(p.id));if(!L.length){m.className='msg err';m.textContent='Marca al menos un producto.';return}
+      const cel=L.flatMap(p=>Array(Math.min(200,qty[p.id]||1)).fill(p)).map(p=>`<div style="border:1px dashed #999;padding:2mm 3mm;height:31mm;overflow:hidden;break-inside:avoid"><div style="font-size:9pt;font-weight:700;line-height:1.15;height:2.3em;overflow:hidden">${esc(p.nom)}</div><div style="font-size:15pt;font-weight:800">$${fmt(p.precio)}</div>${/^\d{13}$/.test(p.cod||'')?eanSvg(p.cod):`<div style="font-size:10pt;margin-top:2mm">${esc(p.cod||'')}</div>`}</div>`).join('');
+      imprimir(`<div style="padding:8mm"><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3mm">${cel}</div></div>`,'Etiquetas')}})}
+$('bEtiq').addEventListener('click',etiquetas);
 function pintarGD(){const L=S.mov.filter(m=>m.td==='GD'&&m.tipo==='E'&&!m.fac).sort((a,b)=>a.fecha<b.fecha?-1:1);$('gdBox').classList.toggle('hide',!L.length&&!S.mov.some(m=>m.td==='GD'));
   $('tGD').innerHTML=L.map(m=>{const p=prod(m.prod);return`<tr><td>${fdm(m.fecha)}</td><td>${esc(m.folio)}</td><td>${esc(m.nom||m.rut||'')}</td><td>${esc(p.nom||'')}</td><td class="n">${fmt(m.cant)}</td><td class="n">${fmt(m.unit)}</td><td><input data-gdf="${m.id}" placeholder="N° factura" style="max-width:110px"></td><td class="n"><input data-gdu="${m.id}" inputmode="numeric" value="${fmt(m.unit)}" style="max-width:110px"></td><td><button class="btn sm acc" type="button" data-gdok="${m.id}">Asociar</button></td></tr>`}).join('')||'<tr><td colspan="9" class="note">No hay guías pendientes.</td></tr>'}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-gdok]');if(!b)return;const m=S.mov.find(x=>x.id===b.dataset.gdok),f=document.querySelector(`[data-gdf="${m.id}"]`).value.trim(),u=num(document.querySelector(`[data-gdu="${m.id}"]`).value);if(!f){alert('Escribe el N° de la factura.');return}
