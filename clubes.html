@@ -119,7 +119,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Cuentas por cobrar · anualidad <span class="anio"></span></h2><label style="flex-direction:row;align-items:center;gap:8px">Fecha de corte<input type="date" id="cCorte"></label></div>
     <div class="kpis" id="cKpi" style="margin-top:10px"></div>
     <div class="row" style="margin-top:10px"><select id="cFil"><option value="">Todos los estados</option><option>Pagado</option><option>Al día</option><option>En mora</option><option>Sin pago</option><option>Sin pago (no vencido)</option><option>Inactivo</option></select></div>
-    <div class="scroll" style="margin-top:10px"><table><thead><tr><th>N°</th><th>Socio</th><th class="n">Anualidad</th><th class="n">Pagado</th><th class="n">Saldo</th><th class="n">Exigible</th><th class="n">En mora</th><th>Estado</th><th>Último pago</th></tr></thead><tbody id="tCxc"></tbody></table></div>
+    <div class="scroll" style="margin-top:10px"><table><thead><tr><th>N°</th><th>Socio</th><th class="n">Anualidad</th><th class="n">Pagado</th><th class="n">Saldo</th><th class="n">Exigible</th><th class="n">En mora</th><th>Estado</th><th>Último pago de esta anualidad</th></tr></thead><tbody id="tCxc"></tbody></table></div>
   </div>
 </section>
 <!-- ASISTENCIA -->
@@ -240,14 +240,14 @@ const edad=f=>{if(!f)return'';const h=hoy(),[y,m,d]=f.split('-').map(Number),[Y,
 let VAN=null;const anV=()=>+(VAN||club().anio)||new Date().getFullYear();
 function perCfg(an){const C=club();an=+an||+C.anio;if(an===+C.anio)return{valor:+C.valor||0,cuotas:C.cuotas||[]};const P=(C.periodos||{})[an];if(P)return{valor:+P.valor||0,cuotas:P.cuotas||[]};
   const d=an-(+C.anio);return{valor:+C.valor||0,cuotas:(C.cuotas||[]).map(c=>({...c,vence:c.vence?(+c.vence.slice(0,4)+d)+c.vence.slice(4):''})),supuesto:true}}
-function aniosClub(){const C=club(),Y=new Set([+C.anio,...Object.keys(C.periodos||{}).map(Number),...S.pagos.map(p=>+p.anio).filter(y=>y>+C.anio)].filter(y=>y>2000));return[...Y].sort()}
+function aniosClub(){const C=club(),Y=new Set([+C.anio,...Object.keys(C.periodos||{}).map(Number),...S.pagos.map(p=>+p.anio).filter(y=>y>=+C.anio-1)].filter(y=>y>2000));return[...Y].sort()}
 function cambiarPeriodo(old,nw){const C=S.club;C.periodos=C.periodos||{};C.periodos[old]={valor:+C.valor||0,cuotas:JSON.parse(JSON.stringify(C.cuotas||[]))};const P=C.periodos[nw]||perCfg(nw);C.valor=+P.valor||0;C.cuotas=JSON.parse(JSON.stringify(P.cuotas||[]));C.anio=nw;VAN=nw}
 const valorDe=(s,an)=>+s.esp||perCfg(an===undefined?anV():an).valor||0;
 const pagosDe=(n,an)=>S.pagos.filter(p=>String(p.num)===String(n)&&(an===undefined||+p.anio===+an));
 function cuotasTot(an){return(perCfg(an===undefined?anV():an).cuotas||[]).reduce((a,c)=>a+(+c.monto||0),0)}
 function exigible(s,corte,an){an=an===undefined?anV():an;const P=perCfg(an),tot=cuotasTot(an)||P.valor||0,f=tot?valorDe(s,an)/tot:1;return Math.round((P.cuotas||[]).filter(c=>c.vence&&c.vence<=corte).reduce((a,c)=>a+(+c.monto||0),0)*f)}
-function cxc(corte,an){an=+(an||anV());return S.socios.map(s=>{const v=valorDe(s,an),pg=pagosDe(s.num,an).reduce((a,p)=>a+(+p.monto||0),0),sal=Math.max(0,v-pg),ex=Math.min(v,exigible(s,corte,an)),mo=Math.max(0,ex-pg),ult=S.pagos.filter(p=>String(p.num)===String(s.num)&&p.fecha).map(p=>p.fecha).sort().pop()||'';
-  const est=s.estado==='Inactivo'?'Inactivo':pg>=v&&v>0?'Pagado':mo>0?(pg>0?'En mora':'Sin pago'):pg>0?'Al día':'Sin pago (no vencido)';return{s,v,pg,sal,ex,mo,est,ult}})}
+function cxc(corte,an){an=+(an||anV());return S.socios.map(s=>{const v=valorDe(s,an),pg=pagosDe(s.num,an).reduce((a,p)=>a+(+p.monto||0),0),sal=Math.max(0,v-pg),ex=Math.min(v,exigible(s,corte,an)),mo=Math.max(0,ex-pg),PS=S.pagos.filter(p=>String(p.num)===String(s.num)&&p.fecha),ult=PS.filter(p=>+p.anio===an).map(p=>p.fecha).sort().pop()||'',otro=PS.filter(p=>+p.anio!==an).sort((a,b)=>a.fecha.localeCompare(b.fecha)).pop()||null;
+  const est=s.estado==='Inactivo'?'Inactivo':pg>=v&&v>0?'Pagado':mo>0?(pg>0?'En mora':'Sin pago'):pg>0?'Al día':'Sin pago (no vencido)';return{s,v,pg,sal,ex,mo,est,ult,otro}})}
 const estCls=e=>e==='Pagado'||e==='Al día'?'t-ok':e==='En mora'||e==='Sin pago'?'t-bad':e==='Inactivo'?'':'t-warn';
 
 
@@ -310,7 +310,7 @@ function render(){cab();document.querySelectorAll('[data-v]').forEach(s=>s.class
     $('tPag').innerHTML=L.slice(0,500).map(p=>`<tr><td>${esc(p.rec)}</td><td>${fdm(p.fecha)}</td><td>${esc(p.num)} · ${esc((socio(p.num)||{}).nom||'')}</td><td class="n">${fmt(p.monto)}</td><td>${esc(p.concepto)}</td><td>${esc(p.medio)}${p.especie?' · '+esc(p.especie):''}</td><td>${esc(p.anio)}</td><td style="white-space:nowrap"><button class="btn sm" data-rec="${esc(p.id)}" type="button">Recibo</button> <button class="btn sm" data-pagedit="${esc(p.id)}" type="button">Editar</button> <button class="btn sm" data-pagdel="${esc(p.id)}" type="button">Anular</button></td></tr>`).join('')||'<tr><td colspan="8" class="note">Sin pagos.</td></tr>';pInfo()}
   if(tab==='cxc'){if(!$('cCorte').value)$('cCorte').value=hoy();const f=$('cFil').value,L=X.filter(x=>!f||x.est===f).sort((a,b)=>b.sal-a.sal);
     $('cKpi').innerHTML=kp([['Valor a cobrar',T('v')],['Pagado',T('pg')],['Saldo',T('sal')],['Exigible al corte',T('ex')],['En mora',T('mo'),'t-bad']]);
-    $('tCxc').innerHTML=L.map(x=>`<tr><td>${esc(x.s.num)}</td><td>${esc(x.s.nom)}</td><td class="n">${fmt(x.v)}</td><td class="n">${fmt(x.pg)}</td><td class="n">${fmt(x.sal)}</td><td class="n">${fmt(x.ex)}</td><td class="n">${fmt(x.mo)}</td><td><span class="tag ${estCls(x.est)}">${x.est}</span></td><td>${fdm(x.ult)}</td></tr>`).join('')}
+    $('tCxc').innerHTML=L.map(x=>`<tr><td>${esc(x.s.num)}</td><td>${esc(x.s.nom)}</td><td class="n">${fmt(x.v)}</td><td class="n">${fmt(x.pg)}</td><td class="n">${fmt(x.sal)}</td><td class="n">${fmt(x.ex)}</td><td class="n">${fmt(x.mo)}</td><td><span class="tag ${estCls(x.est)}">${x.est}</span></td><td>${x.ult?fdm(x.ult):''}${x.otro&&(!x.ult||x.otro.fecha>x.ult)?`<br><span class="note">${fdm(x.otro.fecha)}: pagó la anualidad ${esc(x.otro.anio)}</span>`:''}</td></tr>`).join('')}
   if(tab==='rep')$('repPrev').innerHTML=reporteHTML();
   if(tab==='inf')renderInf();
   if(tab==='asi'||tab==='arm')$('dlSoc').innerHTML=S.socios.map(s=>`<option value="${esc(s.num)} · ${esc(s.nom)}">`).join('');
