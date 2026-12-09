@@ -157,7 +157,7 @@ $('bSalir').onclick=async()=>{await SB.auth.signOut();location.reload()};
 $('miNom').addEventListener('change',()=>{try{localStorage.setItem('anNom_'+U.id,$('miNom').value.trim())}catch(_){}});
 $('selEmp').addEventListener('change',e=>elegir(e.target.value));
 ['fAnio','fMes','fEst'].forEach(i=>$(i).addEventListener('change',pintar));$('fBus').addEventListener('input',pintar);
-$('bRec').onclick=()=>cargar();
+$('bRec').onclick=async()=>{if(!CUR)return gmsg('Primero elige una empresa.','err');const b=$('bRec');b.disabled=true;b.textContent='↻ Actualizando…';gmsg('Trayendo los datos más recientes…');try{await cargar()}finally{b.disabled=false;b.textContent='↻ Actualizar'}if(!$('gMsg').classList.contains('err')){const d=new Date();gmsg(`✔ Datos al día (${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}): ${M.length.toLocaleString('es-CL')} movimientos. Ya ves lo último que ingresaron los vendedores o la caja.`,'ok')}};
 $('bAddEmp').onclick=()=>$('addEmp').classList.toggle('hide');
 $('bNE').onclick=async()=>{const r=rutN($('neRut').value),n=$('neNom').value.trim();if(!/^\d{7,8}[\dK]$/.test(r)||!n)return gmsg('Escribe el RUT y el nombre de la empresa.','err');const{error}=await SB.from('anticipos_empresas').upsert({owner:U.id,empresa:r,nombre:n});if(error)return gmsg('No se pudo guardar la empresa: '+tr(error.message),'err');$('addEmp').classList.add('hide');$('neRut').value='';$('neNom').value='';try{localStorage.setItem('anEmp_'+U.id,U.id+'|'+r)}catch(_){}await cargarEmpresas();gmsg('✔ Empresa agregada.','ok')};
 $('vista').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;vista=b.dataset.v;pintar()});
