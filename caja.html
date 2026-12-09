@@ -141,7 +141,7 @@ td input,td select{min-height:38px;padding:6px 8px}
 
 <section class="view" id="v-productos">
   <div class="h"><h1>Productos</h1>
-    <div class="row"><button class="btn pri" id="btnNuevo">Nuevo producto</button><button class="btn" id="btnCat">Importar catálogo de proveedor</button><button class="btn" id="btnCsv">Descargar inventario (CSV)</button></div>
+    <div class="row"><button class="btn pri" id="btnNuevo">Nuevo producto</button><button class="btn" id="btnCat">Importar catálogo de proveedor</button><label class="btn" style="display:inline-flex;align-items:center">Subir Excel o CSV<input type="file" id="fXls" accept=".xlsx,.xls,.csv,.txt" hidden></label><button class="btn" id="btnPlan">Descargar plantilla</button><button class="btn" id="btnCsv">Descargar inventario (CSV)</button></div>
   </div>
   <div class="row" style="margin-bottom:12px">
     <label style="flex:2 1 240px">Buscar<input id="pBus" placeholder="Nombre, código o código de barra"></label>
@@ -462,6 +462,41 @@ $('#btnDescEt').addEventListener('click',()=>{const sel=S.prods.filter(p=>S.sel.
   const w=window.open('','_blank');if(!w){toast('Permite las ventanas emergentes para imprimir');return}w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Etiquetas</title><style>@page{size:letter;margin:8mm}body{font-family:Arial,sans-serif;margin:0}.g{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}.l{border:1px dashed #999;padding:2mm 3mm;height:30mm;overflow:hidden;break-inside:avoid}.l b{font-size:9pt;display:block;height:2.3em;overflow:hidden}.p{font-weight:800;font-size:14pt}svg{width:100%;height:12mm}</style></head><body><div class="g">${cells}</div><script>onload=()=>print()<\/script></body></html>`);w.document.close()});
 $('#btnCsv').addEventListener('click',()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[['Código','Código de barra','Producto','Categoría','Unidad','Stock','Stock mínimo','Costo neto','Precio venta','Valor a costo']].concat(S.prods.map(p=>[p.codigo,p.codBarra,p.nombre,p.categoria,p.unidad,p.stock,p.stockMin,Math.round(p.costo*10)/10,p.precio,Math.round((p.stock||0)*(p.costo||0))]));
   bajar('inventario_'+hoy()+'.csv','﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n'),'text/csv')});
+
+/* ---------- subir productos desde Excel o CSV ---------- */
+const COLS=[['codigo',/^(c[oó]digo|cod|sku|c[oó]digo interno)$/],['codBarra',/barra|ean/],['nombre',/^(producto|nombre|descripci[oó]n|detalle)/],['categoria',/categor/],['unidad',/^unidad|^u\.?m\.?$/],['stock',/^(stock|cantidad|existencia)$/],['stockMin',/m[ií]nimo/],['costo',/costo/],['precio',/precio/]];
+function leerCsv(t){t=t.replace(/^﻿/,'');const sep=(t.split('\n')[0].match(/;/g)||[]).length>=(t.split('\n')[0].match(/,/g)||[]).length?';':',';const F=[];let f=[],c='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'&&t[i+1]==='"'){c+='"';i++}else if(ch==='"')q=false;else c+=ch}else if(ch==='"')q=true;else if(ch===sep){f.push(c);c=''}else if(ch==='\n'){f.push(c.replace(/\r$/,''));F.push(f);f=[];c=''}else c+=ch}
+  if(c||f.length){f.push(c);F.push(f)}return F}
+async function leerPlanilla(file){if(/\.csv$|\.txt$/i.test(file.name)){const b=await file.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){t=new TextDecoder('windows-1252').decode(b)}return leerCsv(t)}
+  if(!window.XLSX)await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>ko(new Error('No se pudo cargar el lector de Excel. Revisa tu internet.'));document.head.appendChild(s)});
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''})}
+function filasAProductos(F){const hi=F.findIndex(r=>r.some(c=>/producto|nombre|descripci/i.test(String(c))));if(hi<0)throw new Error('No encontré la fila de títulos. La planilla debe tener una columna «Producto» o «Nombre».');
+  const H=F[hi].map(h=>norm(h)),map={};COLS.forEach(([k,re])=>{const i=H.findIndex((h,j)=>re.test(h)&&!Object.values(map).includes(j));if(i>=0)map[k]=i});
+  const nv=v=>{if(typeof v==='number')return v;const t=String(v).replace(/[$\s]/g,'');if(!t)return 0;if(t.includes(','))return+t.replace(/\./g,'').replace(',','.')||0;const g=t.split('.');if(g.length>1&&g.slice(1).every(x=>x.length===3))return+g.join('')||0;return+t||0},out=[],errs=[];
+  F.slice(hi+1).forEach((r,n)=>{const g=k=>map[k]!=null?r[map[k]]:'';const nombre=String(g('nombre')).trim();if(!r.some(c=>String(c).trim()))return;if(!nombre){errs.push('Fila '+(hi+n+2)+': sin nombre');return}
+    const cb=String(g('codBarra')).replace(/\.0+$/,'').trim();out.push({nombre,codigo:String(g('codigo')).replace(/\.0+$/,'').trim(),codBarra:cb,categoria:String(g('categoria')).trim(),unidad:String(g('unidad')).trim()||'U',stock:map.stock!=null?nv(g('stock')):null,stockMin:map.stockMin!=null?nv(g('stockMin')):null,costo:map.costo!=null?nv(g('costo')):null,precio:map.precio!=null?nv(g('precio')):null})});
+  return{out,errs,map}}
+function plantilla(){const h='Código;Código de barra;Producto;Categoría;Unidad;Stock;Stock mínimo;Costo neto;Precio venta';const ej=['TEC-177;;Funda para pistola nylon;Accesorios;U;10;2;22269;39900','2200041242;;Carrete OKUMA Tamoka TM-560;Pesca - Carretes;U;5;1;13282;25900','0-120451;7801610001196;Coca Cola Sin Azúcar lata 350cc;Bebidas analcohólicas;U;24;6;298;900'];
+  bajar('plantilla_productos.csv','﻿'+[h,...ej].join('\r\n'),'text/csv')}
+$('#btnPlan').addEventListener('click',plantilla);
+$('#fXls').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let r;
+  try{r=filasAProductos(await leerPlanilla(f))}catch(er){toast(er.message||'No se pudo leer el archivo');return}
+  const buscar=x=>(x.codBarra&&S.prods.find(p=>p.codBarra===x.codBarra))||(x.codigo&&S.prods.find(p=>p.codigo===x.codigo))||S.prods.find(p=>norm(p.nombre)===norm(x.nombre));
+  r.out.forEach(x=>x.p=buscar(x));const nuevos=r.out.filter(x=>!x.p),exist=r.out.filter(x=>x.p);
+  $('#dlg').innerHTML=`<h2>Subir productos</h2><p>Archivo <b>${esc(f.name)}</b>: <b>${nuevos.length}</b> productos nuevos y <b>${exist.length}</b> que ya existen.</p>
+    ${r.errs.length?'<p class="alert">'+esc(r.errs.slice(0,5).join(' · '))+(r.errs.length>5?' …':'')+'</p>':''}
+    ${exist.length?'<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="xAct" checked style="width:20px;min-height:20px">Actualizar los que ya existen con los datos de la planilla (precio, costo, stock y demás columnas que vengan llenas)</label>':''}
+    <div class="scroll" style="max-height:300px;margin:12px 0"><table><thead><tr><th>Producto</th><th></th><th class="num">Stock</th><th class="num">Costo</th><th class="num">Precio</th></tr></thead><tbody>${r.out.slice(0,300).map(x=>`<tr><td>${esc(x.nombre)}<br><span class="hint">${esc([x.codigo,x.codBarra,x.categoria].filter(Boolean).join(' · '))}</span></td><td>${x.p?'<span class="pill">existe</span>':'<span class="pill low">nuevo</span>'}</td><td class="num">${x.stock==null?'—':fmt(x.stock,3)}</td><td class="num">${x.costo==null?'—':clp(x.costo)}</td><td class="num">${x.precio==null?'—':clp(x.precio)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="hint">El stock de la planilla reemplaza al stock actual: úsalo para la carga inicial o después de un conteo físico.</p>
+    <div class="row"><button class="btn pri" id="xSub" ${r.out.length?'':'disabled'}>Subir</button><button class="btn" id="xCan">Cancelar</button><span class="hint" id="xPrg"></span></div>`;
+  $('#ov').classList.add('on');$('#xCan').onclick=closeDlg;
+  $('#xSub').onclick=async()=>{$('#xSub').disabled=true;const act=!!($('#xAct')&&$('#xAct').checked);let k=0;const tot=nuevos.length+(act?exist.length:0);
+    try{await ocupado(async()=>{const rows=nuevos.map(x=>toP({nombre:x.nombre,codigo:x.codigo,codBarra:x.codBarra,categoria:x.categoria,unidad:x.unidad,stock:x.stock||0,stockMin:x.stockMin||0,costo:x.costo||0,precio:x.precio||0,porCaja:1}));
+        for(let i=0;i<rows.length;i+=100){chk(await SB.from('caja_productos').insert(rows.slice(i,i+100).map(o=>({...o,empresa_id:S.empId}))));k+=Math.min(100,rows.length-i);$('#xPrg').textContent=k+' de '+tot}
+        if(act)for(const x of exist){const d={};['codigo','codBarra','categoria'].forEach(c=>{if(x[c])d[c]=x[c]});['stock','stockMin','costo','precio'].forEach(c=>{if(x[c]!=null&&String(x[c])!=='')d[c]=x[c]});
+          if(Object.keys(d).length){const o=toP({...x.p,...d});chk(await SB.from('caja_productos').update(o).eq('id',x.p.id))}k++;$('#xPrg').textContent=k+' de '+tot}});
+      closeDlg();toast(k+' productos subidos');recargar(true)}catch(er){toast('No se pudo subir: '+er.message);$('#xSub').disabled=false}}});
 
 /* ---------- catálogo de proveedor ---------- */
 $('#btnCat').addEventListener('click',async()=>{
