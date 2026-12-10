@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Votación en línea</title>
+<style>
+:root{--bg:#f3f1ec;--pan:#fff;--ink:#1c2220;--mut:#5d6964;--lin:#d9d8d0;--acc:#1f4e8c;--ok:#2f7d4f;--err:#b8361e;--chip:#ecebe4}
+@media (prefers-color-scheme:dark){:root{--bg:#141816;--pan:#1e2321;--ink:#ecefe9;--mut:#a3ada7;--lin:#36403b;--acc:#6f9fe0;--ok:#5fbf86;--err:#e0603f;--chip:#29302d}}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--acc);color:#fff;padding:18px 16px}header div{max-width:880px;margin:0 auto}header h1{margin:0;font-size:24px;line-height:1.15}header p{margin:4px 0 0;opacity:.85;font-size:14px}
+main{max-width:880px;margin:0 auto;padding:16px 16px 48px}h2{font-size:18px;margin:0 0 10px}h3{font-size:16px;margin:0 0 6px}
+.panel{background:var(--pan);border:1px solid var(--lin);border-radius:14px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--lin);border-radius:9px;padding:10px;min-height:44px;width:100%}
+textarea{min-height:110px;resize:vertical}
+.btn{border:1px solid var(--ink);background:transparent;color:var(--ink);padding:10px 16px;border-radius:10px;cursor:pointer;font:inherit;font-weight:600;min-height:44px}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}.btn.sm{padding:4px 10px;min-height:34px;font-size:14px}.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.note{color:var(--mut);font-size:14px}.msg{min-height:1.3em;margin:10px 0 0}.err{color:var(--err)}.okc{color:var(--ok)}.hide{display:none!important}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--chip);color:var(--mut)}.tag.abierta{background:var(--ok);color:#fff}.tag.cerrada{background:var(--ink);color:var(--bg)}
+.opc{display:flex;flex-direction:row;color:var(--ink);gap:12px;align-items:center;border:2px solid var(--lin);border-radius:12px;padding:12px 14px;margin:8px 0;cursor:pointer;font-weight:600;font-size:17px}
+.opc input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--acc)}.opc:has(input:checked){border-color:var(--acc);background:var(--chip)}
+.bar{margin:8px 0}.bar .t{display:flex;justify-content:space-between;gap:10px;font-weight:600}.bar .t span:last-child{white-space:nowrap}.bar .f{height:12px;background:var(--chip);border-radius:6px;overflow:hidden;margin-top:3px}.bar .f i{display:block;height:100%;background:var(--acc)}
+.big{font-size:40px;font-weight:800;line-height:1}.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}.tabs .btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;border-bottom:1px solid var(--lin);text-align:left;vertical-align:middle}th{color:var(--mut);font-size:12px}
+.scroll{overflow-x:auto}code{font-size:15px;font-weight:700;letter-spacing:.08em}.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.cols{grid-template-columns:1fr}header h1{font-size:21px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div><h1 id="hTit">Votación en línea</h1><p id="hSub">Club de Tiro Blu Tactical</p></div></header>
+<main>
+
+<!-- ================= SOCIO ================= -->
+<section id="sLogin" class="panel hide">
+  <h2>Entrar a votar</h2>
+  <p class="note">Escribe tu RUT y el código personal de 6 letras y números que te entregó la administración del club. No necesitas crear cuenta.</p>
+  <form id="fSocio" class="grid">
+    <label>RUT<input id="sRut" inputmode="text" autocomplete="off" placeholder="12.345.678-9"></label>
+    <label>Código personal<input id="sCod" autocomplete="off" autocapitalize="characters" placeholder="Ej: K7MP2X" maxlength="6"></label>
+    <div class="row" style="grid-column:1/-1"><button class="btn acc" type="submit">Entrar</button></div>
+  </form>
+  <p class="msg" id="sMsg"></p>
+</section>
+
+<section id="sApp" class="hide">
+  <div class="panel row"><div><strong id="sNom"></strong><br><span class="note" id="sRutV"></span></div><button class="btn sm" id="sSalir" type="button" style="margin-left:auto">Salir</button></div>
+  <div id="sList"></div>
+</section>
+
+<!-- ================= ADMINISTRACIÓN ================= -->
+<section id="aLogin" class="panel hide">
+  <h2>Administración</h2>
+  <p class="note">Entra con el mismo correo y clave de Contabilidad SII.</p>
+  <form id="fAdm" class="grid">
+    <label>Correo<input id="aMail" type="email" autocomplete="username"></label>
+    <label>Clave<input id="aPass" type="password" autocomplete="current-password"></label>
+    <div class="row" style="grid-column:1/-1"><button class="btn acc" type="submit">Entrar</button></div>
+  </form>
+  <p class="msg" id="aMsg"></p>
+</section>
+
+<section id="aApp" class="hide">
+  <div class="tabs"><button class="btn" data-tab="tVot" aria-pressed="true" type="button">Votaciones</button><button class="btn" data-tab="tSoc" aria-pressed="false" type="button">Socios y códigos</button><button class="btn sm" id="aSalir" type="button" style="margin-left:auto">Cerrar sesión</button></div>
+
+  <div id="tVot">
+    <div class="panel">
+      <h2 id="fvTit">Nueva votación</h2>
+      <div class="grid">
+        <label style="grid-column:1/-1">Título<input id="vTit" placeholder="Ej: Renovación de directiva 2027"></label>
+        <label style="grid-column:1/-1">Explicación para los socios (opcional)<textarea id="vDes" style="min-height:70px" placeholder="Ej: Se eligen 3 cargos. Marca hasta 3 candidatos."></textarea></label>
+        <label>Opciones (una por línea)<textarea id="vOpc"></textarea></label>
+        <div>
+          <label>¿Cuántas opciones puede marcar cada socio?<input id="vMax" type="number" min="1" value="1" inputmode="numeric"></label>
+          <p class="note">Ejemplos rápidos:</p>
+          <div class="row"><button class="btn sm" type="button" id="pSiNo">Sí / No / Abstención</button><button class="btn sm" type="button" id="pCand">Lista de candidatos</button></div>
+          <p class="note">Siempre existe la opción «Votar en blanco». El voto es secreto: se registra quién votó, pero no qué votó.</p>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn acc" id="vGuardar" type="button">Guardar como borrador</button><button class="btn hide" id="vCancel" type="button">Cancelar edición</button></div>
+      <p class="msg" id="vMsg"></p>
+    </div>
+    <div class="panel"><h2>Votaciones del club</h2><div id="vList" class="note">Cargando…</div></div>
+    <div class="panel hide" id="rPanel"></div>
+  </div>
+
+  <div id="tSoc" class="hide">
+    <div class="panel">
+      <h2>Enlace para los socios</h2>
+      <div class="row"><input id="lnk" readonly style="flex:1 1 260px"><button class="btn sm" type="button" data-copy="lnk">Copiar enlace</button></div>
+      <p class="note">Cada socio entra a ese enlace con su RUT y su código. Usa «Copiar mensaje» y pégalo en WhatsApp o correo de cada socio.</p>
+    </div>
+    <div class="panel">
+      <div class="row" style="margin-bottom:10px"><h2 style="margin:0">Padrón de socios <span class="note" id="socN"></span></h2><input id="socQ" placeholder="Buscar nombre o RUT" style="flex:1 1 200px;margin-left:auto"><button class="btn sm" id="socTodos" type="button">Copiar todos los códigos</button></div>
+      <div class="scroll"><table id="socTab"></table></div>
+    </div>
+    <div class="panel">
+      <h2>Agregar socio</h2>
+      <div class="grid"><label>Nombre completo<input id="nNom"></label><label>RUT<input id="nRut" placeholder="12.345.678-9"></label></div>
+      <div class="row" style="margin-top:10px"><button class="btn acc" id="nAdd" type="button">Agregar</button></div><p class="msg" id="nMsg"></p>
+    </div>
+  </div>
+</section>
+<p class="msg err" id="gErr"></p>
+</main>
+
+<script>
+(()=>{'use strict';
+const SUPA={url:'https://rtvedgrgqoamrmvqwayh.supabase.co',key:'sb_publishable_ArR2hcpJtuLqBZFt2wfqTQ_-TwvnM8b'};
+const CLUBES={BLUTACTICAL:'Club de Tiro Blu Tactical'};
+const P=new URLSearchParams(location.search),CLUB=(P.get('c')||'BLUTACTICAL').toUpperCase(),ADMIN=P.has('admin');
+const NOMCLUB=P.get('n')||CLUBES[CLUB]||CLUB;
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rutN=t=>{const x=String(t||'').replace(/[^0-9kK]/g,'').toUpperCase();return x.length<2?x:x.slice(0,-1)+'-'+x.slice(-1)};
+const rutF=r=>{const[b,d]=String(r).split('-');return b?(+b).toLocaleString('es-CL')+'-'+d:r};
+const rutOk=r=>{const[b,d]=rutN(r).split('-');if(!b||!d)return false;let s=0,m=2;for(const c of b.split('').reverse()){s+=+c*m;m=m===7?2:m+1}const v=11-s%11;return(v===11?'0':v===10?'K':String(v))===d};
+const fFecha=f=>f?new Date(f).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'}):'';
+const msg=(id,t,cls)=>{const m=$(id);m.textContent=t;m.className='msg'+(cls?' '+cls:'')};
+const LINK=location.origin+location.pathname+'?c='+encodeURIComponent(CLUB);
+async function copiar(t,btn){try{await navigator.clipboard.writeText(t);if(btn){const o=btn.textContent;btn.textContent='✔ Copiado';setTimeout(()=>btn.textContent=o,1500)}}catch(_){prompt('Copia este texto:',t)}}
+function tr(m){m=String(m||'');if(/invalid login credentials/i.test(m))return'Correo o clave incorrectos.';if(/failed to fetch|network/i.test(m))return'Sin conexión a internet.';return m}
+function barras(res,votantes,opciones){const ks=[...opciones,...Object.keys(res).filter(k=>!opciones.includes(k))];const tot=Math.max(votantes,1);
+  return ks.map(k=>{const n=res[k]||0,p=Math.round(n*1000/tot)/10;return`<div class="bar"><div class="t"><span>${esc(k)}</span><span>${n} voto${n===1?'':'s'} · ${p.toLocaleString('es-CL')}%</span></div><div class="f"><i style="width:${Math.min(p,100)}%"></i></div></div>`}).join('')}
+
+$('hSub').textContent=NOMCLUB+(ADMIN?' · Administración':'');document.title='Votación · '+NOMCLUB;
+let SB;
+const listo=new Promise((ok,ko)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';t.onload=()=>{SB=window.supabase.createClient(SUPA.url,SUPA.key);ok()};t.onerror=ko;document.head.appendChild(t)});
+listo.catch(()=>msg('gErr','No se pudo conectar. Revisa tu internet y recarga la página.','err'));
+
+/* =================== SOCIO =================== */
+let S=null,DATA=null;
+function sesion(v){try{v?sessionStorage.setItem('vot_'+CLUB,JSON.stringify(v)):sessionStorage.removeItem('vot_'+CLUB)}catch(_){}}
+async function sEntrar(rut,cod){await listo;const{data,error}=await SB.rpc('vot_ingresar',{p_club:CLUB,p_rut:rut,p_codigo:cod});
+  if(error)return msg('sMsg','No se pudo entrar: '+tr(error.message),'err');if(data.error){sesion(null);return msg('sMsg',data.error,'err')}
+  S={rut,cod};sesion(S);DATA=data;$('sLogin').classList.add('hide');$('sApp').classList.remove('hide');$('sNom').textContent=data.nombre;$('sRutV').textContent='RUT '+rutF(data.rut);sPintar()}
+function sPintar(){const L=DATA.votaciones;
+  if(!L.length){$('sList').innerHTML='<div class="panel"><h2>No hay votaciones abiertas</h2><p class="note">Cuando la administración abra una votación aparecerá aquí. Puedes volver a entrar más tarde.</p></div>';return}
+  $('sList').innerHTML=L.map(v=>{const head=`<div class="row"><h2 style="margin:0">${esc(v.titulo)}</h2><span class="tag ${v.estado}">${v.estado==='abierta'?'Abierta':'Cerrada'}</span></div>${v.descripcion?`<p>${esc(v.descripcion)}</p>`:''}`;
+    if(v.estado==='cerrada')return`<div class="panel">${head}<p class="note">Resultado final · votaron ${v.votantes} de ${DATA.socios} socios${v.ya_voto?' · tú votaste':''}</p>${barras(v.resultados||{},v.votantes,v.opciones)}</div>`;
+    if(v.ya_voto)return`<div class="panel">${head}<p class="okc"><strong>✔ Tu voto ya quedó registrado.</strong></p><p class="note">Los resultados se mostrarán cuando se cierre la votación.</p></div>`;
+    const tipo=v.max_sel>1?'checkbox':'radio';
+    return`<div class="panel" data-v="${esc(v.id)}">${head}<p class="note">${v.max_sel>1?`Puedes marcar hasta ${v.max_sel} opciones.`:'Marca una opción.'}</p>
+      <div>${v.opciones.map(o=>`<label class="opc"><input type="${tipo}" name="o_${esc(v.id)}" value="${esc(o)}">${esc(o)}</label>`).join('')}</div>
+      <div class="row" style="margin-top:12px"><button class="btn acc" data-votar type="button">Revisar mi voto</button><button class="btn" data-blanco type="button">Votar en blanco</button></div>
+      <div class="conf hide panel" style="margin:12px 0 0;background:var(--chip)"></div><p class="msg"></p></div>`}).join('')}
+document.addEventListener('click',async e=>{const card=e.target.closest('[data-v]');if(!card)return;const v=DATA.votaciones.find(x=>x.id===card.dataset.v),m=card.querySelector('.msg'),c=card.querySelector('.conf');
+  const sel=[...card.querySelectorAll('input:checked')].map(i=>i.value);
+  if(e.target.matches('[data-votar],[data-blanco]')){const blanco=e.target.matches('[data-blanco]');
+    if(!blanco&&!sel.length){m.className='msg err';m.textContent='Marca al menos una opción, o usa «Votar en blanco».';return}
+    if(sel.length>v.max_sel){m.className='msg err';m.textContent=`Marcaste ${sel.length}; el máximo es ${v.max_sel}.`;return}
+    m.textContent='';const elegido=blanco?[]:sel;c.dataset.sel=JSON.stringify(elegido);
+    c.innerHTML=`<h3>Confirma tu voto</h3><p>${elegido.length?elegido.map(esc).join(', '):'Voto en blanco'}</p><p class="note">Una vez enviado no se puede cambiar.</p><div class="row"><button class="btn ok" data-enviar type="button">Confirmar y enviar</button><button class="btn" data-volver type="button">Volver</button></div>`;c.classList.remove('hide');return}
+  if(e.target.matches('[data-volver]')){c.classList.add('hide');return}
+  if(e.target.matches('[data-enviar]')){e.target.disabled=true;m.className='msg';m.textContent='Enviando…';
+    const{data,error}=await SB.rpc('vot_votar',{p_club:CLUB,p_rut:S.rut,p_codigo:S.cod,p_votacion:v.id,p_opciones:JSON.parse(c.dataset.sel)});
+    if(error||data.error){e.target.disabled=false;m.className='msg err';m.textContent='No se pudo votar: '+(error?tr(error.message):data.error);return}
+    await sEntrar(S.rut,S.cod)}});
+$('fSocio').addEventListener('submit',e=>{e.preventDefault();const r=$('sRut').value,c=$('sCod').value.trim().toUpperCase();
+  if(!rutOk(r))return msg('sMsg','Revisa tu RUT: no es válido.','err');if(c.length!==6)return msg('sMsg','El código tiene 6 letras y números.','err');msg('sMsg','Entrando…');sEntrar(rutN(r),c)});
+$('sSalir').onclick=()=>{sesion(null);location.reload()};
+
+/* =================== ADMINISTRACIÓN =================== */
+let V=[],SOC=[],PART=[],VOTOS=[],editId=null,verId=null,timer=null;
+async function aEntrar(){await listo;const{data,error}=await SB.rpc('vot_es_admin');if(error||!data){await SB.auth.signOut();$('aLogin').classList.remove('hide');return msg('aMsg','Esta cuenta no tiene permiso de administración de votaciones.','err')}
+  $('aLogin').classList.add('hide');$('aApp').classList.remove('hide');$('lnk').value=LINK;await Promise.all([cargarV(),cargarS()])}
+async function cargarV(){const{data,error}=await SB.from('vot_votaciones').select('*').eq('club',CLUB).order('creada',{ascending:false});if(error)return $('vList').textContent='Error: '+error.message;V=data||[];pintarV();if(verId)await resultados(verId)}
+async function cargarS(){const{data,error}=await SB.from('vot_socios').select('*').eq('club',CLUB).order('nombre');if(error)return $('socTab').textContent='Error: '+error.message;SOC=data||[];pintarS()}
+function pintarV(){$('vList').innerHTML=V.length?V.map(v=>`<div class="row" style="border-bottom:1px solid var(--lin);padding:10px 0"><div style="flex:1 1 240px"><strong>${esc(v.titulo)}</strong> <span class="tag ${v.estado}">${{borrador:'Borrador',abierta:'Abierta',cerrada:'Cerrada'}[v.estado]}</span><br><span class="note">${v.opciones.length} opciones · hasta ${v.max_sel} por socio${v.abierta_en?' · abierta '+fFecha(v.abierta_en):''}${v.cerrada_en?' · cerrada '+fFecha(v.cerrada_en):''}</span></div>
+  <div class="row">${v.estado==='borrador'?`<button class="btn sm" data-ed="${v.id}" type="button">Editar</button><button class="btn sm ok" data-est="abierta" data-id="${v.id}" type="button">Abrir votación</button>`:''}${v.estado==='abierta'?`<button class="btn sm" data-est="cerrada" data-id="${v.id}" type="button">Cerrar votación</button>`:''}${v.estado==='cerrada'?`<button class="btn sm" data-est="abierta" data-id="${v.id}" type="button">Reabrir</button>`:''}${v.estado!=='borrador'?`<button class="btn sm acc" data-ver="${v.id}" type="button">Resultados</button>`:''}<button class="btn sm" data-del="${v.id}" type="button">Borrar</button></div></div>`).join(''):'<p class="note">Aún no hay votaciones. Crea la primera arriba.</p>'}
+function pintarS(){const q=$('socQ').value.trim().toLowerCase(),qr=rutN(q),act=SOC.filter(s=>s.activo).length;$('socN').textContent=`(${act} activos)`;
+  const L=SOC.filter(s=>!q||s.nombre.toLowerCase().includes(q)||(qr.length>2&&s.rut.includes(qr.replace(/-$/,''))));
+  $('socTab').innerHTML='<tr><th>Nombre</th><th>RUT</th><th>Código</th><th></th></tr>'+L.map(s=>`<tr style="${s.activo?'':'opacity:.5'}"><td>${esc(s.nombre)}${s.intentos>=8?' <span class="tag" style="background:var(--err);color:#fff">Bloqueado</span>':''}</td><td style="white-space:nowrap">${esc(rutF(s.rut))}</td><td><code>${esc(s.codigo)}</code></td><td><div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-msj="${esc(s.rut)}" type="button">Copiar mensaje</button><button class="btn sm" data-cod="${esc(s.rut)}" type="button">Nuevo código</button><button class="btn sm" data-act="${esc(s.rut)}" type="button">${s.activo?'Desactivar':'Activar'}</button></div></td></tr>`).join('')}
+const mensaje=s=>`Hola ${s.nombre}. Para votar en línea en el ${NOMCLUB} entra a:\n${LINK}\nTu RUT: ${rutF(s.rut)}\nTu código personal: ${s.codigo}\nEl voto es secreto. No compartas tu código.`;
+async function resultados(id){verId=id;const v=V.find(x=>x.id===id);if(!v)return $('rPanel').classList.add('hide');
+  const[a,b]=await Promise.all([SB.from('vot_participacion').select('rut,nombre,fecha').eq('votacion_id',id).order('fecha'),SB.from('vot_votos').select('opcion').eq('votacion_id',id)]);
+  if(a.error||b.error)return;PART=a.data;VOTOS=b.data;const res={};VOTOS.forEach(x=>res[x.opcion]=(res[x.opcion]||0)+1);
+  const act=SOC.filter(s=>s.activo),ya=new Set(PART.map(p=>p.rut)),falta=act.filter(s=>!ya.has(s.rut)),pct=act.length?Math.round(PART.length*1000/act.length)/10:0;
+  $('rPanel').innerHTML=`<div class="row"><h2 style="margin:0">Resultados: ${esc(v.titulo)}</h2><span class="tag ${v.estado}">${v.estado==='abierta'?'Abierta · se actualiza sola':'Cerrada'}</span></div>
+    <div class="cols" style="margin-top:12px"><div><div class="big">${PART.length} <span style="font-size:20px">de ${act.length}</span></div><p class="note">socios votaron (${pct.toLocaleString('es-CL')}% de participación)</p>${barras(res,PART.length,v.opciones)}
+    <div class="row" style="margin-top:12px"><button class="btn sm acc" id="rActa" type="button">Copiar resumen para el acta</button></div></div>
+    <div><h3>Ya votaron (${PART.length})</h3><p class="note">${PART.map(p=>esc(p.nombre)).join(' · ')||'Nadie todavía.'}</p><h3>Faltan (${falta.length})</h3><p class="note">${falta.map(s=>esc(s.nombre)).join(' · ')||'Votaron todos.'}</p></div></div>`;
+  $('rPanel').classList.remove('hide');
+  $('rActa').onclick=e=>{const ks=[...v.opciones,...Object.keys(res).filter(k=>!v.opciones.includes(k))];copiar(`VOTACIÓN EN LÍNEA · ${NOMCLUB}\n${v.titulo}\n${v.descripcion?v.descripcion+'\n':''}Apertura: ${fFecha(v.abierta_en)}  Cierre: ${v.cerrada_en?fFecha(v.cerrada_en):'(aún abierta)'}\nSocios activos: ${act.length}. Votaron: ${PART.length} (${pct.toLocaleString('es-CL')}%).\nResultados:\n${ks.map(k=>`- ${k}: ${res[k]||0} voto(s)`).join('\n')}\nVoto secreto: el sistema registra quién votó, no qué votó.`,e.target)};
+  clearTimeout(timer);if(v.estado==='abierta')timer=setTimeout(()=>{if(verId===id)resultados(id)},10000)}
+function limpiarF(){editId=null;$('vTit').value=$('vDes').value=$('vOpc').value='';$('vMax').value=1;$('fvTit').textContent='Nueva votación';$('vGuardar').textContent='Guardar como borrador';$('vCancel').classList.add('hide')}
+$('pSiNo').onclick=()=>{$('vOpc').value='Sí, apruebo\nNo apruebo\nAbstención';$('vMax').value=1};
+$('pCand').onclick=()=>{if(!$('vOpc').value.trim()||/apruebo/.test($('vOpc').value))$('vOpc').value='Nombre candidato 1\nNombre candidato 2\nNombre candidato 3';$('vOpc').focus()};
+$('vCancel').onclick=()=>{limpiarF();msg('vMsg','')};
+$('vGuardar').onclick=async()=>{const t=$('vTit').value.trim(),ops=[...new Set($('vOpc').value.split('\n').map(x=>x.trim()).filter(Boolean))],mx=Math.max(1,parseInt($('vMax').value)||1);
+  if(!t)return msg('vMsg','Escribe el título.','err');if(ops.length<2)return msg('vMsg','Escribe al menos 2 opciones, una por línea.','err');if(ops.some(o=>/^en blanco$/i.test(o)))return msg('vMsg','No agregues «En blanco»: esa opción ya existe siempre.','err');if(mx>ops.length)return msg('vMsg','El máximo a marcar no puede ser mayor que el número de opciones.','err');
+  const r={club:CLUB,titulo:t,descripcion:$('vDes').value.trim(),opciones:ops,max_sel:mx};msg('vMsg','Guardando…');
+  const{error}=editId?await SB.from('vot_votaciones').update(r).eq('id',editId):await SB.from('vot_votaciones').insert(r);
+  if(error)return msg('vMsg','No se pudo guardar: '+error.message,'err');limpiarF();msg('vMsg','✔ Guardada como borrador. Revísala y aprieta «Abrir votación» cuando corresponda.','okc');await cargarV()};
+document.addEventListener('click',async e=>{const d=e.target.dataset||{};
+  if(d.tab){document.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-pressed',b===e.target);$(b.dataset.tab).classList.toggle('hide',b!==e.target)});return}
+  if(d.copy){copiar($(d.copy).value,e.target);return}
+  if(d.ed){const v=V.find(x=>x.id===d.ed);editId=v.id;$('vTit').value=v.titulo;$('vDes').value=v.descripcion;$('vOpc').value=v.opciones.join('\n');$('vMax').value=v.max_sel;$('fvTit').textContent='Editar votación';$('vGuardar').textContent='Guardar cambios';$('vCancel').classList.remove('hide');$('vTit').scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(d.est){const v=V.find(x=>x.id===d.id),abrir=d.est==='abierta';if(!confirm(abrir?`¿Abrir «${v.titulo}»? Desde ahora los socios podrán votar y ya no se podrán cambiar las opciones.`:`¿Cerrar «${v.titulo}»? Nadie más podrá votar y los socios verán el resultado.`))return;
+    const r={estado:d.est};if(abrir&&!v.abierta_en)r.abierta_en=new Date().toISOString();if(!abrir)r.cerrada_en=new Date().toISOString();else r.cerrada_en=null;
+    const{error}=await SB.from('vot_votaciones').update(r).eq('id',v.id);if(error)return alert('No se pudo cambiar: '+error.message);verId=v.id;await cargarV();return}
+  if(d.ver){await resultados(d.ver);$('rPanel').scrollIntoView({behavior:'smooth'});return}
+  if(d.del){const v=V.find(x=>x.id===d.del);if(!confirm(`¿Borrar «${v.titulo}» y todos sus votos? Esto no se puede deshacer.`))return;const{error}=await SB.from('vot_votaciones').delete().eq('id',v.id);if(error)return alert('No se pudo borrar: '+error.message);if(verId===v.id){verId=null;$('rPanel').classList.add('hide')}await cargarV();return}
+  if(d.msj){copiar(mensaje(SOC.find(s=>s.rut===d.msj)),e.target);return}
+  if(d.cod){const s=SOC.find(x=>x.rut===d.cod);if(!confirm(`¿Crear un código nuevo para ${s.nombre}? El código anterior dejará de servir.`))return;const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',a=crypto.getRandomValues(new Uint32Array(6)),c=[...a].map(n=>A[n%A.length]).join('');
+    const{error}=await SB.from('vot_socios').update({codigo:c,intentos:0}).eq('club',CLUB).eq('rut',s.rut);if(error)return alert('Error: '+error.message);await cargarS();return}
+  if(d.act){const s=SOC.find(x=>x.rut===d.act);const{error}=await SB.from('vot_socios').update({activo:!s.activo}).eq('club',CLUB).eq('rut',s.rut);if(error)return alert('Error: '+error.message);await cargarS();return}});
+$('socQ').addEventListener('input',pintarS);
+$('socTodos').onclick=e=>copiar(SOC.filter(s=>s.activo).map(s=>`${s.nombre}\t${rutF(s.rut)}\t${s.codigo}`).join('\n'),e.target);
+$('nAdd').onclick=async()=>{const n=$('nNom').value.trim(),r=$('nRut').value;if(!n)return msg('nMsg','Escribe el nombre.','err');if(!rutOk(r))return msg('nMsg','El RUT no es válido.','err');
+  const{error}=await SB.from('vot_socios').insert({club:CLUB,rut:rutN(r),nombre:n});if(error)return msg('nMsg',/duplicate/i.test(error.message)?'Ese RUT ya está en el padrón.':'Error: '+error.message,'err');$('nNom').value=$('nRut').value='';msg('nMsg','✔ Socio agregado con su código.','okc');await cargarS()};
+$('fAdm').addEventListener('submit',async e=>{e.preventDefault();await listo;msg('aMsg','Entrando…');const{error}=await SB.auth.signInWithPassword({email:$('aMail').value.trim(),password:$('aPass').value});if(error)return msg('aMsg',tr(error.message),'err');msg('aMsg','');aEntrar()});
+$('aSalir').onclick=async()=>{await SB.auth.signOut();location.reload()};
+
+/* =================== INICIO =================== */
+if(ADMIN){listo.then(async()=>{const{data}=await SB.auth.getSession();if(data&&data.session)aEntrar();else $('aLogin').classList.remove('hide')})}
+else{let g=null;try{g=JSON.parse(sessionStorage.getItem('vot_'+CLUB)||'null')}catch(_){}
+  if(g&&g.rut){$('sLogin').classList.remove('hide');msg('sMsg','Entrando…');sEntrar(g.rut,g.cod)}else $('sLogin').classList.remove('hide')}
+})();
+</script>
+</body>
+</html>
