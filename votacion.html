@@ -72,11 +72,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;b
       <div class="grid">
         <label style="grid-column:1/-1">Título<input id="vTit" placeholder="Ej: Renovación de directiva 2027"></label>
         <label style="grid-column:1/-1">Explicación para los socios (opcional)<textarea id="vDes" style="min-height:70px" placeholder="Ej: Se eligen 3 cargos. Marca hasta 3 candidatos."></textarea></label>
-        <label>Opciones (una por línea)<textarea id="vOpc"></textarea></label>
+        <label>Opciones (una por línea)<textarea id="vOpc" style="min-height:240px"></textarea></label>
         <div>
           <label>¿Cuántas opciones puede marcar cada socio?<input id="vMax" type="number" min="1" value="1" inputmode="numeric"></label>
           <p class="note">Ejemplos rápidos:</p>
-          <div class="row"><button class="btn sm" type="button" id="pSiNo">Sí / No / Abstención</button><button class="btn sm" type="button" id="pCand">Lista de candidatos</button></div>
+          <div class="row"><button class="btn sm" type="button" id="pSiNo">Sí / No / Abstención</button><button class="btn sm" type="button" id="pCand">Lista de candidatos</button><button class="btn sm" type="button" id="pCarg">Por cargos</button></div>
+          <p class="note"><strong>Por cargos:</strong> escribe el cargo terminado en dos puntos y debajo sus candidatos. Si en un cargo se marca más de uno, ponlo entre paréntesis: «Directores (5):». Cada socio marcará por cargo.</p>
           <p class="note">Siempre existe la opción «Votar en blanco». El voto es secreto: se registra quién votó, pero no qué votó.</p>
         </div>
       </div>
@@ -122,8 +123,14 @@ const msg=(id,t,cls)=>{const m=$(id);m.textContent=t;m.className='msg'+(cls?' '+
 const LINK=location.origin+location.pathname+'?c='+encodeURIComponent(CLUB);
 async function copiar(t,btn){try{await navigator.clipboard.writeText(t);if(btn){const o=btn.textContent;btn.textContent='✔ Copiado';setTimeout(()=>btn.textContent=o,1500)}}catch(_){prompt('Copia este texto:',t)}}
 function tr(m){m=String(m||'');if(/invalid login credentials/i.test(m))return'Correo o clave incorrectos.';if(/failed to fetch|network/i.test(m))return'Sin conexión a internet.';return m}
-function barras(res,votantes,opciones){const ks=[...opciones,...Object.keys(res).filter(k=>!opciones.includes(k))];const tot=Math.max(votantes,1);
-  return ks.map(k=>{const n=res[k]||0,p=Math.round(n*1000/tot)/10;return`<div class="bar"><div class="t"><span>${esc(k)}</span><span>${n} voto${n===1?'':'s'} · ${p.toLocaleString('es-CL')}%</span></div><div class="f"><i style="width:${Math.min(p,100)}%"></i></div></div>`}).join('')}
+/* Cargos: en opciones, el título de un cargo se guarda como "§Cargo|n" (n = cuántos se marcan en ese cargo) */
+function grupos(v){const G=[];let g=null;for(const o of v.opciones){if(o[0]==='§'){const[c,n]=o.slice(1).split('|');g={cargo:c,max:+n||1,items:[]};G.push(g)}else{if(!g){g={cargo:'',max:v.max_sel,items:[]};G.push(g)}g.items.push({nom:o,val:g.cargo?g.cargo+': '+o:o})}}return G}
+function texto2ops(t){const ops=[];let cargos=0,max=0;for(let l of t.split('\n')){l=l.trim();if(!l)continue;if(/:$/.test(l)){const m=l.slice(0,-1).match(/^(.*?)\s*(?:\((\d+)\))?$/),n=Math.max(1,+(m[2]||1));ops.push('§'+m[1].trim()+'|'+n);cargos++;max+=n}else if(!ops.includes(l))ops.push(l)}return{ops,cargos,max}}
+function ops2texto(ops){return ops.map(o=>{if(o[0]!=='§')return o;const[c,n]=o.slice(1).split('|');return c+(+n>1?` (${n})`:'')+':'}).join('\n')}
+function barra(lab,n,tot){const p=Math.round(n*1000/Math.max(tot,1))/10;return`<div class="bar"><div class="t"><span>${esc(lab)}</span><span>${n} voto${n===1?'':'s'} · ${p.toLocaleString('es-CL')}%</span></div><div class="f"><i style="width:${Math.min(p,100)}%"></i></div></div>`}
+function barras(res,votantes,v){const G=grupos(v),vals=new Set(G.flatMap(g=>g.items.map(i=>i.val)));
+  return G.map(g=>(g.cargo?`<h3 style="margin:14px 0 0">${esc(g.cargo)}</h3>`:'')+g.items.map(i=>barra(i.nom,res[i.val]||0,votantes)).join('')).join('')+Object.keys(res).filter(k=>!vals.has(k)).map(k=>barra(k,res[k],votantes)).join('')}
+function actaTxt(res,v){const G=grupos(v),vals=new Set(G.flatMap(g=>g.items.map(i=>i.val)));return G.map(g=>(g.cargo?g.cargo+':\n':'')+g.items.map(i=>`- ${i.nom}: ${res[i.val]||0} voto(s)`).join('\n')).join('\n')+Object.keys(res).filter(k=>!vals.has(k)).map(k=>`\n- ${k}: ${res[k]} voto(s)`).join('')}
 
 if(CLUB==='BLUTACTICAL'){$('lEmb').classList.remove('hide');$('lWm').classList.remove('hide')}
 $('hSub').textContent=NOMCLUB+(ADMIN?' · Administración':'');document.title='Votación · '+NOMCLUB;
@@ -140,20 +147,22 @@ async function sEntrar(rut,cod){await listo;const{data,error}=await SB.rpc('vot_
 function sPintar(){const L=DATA.votaciones;
   if(!L.length){$('sList').innerHTML='<div class="panel"><h2>No hay votaciones abiertas</h2><p class="note">Cuando la administración abra una votación aparecerá aquí. Puedes volver a entrar más tarde.</p></div>';return}
   $('sList').innerHTML=L.map(v=>{const head=`<div class="row"><h2 style="margin:0">${esc(v.titulo)}</h2><span class="tag ${v.estado}">${v.estado==='abierta'?'Abierta':'Cerrada'}</span></div>${v.descripcion?`<p>${esc(v.descripcion)}</p>`:''}`;
-    if(v.estado==='cerrada')return`<div class="panel">${head}<p class="note">Resultado final · votaron ${v.votantes} de ${DATA.socios} socios${v.ya_voto?' · tú votaste':''}</p>${barras(v.resultados||{},v.votantes,v.opciones)}</div>`;
+    if(v.estado==='cerrada')return`<div class="panel">${head}<p class="note">Resultado final · votaron ${v.votantes} de ${DATA.socios} socios${v.ya_voto?' · tú votaste':''}</p>${barras(v.resultados||{},v.votantes,v)}</div>`;
     if(v.ya_voto)return`<div class="panel">${head}<p class="okc"><strong>✔ Tu voto ya quedó registrado.</strong></p><p class="note">Los resultados se mostrarán cuando se cierre la votación.</p></div>`;
-    const tipo=v.max_sel>1?'checkbox':'radio';
-    return`<div class="panel" data-v="${esc(v.id)}">${head}<p class="note">${v.max_sel>1?`Puedes marcar hasta ${v.max_sel} opciones.`:'Marca una opción.'}</p>
-      <div>${v.opciones.map(o=>`<label class="opc"><input type="${tipo}" name="o_${esc(v.id)}" value="${esc(o)}">${esc(o)}</label>`).join('')}</div>
+    const G=grupos(v),conC=G.some(g=>g.cargo);
+    return`<div class="panel" data-v="${esc(v.id)}">${head}<p class="note">${conC?'Marca tu preferencia en cada cargo.':v.max_sel>1?`Puedes marcar hasta ${v.max_sel} opciones.`:'Marca una opción.'}</p>
+      ${G.map(g=>`<div class="grp" data-max="${g.max}" data-cargo="${esc(g.cargo)}">${g.cargo?`<h3 style="margin:16px 0 0">${esc(g.cargo)}</h3><p class="note" style="margin:0">${g.max>1?`Marca hasta ${g.max}`:'Marca 1'}</p>`:''}${g.items.map(i=>`<label class="opc"><input type="checkbox" value="${esc(i.val)}">${esc(i.nom)}</label>`).join('')}</div>`).join('')}
       <div class="row" style="margin-top:12px"><button class="btn acc" data-votar type="button">Revisar mi voto</button><button class="btn" data-blanco type="button">Votar en blanco</button></div>
       <div class="conf hide panel" style="margin:12px 0 0;background:var(--chip)"></div><p class="msg"></p></div>`}).join('')}
+document.addEventListener('change',e=>{const g=e.target.closest('.grp');if(!g||!e.target.checked)return;const mx=+g.dataset.max,on=[...g.querySelectorAll('input:checked')];if(on.length<=mx)return;
+  if(mx===1)on.forEach(i=>{if(i!==e.target)i.checked=false});else{e.target.checked=false;const m=g.closest('[data-v]').querySelector('.msg');m.className='msg err';m.textContent=(g.dataset.cargo||'Aquí')+': puedes marcar hasta '+mx+'.'}});
 document.addEventListener('click',async e=>{const card=e.target.closest('[data-v]');if(!card)return;const v=DATA.votaciones.find(x=>x.id===card.dataset.v),m=card.querySelector('.msg'),c=card.querySelector('.conf');
   const sel=[...card.querySelectorAll('input:checked')].map(i=>i.value);
   if(e.target.matches('[data-votar],[data-blanco]')){const blanco=e.target.matches('[data-blanco]');
     if(!blanco&&!sel.length){m.className='msg err';m.textContent='Marca al menos una opción, o usa «Votar en blanco».';return}
     if(sel.length>v.max_sel){m.className='msg err';m.textContent=`Marcaste ${sel.length}; el máximo es ${v.max_sel}.`;return}
     m.textContent='';const elegido=blanco?[]:sel;c.dataset.sel=JSON.stringify(elegido);
-    c.innerHTML=`<h3>Confirma tu voto</h3><p>${elegido.length?elegido.map(esc).join(', '):'Voto en blanco'}</p><p class="note">Una vez enviado no se puede cambiar.</p><div class="row"><button class="btn ok" data-enviar type="button">Confirmar y enviar</button><button class="btn" data-volver type="button">Volver</button></div>`;c.classList.remove('hide');return}
+    c.innerHTML=`<h3>Confirma tu voto</h3><p>${elegido.length?elegido.map(esc).join('<br>'):'Voto en blanco'}</p><p class="note">Una vez enviado no se puede cambiar.</p><div class="row"><button class="btn ok" data-enviar type="button">Confirmar y enviar</button><button class="btn" data-volver type="button">Volver</button></div>`;c.classList.remove('hide');return}
   if(e.target.matches('[data-volver]')){c.classList.add('hide');return}
   if(e.target.matches('[data-enviar]')){e.target.disabled=true;m.className='msg';m.textContent='Enviando…';
     const{data,error}=await SB.rpc('vot_votar',{p_club:CLUB,p_rut:S.rut,p_codigo:S.cod,p_votacion:v.id,p_opciones:JSON.parse(c.dataset.sel)});
@@ -169,7 +178,7 @@ async function aEntrar(){await listo;const{data,error}=await SB.rpc('vot_es_admi
   $('aLogin').classList.add('hide');$('aApp').classList.remove('hide');$('lnk').value=LINK;await Promise.all([cargarV(),cargarS()])}
 async function cargarV(){const{data,error}=await SB.from('vot_votaciones').select('*').eq('club',CLUB).order('creada',{ascending:false});if(error)return $('vList').textContent='Error: '+error.message;V=data||[];pintarV();if(verId)await resultados(verId)}
 async function cargarS(){const{data,error}=await SB.from('vot_socios').select('*').eq('club',CLUB).order('nombre');if(error)return $('socTab').textContent='Error: '+error.message;SOC=data||[];pintarS()}
-function pintarV(){$('vList').innerHTML=V.length?V.map(v=>`<div class="row" style="border-bottom:1px solid var(--lin);padding:10px 0"><div style="flex:1 1 240px"><strong>${esc(v.titulo)}</strong> <span class="tag ${v.estado}">${{borrador:'Borrador',abierta:'Abierta',cerrada:'Cerrada'}[v.estado]}</span><br><span class="note">${v.opciones.length} opciones · hasta ${v.max_sel} por socio${v.abierta_en?' · abierta '+fFecha(v.abierta_en):''}${v.cerrada_en?' · cerrada '+fFecha(v.cerrada_en):''}</span></div>
+function pintarV(){$('vList').innerHTML=V.length?V.map(v=>`<div class="row" style="border-bottom:1px solid var(--lin);padding:10px 0"><div style="flex:1 1 240px"><strong>${esc(v.titulo)}</strong> <span class="tag ${v.estado}">${{borrador:'Borrador',abierta:'Abierta',cerrada:'Cerrada'}[v.estado]}</span><br><span class="note">${(G=>G.some(g=>g.cargo)?G.length+' cargos · '+G.reduce((a,g)=>a+g.items.length,0)+' candidatos':G[0].items.length+' opciones · hasta '+v.max_sel+' por socio')(grupos(v))}${v.abierta_en?' · abierta '+fFecha(v.abierta_en):''}${v.cerrada_en?' · cerrada '+fFecha(v.cerrada_en):''}</span></div>
   <div class="row">${v.estado==='borrador'?`<button class="btn sm" data-ed="${v.id}" type="button">Editar</button><button class="btn sm ok" data-est="abierta" data-id="${v.id}" type="button">Abrir votación</button>`:''}${v.estado==='abierta'?`<button class="btn sm" data-est="cerrada" data-id="${v.id}" type="button">Cerrar votación</button>`:''}${v.estado==='cerrada'?`<button class="btn sm" data-est="abierta" data-id="${v.id}" type="button">Reabrir</button>`:''}${v.estado!=='borrador'?`<button class="btn sm acc" data-ver="${v.id}" type="button">Resultados</button>`:''}<button class="btn sm" data-del="${v.id}" type="button">Borrar</button></div></div>`).join(''):'<p class="note">Aún no hay votaciones. Crea la primera arriba.</p>'}
 function pintarS(){const q=$('socQ').value.trim().toLowerCase(),qr=rutN(q),act=SOC.filter(s=>s.activo).length;$('socN').textContent=`(${act} activos)`;
   const L=SOC.filter(s=>!q||s.nombre.toLowerCase().includes(q)||(qr.length>2&&s.rut.includes(qr.replace(/-$/,''))));
@@ -180,25 +189,28 @@ async function resultados(id){verId=id;const v=V.find(x=>x.id===id);if(!v)return
   if(a.error||b.error)return;PART=a.data;VOTOS=b.data;const res={};VOTOS.forEach(x=>res[x.opcion]=(res[x.opcion]||0)+1);
   const act=SOC.filter(s=>s.activo),ya=new Set(PART.map(p=>p.rut)),falta=act.filter(s=>!ya.has(s.rut)),pct=act.length?Math.round(PART.length*1000/act.length)/10:0;
   $('rPanel').innerHTML=`<div class="row"><h2 style="margin:0">Resultados: ${esc(v.titulo)}</h2><span class="tag ${v.estado}">${v.estado==='abierta'?'Abierta · se actualiza sola':'Cerrada'}</span></div>
-    <div class="cols" style="margin-top:12px"><div><div class="big">${PART.length} <span style="font-size:20px">de ${act.length}</span></div><p class="note">socios votaron (${pct.toLocaleString('es-CL')}% de participación)</p>${barras(res,PART.length,v.opciones)}
+    <div class="cols" style="margin-top:12px"><div><div class="big">${PART.length} <span style="font-size:20px">de ${act.length}</span></div><p class="note">socios votaron (${pct.toLocaleString('es-CL')}% de participación)</p>${barras(res,PART.length,v)}
     <div class="row" style="margin-top:12px"><button class="btn sm acc" id="rActa" type="button">Copiar resumen para el acta</button></div></div>
     <div><h3>Ya votaron (${PART.length})</h3><p class="note">${PART.map(p=>esc(p.nombre)).join(' · ')||'Nadie todavía.'}</p><h3>Faltan (${falta.length})</h3><p class="note">${falta.map(s=>esc(s.nombre)).join(' · ')||'Votaron todos.'}</p></div></div>`;
   $('rPanel').classList.remove('hide');
-  $('rActa').onclick=e=>{const ks=[...v.opciones,...Object.keys(res).filter(k=>!v.opciones.includes(k))];copiar(`VOTACIÓN EN LÍNEA · ${NOMCLUB}\n${v.titulo}\n${v.descripcion?v.descripcion+'\n':''}Apertura: ${fFecha(v.abierta_en)}  Cierre: ${v.cerrada_en?fFecha(v.cerrada_en):'(aún abierta)'}\nSocios activos: ${act.length}. Votaron: ${PART.length} (${pct.toLocaleString('es-CL')}%).\nResultados:\n${ks.map(k=>`- ${k}: ${res[k]||0} voto(s)`).join('\n')}\nVoto secreto: el sistema registra quién votó, no qué votó.`,e.target)};
+  $('rActa').onclick=e=>{copiar(`VOTACIÓN EN LÍNEA · ${NOMCLUB}\n${v.titulo}\n${v.descripcion?v.descripcion+'\n':''}Apertura: ${fFecha(v.abierta_en)}  Cierre: ${v.cerrada_en?fFecha(v.cerrada_en):'(aún abierta)'}\nSocios activos: ${act.length}. Votaron: ${PART.length} (${pct.toLocaleString('es-CL')}%).\nResultados:\n${actaTxt(res,v)}\nVoto secreto: el sistema registra quién votó, no qué votó.`,e.target)};
   clearTimeout(timer);if(v.estado==='abierta')timer=setTimeout(()=>{if(verId===id)resultados(id)},10000)}
 function limpiarF(){editId=null;$('vTit').value=$('vDes').value=$('vOpc').value='';$('vMax').value=1;$('fvTit').textContent='Nueva votación';$('vGuardar').textContent='Guardar como borrador';$('vCancel').classList.add('hide')}
 $('pSiNo').onclick=()=>{$('vOpc').value='Sí, apruebo\nNo apruebo\nAbstención';$('vMax').value=1};
 $('pCand').onclick=()=>{if(!$('vOpc').value.trim()||/apruebo/.test($('vOpc').value))$('vOpc').value='Nombre candidato 1\nNombre candidato 2\nNombre candidato 3';$('vOpc').focus()};
+$('pCarg').onclick=()=>{$('vOpc').value='Presidente:\nNombre candidato\nVicepresidente:\nNombre candidato\nTesorero:\nNombre candidato\nDirectores (5):\nNombre director 1\nNombre director 2';$('vOpc').focus()};
 $('vCancel').onclick=()=>{limpiarF();msg('vMsg','')};
-$('vGuardar').onclick=async()=>{const t=$('vTit').value.trim(),ops=[...new Set($('vOpc').value.split('\n').map(x=>x.trim()).filter(Boolean))],mx=Math.max(1,parseInt($('vMax').value)||1);
-  if(!t)return msg('vMsg','Escribe el título.','err');if(ops.length<2)return msg('vMsg','Escribe al menos 2 opciones, una por línea.','err');if(ops.some(o=>/^en blanco$/i.test(o)))return msg('vMsg','No agregues «En blanco»: esa opción ya existe siempre.','err');if(mx>ops.length)return msg('vMsg','El máximo a marcar no puede ser mayor que el número de opciones.','err');
+$('vGuardar').onclick=async()=>{const t=$('vTit').value.trim(),P=texto2ops($('vOpc').value),ops=P.ops,mx=P.cargos?P.max:Math.max(1,parseInt($('vMax').value)||1);
+  if(!t)return msg('vMsg','Escribe el título.','err');
+  if(P.cargos){if(ops[0][0]!=='§')return msg('vMsg','La primera línea debe ser un cargo terminado en dos puntos, por ejemplo «Presidente:».','err');const G=grupos({opciones:ops,max_sel:mx}),vac=G.find(g=>!g.items.length);if(vac)return msg('vMsg','El cargo «'+vac.cargo+'» no tiene candidatos debajo.','err');if(ops.some(o=>/^en blanco$/i.test(o)))return msg('vMsg','No agregues «En blanco»: esa opción ya existe siempre.','err')}
+  else if(ops.length<2)return msg('vMsg','Escribe al menos 2 opciones, una por línea.','err');if(ops.some(o=>/^en blanco$/i.test(o)))return msg('vMsg','No agregues «En blanco»: esa opción ya existe siempre.','err');if(!P.cargos&&mx>ops.length)return msg('vMsg','El máximo a marcar no puede ser mayor que el número de opciones.','err');
   const r={club:CLUB,titulo:t,descripcion:$('vDes').value.trim(),opciones:ops,max_sel:mx};msg('vMsg','Guardando…');
   const{error}=editId?await SB.from('vot_votaciones').update(r).eq('id',editId):await SB.from('vot_votaciones').insert(r);
   if(error)return msg('vMsg','No se pudo guardar: '+error.message,'err');limpiarF();msg('vMsg','✔ Guardada como borrador. Revísala y aprieta «Abrir votación» cuando corresponda.','okc');await cargarV()};
 document.addEventListener('click',async e=>{const d=e.target.dataset||{};
   if(d.tab){document.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-pressed',b===e.target);$(b.dataset.tab).classList.toggle('hide',b!==e.target)});return}
   if(d.copy){copiar($(d.copy).value,e.target);return}
-  if(d.ed){const v=V.find(x=>x.id===d.ed);editId=v.id;$('vTit').value=v.titulo;$('vDes').value=v.descripcion;$('vOpc').value=v.opciones.join('\n');$('vMax').value=v.max_sel;$('fvTit').textContent='Editar votación';$('vGuardar').textContent='Guardar cambios';$('vCancel').classList.remove('hide');$('vTit').scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(d.ed){const v=V.find(x=>x.id===d.ed);editId=v.id;$('vTit').value=v.titulo;$('vDes').value=v.descripcion;$('vOpc').value=ops2texto(v.opciones);$('vMax').value=v.max_sel;$('fvTit').textContent='Editar votación';$('vGuardar').textContent='Guardar cambios';$('vCancel').classList.remove('hide');$('vTit').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(d.est){const v=V.find(x=>x.id===d.id),abrir=d.est==='abierta';if(!confirm(abrir?`¿Abrir «${v.titulo}»? Desde ahora los socios podrán votar y ya no se podrán cambiar las opciones.`:`¿Cerrar «${v.titulo}»? Nadie más podrá votar y los socios verán el resultado.`))return;
     const r={estado:d.est};if(abrir&&!v.abierta_en)r.abierta_en=new Date().toISOString();if(!abrir)r.cerrada_en=new Date().toISOString();else r.cerrada_en=null;
     const{error}=await SB.from('vot_votaciones').update(r).eq('id',v.id);if(error)return alert('No se pudo cambiar: '+error.message);verId=v.id;await cargarV();return}
