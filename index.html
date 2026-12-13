@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 08-12-2026 · 21:15</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 12-12-2026 · 21:50</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -394,12 +394,26 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
       <label id="pgCtaL">Pagado desde<select id="pgCta"></select></label>
       <label>Fecha del pago<input id="pgFec" type="date"></label>
       <label>Buscar (proveedor, cliente, RUT o folio)<input id="pgQ" placeholder="Escribe para filtrar"></label>
+      <label>Año de la factura<select id="pgY"><option value="">Todos</option></select></label>
+      <label>Mes de la factura<select id="pgM"><option value="">Todos</option><option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option><option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option><option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select></label>
     </div>
     <div class="kpis" id="pgKpi" style="margin-top:12px"></div>
     <div class="row" style="margin:6px 0"><button class="btn alt" id="pgAll" type="button">Marcar todas las que se ven</button><button class="btn alt" id="pgNone" type="button">Desmarcar</button></div>
     <div class="scroll"><table id="tPg"></table></div>
     <div class="row" style="margin-top:10px"><button class="btn acc" id="pgOk" type="button" disabled>Registrar</button><span class="msg" id="pgMsg" style="margin:0"></span></div>
     <p class="note" style="margin-top:8px">Cada factura se paga completa. Las notas de crédito no aparecen aquí: si un proveedor te dio una nota de crédito, descuéntala del pago con un asiento manual.</p>
+  </div>
+  <div class="panel">
+    <h2>Pagar o cobrar mes a mes (centralizado)</h2>
+    <p class="note">Toma todas las facturas que se ven en la lista de arriba (acótalas con Año, Mes o el buscador) y registra el pago o cobro de cada mes con fecha del <b>último día de ese mes</b>, desde la cuenta elegida arriba. Las notas de crédito se aplican en su mismo mes. Primero ves el resumen por mes y después confirmas.</p>
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn alt" id="pgMesVer" type="button">Ver resumen mes a mes</button><button class="btn acc hide" id="pgMesOk" type="button">Registrar todos los meses</button><span class="msg" id="pgMesMsg" style="margin:0"></span></div>
+    <div class="scroll" style="margin-top:8px"><table id="tPgMes"></table></div>
+  </div>
+  <div class="panel">
+    <h2>Importar pagos o cobros desde Excel</h2>
+    <p class="note">Para registrar de una vez los pagos o cobros que ya tienes identificados (por ejemplo, conciliados con la cartola). El archivo necesita las columnas <b>Folio</b>, <b>RUT</b> y <b>Fecha de pago</b> (o "Fecha de cobro"); la columna <b>Tipo</b> (33, 34, 61…) es opcional. Usa lo elegido arriba: compras o ventas, y la cuenta. Cada factura queda pagada completa con la fecha del archivo. Primero ves cuántas encontró y después confirmas.</p>
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><label class="btn" style="display:inline-block;color:var(--bg);cursor:pointer">Elegir archivo<input id="fPgImp" type="file" accept=".csv,.xlsx,.xls" class="hide"></label><button class="btn acc hide" id="pgImpOk" type="button">Registrar las encontradas</button><span class="msg" id="pgImpMsg" style="margin:0"></span></div>
+    <div class="scroll" style="margin-top:8px"><table id="tPgImp"></table></div>
   </div>
   <div class="panel">
     <h2 id="pgHist">Pagos y cobros registrados aquí</h2>
@@ -3179,23 +3193,64 @@ let pnRz;addEventListener('resize',()=>{clearTimeout(pnRz);pnRz=setTimeout(()=>{
 /* ---------- pagar y cobrar facturas ---------- */
 const pgSel=new Set();
 function pgPend(k){const pg=pagados();return S[k].filter(d=>(d.s===1||(d.s===-1&&[60,61,112].includes(d.tipo)))&&!d.res&&+d.total>0&&!pg.has(dkey(k,d))).sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:0)}
+function pgVis(k,P){const q=norm($('pgQ').value),yy=$('pgY').value,mm=$('pgM').value;return (P||pgPend(k)).filter(d=>(!q||norm([d.raz,d.rut,d.folio].join(' ')).includes(q))&&(!yy||d.fecha.slice(0,4)===yy)&&(!mm||d.fecha.slice(5,7)===mm))}
 function renderPagos(e){const k=$('pgK').value,cs=[...ctasCaja()].filter(c=>S.plan.some(p=>p.c===c)),sc=$('pgCta'),v0=sc.value||S.lastCta||cs.find(c=>/banco/i.test(nom(c)))||cs[0]||'';
   sc.innerHTML=cs.length?cs.map(c=>`<option value="${esc(c)}">${esc(c+' '+nom(c))}</option>`).join(''):'<option value="">Crea en tu plan una cuenta de Caja o Banco</option>';if(cs.includes(v0))sc.value=v0;
   $('pgCtaL').firstChild.textContent=k==='compras'?'Pagado desde':'Depositado en';$('pgOk').textContent=k==='compras'?'Registrar pago':'Registrar cobro';if(!$('pgFec').value)$('pgFec').value=new Date().toISOString().slice(0,10);
-  const q=norm($('pgQ').value),P=pgPend(k),V=P.filter(d=>!q||norm([d.raz,d.rut,d.folio].join(' ')).includes(q)),keys=new Set(P.map(d=>dkey(k,d)));[...pgSel].forEach(x=>{if(!keys.has(x))pgSel.delete(x)});
+  const P=pgPend(k),V=pgVis(k,P),keys=new Set(P.map(d=>dkey(k,d)));[...pgSel].forEach(x=>{if(!keys.has(x))pgSel.delete(x)});
+  {const sy=$('pgY'),cur=sy.value,ys=[...new Set(P.map(d=>d.fecha.slice(0,4)))].sort();sy.innerHTML='<option value="">Todos</option>'+ys.map(y=>`<option${y===cur?' selected':''}>${y}</option>`).join('');if(cur&&!ys.includes(cur))sy.value=''}
   const hoy=new Date(),dias=d=>Math.floor((hoy-new Date(d.fecha))/864e5),tot=P.reduce((s,d)=>s+d.total*d.s,0),selT=P.filter(d=>pgSel.has(dkey(k,d))).reduce((s,d)=>s+d.total*d.s,0);
   $('pgKpi').innerHTML=`<div class="kpi"><span>${k==='compras'?'Facturas por pagar':'Facturas por cobrar'}</span><strong>${P.length}</strong></div><div class="kpi"><span>Saldo pendiente</span><strong>$${fmt(tot)}</strong></div><div class="kpi"><span>Marcadas</span><strong>${pgSel.size} · $${fmt(selT)}</strong></div>`;
   $('tPg').innerHTML=V.length?`<thead><tr><th></th><th>Fecha</th><th>Tipo</th><th>Folio</th><th>RUT</th><th>${k==='compras'?'Proveedor':'Cliente'}</th><th class="n">Días</th><th class="n">Total</th></tr></thead><tbody>`+V.map(d=>{const key=dkey(k,d);return`<tr><td><input type="checkbox" data-pg="${esc(key)}" ${pgSel.has(key)?'checked':''} style="width:22px;min-height:22px;margin:0"></td><td>${d.fecha}</td><td>${d.tipo}</td><td>${esc(String(d.folio))}</td><td>${esc(d.rut)}</td><td>${esc(d.raz||'')}</td><td class="n${dias(d)>90?' neg':''}">${dias(d)}</td><td class="n"${d.s<0?' style="color:var(--acc)"':''}>${d.s<0?'−'+fmt(d.total)+'<div class="note">nota de crédito: descuenta</div>':fmt(d.total)}</td></tr>`}).join('')+'</tbody>':`<tbody><tr><td class="note">${P.length?'Ninguna factura calza con la búsqueda.':(k==='compras'?'No hay facturas de compra pendientes de pago.':'No hay facturas de venta pendientes de cobro.')}</td></tr></tbody>`;
   const ok=$('pgOk');ok.disabled=!pgSel.size||!sc.value;if(pgSel.size)ok.textContent+=` de ${pgSel.size} factura${pgSel.size>1?'s':''} por $${fmt(selT)}`;
   const H=(S.banco||[]).filter(b=>b.manual&&b.m).sort((a,b)=>a.fecha<b.fecha?1:-1);
   $('tPgH').innerHTML=H.length?'<thead><tr><th>Fecha</th><th>Tipo</th><th>Documento</th><th>Cuenta</th><th class="n">Monto</th><th></th></tr></thead><tbody>'+H.slice(0,300).map(b=>`<tr><td>${b.fecha}</td><td>${b.abono?'Cobro':'Pago'}</td><td>${esc(b.desc)}</td><td>${esc(b.cta+' '+nom(b.cta))}</td><td class="n">${fmt(b.abono||b.cargo)}</td><td><button class="btn alt" data-pgdel="${esc(b.id)}" style="min-height:34px;padding:3px 10px">Quitar</button></td></tr>`).join('')+'</tbody>':'<tbody><tr><td class="note">Aún no registras pagos ni cobros desde aquí.</td></tr></tbody>'}
-$('pgK').addEventListener('change',()=>{pgSel.clear();render()});['pgQ'].forEach(i=>$(i).addEventListener('input',()=>render()));$('pgCta').addEventListener('change',()=>{S.lastCta=$('pgCta').value;render()});
+$('pgK').addEventListener('change',()=>{pgSel.clear();pgLimpiar();render()});['pgQ'].forEach(i=>$(i).addEventListener('input',()=>{pgLimpiar(1);render()}));['pgY','pgM'].forEach(i=>$(i).addEventListener('change',()=>{pgLimpiar(1);render()}));$('pgCta').addEventListener('change',()=>{S.lastCta=$('pgCta').value;render()});
 $('tPg').addEventListener('change',e=>{const x=e.target.dataset.pg;if(!x)return;e.target.checked?pgSel.add(x):pgSel.delete(x);render()});
 $('pgAll').addEventListener('click',()=>{document.querySelectorAll('#tPg [data-pg]').forEach(c=>pgSel.add(c.dataset.pg));render()});$('pgNone').addEventListener('click',()=>{pgSel.clear();render()});
 $('pgOk').addEventListener('click',()=>{const k=$('pgK').value,cta=$('pgCta').value,f=$('pgFec').value,msg=$('pgMsg');msg.className='msg';if(!cta||!f){msg.className='msg err';msg.textContent='Elige la cuenta y la fecha del pago.';return}
   const docs=pgPend(k).filter(d=>pgSel.has(dkey(k,d)));const neto=docs.reduce((x,d)=>x+d.total*d.s,0);if(neto<0&&!docs.some(d=>d.s>0)){}const antes=docs.filter(d=>d.fecha>f);if(antes.length){msg.className='msg err';msg.textContent=`La fecha del pago es anterior a ${antes.length} factura(s) (por ejemplo la N° ${antes[0].folio} del ${antes[0].fecha}). Revisa la fecha.`;return}
   S.banco=S.banco||[];let t=0;docs.forEach((d,i)=>{const amt=Math.round(d.total*d.s);t+=amt;S.banco.push({id:Date.now()+'-p'+i,cta,fecha:f,desc:(d.s<0?`Aplica nota de crédito N° ${d.folio} ${d.raz||d.rut}`:`${k==='compras'?'Pago':'Cobro'} factura N° ${d.folio} ${d.raz||d.rut}`).slice(0,120),doc:String(d.folio),cargo:k==='compras'?amt:0,abono:k==='ventas'?amt:0,m:dkey(k,d),manual:true})});
   pgSel.clear();S.emp.per=f.slice(0,4);msg.textContent=`Listo: ${docs.length} ${k==='compras'?'pago':'cobro'}${docs.length>1?'s':''} por $${fmt(t)} registrado${docs.length>1?'s':''} el ${f} en ${nom(cta)}.`;aviso(k==='compras'?'Facturas pagadas.':'Facturas cobradas.',true);save();render()});
+
+/* ---------- pagar o cobrar mes a mes (centralizado) e importar pagos desde Excel ---------- */
+let pgMesPrev=null,pgImpPrev=null;
+function pgLimpiar(soloMes){pgMesPrev=null;$('tPgMes').innerHTML='';$('pgMesOk').classList.add('hide');$('pgMesMsg').textContent='';if(soloMes)return;pgImpPrev=null;$('tPgImp').innerHTML='';$('pgImpOk').classList.add('hide');$('pgImpMsg').textContent=''}
+const pgFinMes=f=>new Date(Date.UTC(+f.slice(0,4),+f.slice(5,7),0)).toISOString().slice(0,10);
+const pgMesN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+function pgRegistrar(k,cta,lista,glosa){S.banco=S.banco||[];let t=0;const base=Date.now();lista.forEach(([d,f],i)=>{const amt=Math.round(d.total*d.s);t+=amt;S.banco.push({id:base+'-'+glosa+i,cta,fecha:f,desc:(d.s<0?`Aplica nota de crédito N° ${d.folio} ${d.raz||d.rut}`:`${k==='compras'?'Pago':'Cobro'} factura N° ${d.folio} ${d.raz||d.rut}`).slice(0,120),doc:String(d.folio),cargo:k==='compras'?amt:0,abono:k==='ventas'?amt:0,m:dkey(k,d),manual:true})});pgSel.clear();return t}
+$('pgMesVer').addEventListener('click',()=>{const k=$('pgK').value,cta=$('pgCta').value,msg=$('pgMesMsg');msg.className='msg';pgLimpiar(1);
+  if(!cta){msg.className='msg err';msg.textContent='Elige arriba la cuenta (Caja o Banco).';return}
+  const V=pgVis(k);if(!V.length){msg.className='msg err';msg.textContent='No hay facturas pendientes en la lista de arriba.';return}
+  const G={};V.forEach(d=>{const m=d.fecha.slice(0,7);const g=G[m]=G[m]||{n:0,nc:0,t:0};d.s<0?g.nc++:g.n++;g.t+=d.total*d.s});
+  const ms=Object.keys(G).sort();let tt=0;
+  $('tPgMes').innerHTML='<thead><tr><th>Mes</th><th>Fecha que se registra</th><th class="n">Facturas</th><th class="n">Notas de crédito</th><th class="n">Total</th></tr></thead><tbody>'+ms.map(m=>{const g=G[m];tt+=g.t;return`<tr><td>${pgMesN[+m.slice(5,7)-1]} ${m.slice(0,4)}</td><td>${pgFinMes(m+'-01')}</td><td class="n">${g.n}</td><td class="n">${g.nc||''}</td><td class="n">${fmt(g.t)}</td></tr>`}).join('')+`<tr><td><b>Total</b></td><td></td><td class="n"><b>${V.filter(d=>d.s>0).length}</b></td><td class="n"><b>${V.filter(d=>d.s<0).length||''}</b></td><td class="n"><b>${fmt(tt)}</b></td></tr></tbody>`;
+  pgMesPrev={k,cta,keys:new Set(V.map(d=>dkey(k,d)))};const ok=$('pgMesOk');ok.classList.remove('hide');ok.textContent=`Registrar ${ms.length} mes${ms.length>1?'es':''} (${V.length} documentos) en ${nom(cta)}`;
+  msg.textContent='Revisa el resumen y confirma.'});
+$('pgMesOk').addEventListener('click',()=>{const P=pgMesPrev,msg=$('pgMesMsg');if(!P)return;if(P.k!==$('pgK').value||P.cta!==$('pgCta').value){pgLimpiar(1);msg.className='msg err';msg.textContent='Cambiaste el tipo o la cuenta: vuelve a ver el resumen.';return}
+  const docs=pgPend(P.k).filter(d=>P.keys.has(dkey(P.k,d)));const t=pgRegistrar(P.k,P.cta,docs.map(d=>[d,pgFinMes(d.fecha)]),'pm');const n=docs.length;
+  pgLimpiar(1);msg.className='msg';msg.textContent=`Listo: ${n} documento${n>1?'s':''} por $${fmt(t)} registrado${n>1?'s':''} mes a mes en ${nom(P.cta)}.`;aviso(P.k==='compras'?'Facturas pagadas mes a mes.':'Facturas cobradas mes a mes.',true);save();render()});
+$('fPgImp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const k=$('pgK').value,cta=$('pgCta').value,msg=$('pgImpMsg');pgLimpiar();msg.className='msg';
+  if(!cta){msg.className='msg err';msg.textContent='Elige arriba la cuenta (Caja o Banco).';return}
+  try{const rows=await readRows(f);const hi=rows.findIndex(r=>r.some(v=>norm(v).includes('folio')));if(hi<0)throw new Error('No encontré la columna "Folio" en el archivo.');
+    const H=rows[hi].map(norm),ix=rx=>H.findIndex(h=>rx.test(h)),cF=ix(/folio|numero/),cR=ix(/rut/),cD=ix(/fecha/),cT=ix(/^tipo/);
+    if(cR<0||cD<0)throw new Error('El archivo necesita las columnas Folio, RUT y Fecha de pago.');
+    const P=pgPend(k),idx={};P.forEach(d=>{const kk=String(d.folio).replace(/^0+/,'')+'|'+rutN(d.rut);(idx[kk]=idx[kk]||[]).push(d)});
+    const todos={};S[k].forEach(d=>{todos[String(d.folio).replace(/^0+/,'')+'|'+rutN(d.rut)]=1});
+    const enc=new Map(),no=[];let ya=0,mal=0;
+    rows.slice(hi+1).forEach(r=>{const fo=String(r[cF]??'').trim().replace(/\.0$/,'').replace(/^0+/,''),ru=rutN(r[cR]);if(!fo||!ru)return;const fe=fecha(r[cD]);if(!/^\d{4}-\d{2}-\d{2}$/.test(fe)){mal++;return}
+      const tp=cT>=0?+String(r[cT]).replace(/\D/g,''):0;let c=(idx[fo+'|'+ru]||[]);if(tp)c=c.filter(d=>+d.tipo===tp);
+      if(!c.length){todos[fo+'|'+ru]?ya++:no.push([fo,r[cR],fe]);return}c.forEach(d=>{const kk=dkey(k,d),prev=enc.get(kk);if(!prev||fe>prev[1])enc.set(kk,[d,fe])})});
+    const L=[...enc.values()].sort((a,b)=>a[1]<b[1]?-1:1),tt=L.reduce((s,[d])=>s+d.total*d.s,0),antes=L.filter(([d,fe])=>fe<d.fecha).length;
+    pgImpPrev={k,cta,L};
+    $('tPgImp').innerHTML=(L.length?'<thead><tr><th>Fecha de pago</th><th>Folio</th><th>RUT</th><th>'+(k==='compras'?'Proveedor':'Cliente')+'</th><th>Fecha factura</th><th class="n">Total</th></tr></thead><tbody>'+L.slice(0,300).map(([d,fe])=>`<tr><td>${fe}</td><td>${esc(String(d.folio))}</td><td>${esc(d.rut)}</td><td>${esc(d.raz||'')}</td><td${fe<d.fecha?' class="neg"':''}>${d.fecha}</td><td class="n">${fmt(d.total*d.s)}</td></tr>`).join('')+(L.length>300?`<tr><td colspan="6" class="note">… y ${L.length-300} más</td></tr>`:'')+'</tbody>':'')+
+      (no.length?'<tbody><tr><td colspan="6"><b>No encontradas entre las pendientes</b> (revisa folio y RUT): '+no.slice(0,40).map(x=>esc(x[0]+' · '+x[1])).join(', ')+(no.length>40?` y ${no.length-40} más`:'')+'</td></tr></tbody>':'');
+    const ok=$('pgImpOk');if(L.length){ok.classList.remove('hide');ok.textContent=`Registrar ${L.length} ${k==='compras'?'pagos':'cobros'} por $${fmt(tt)} en ${nom(cta)}`}
+    msg.textContent=`Encontradas ${L.length} facturas pendientes.`+(ya?` ${ya} ya estaban pagadas.`:'')+(no.length?` ${no.length} no encontradas.`:'')+(mal?` ${mal} filas con fecha no válida.`:'')+(antes?` Ojo: ${antes} con fecha de pago anterior a la factura (marcadas en rojo).`:'')}
+  catch(err){msg.className='msg err';msg.textContent=err.message}});
+$('pgImpOk').addEventListener('click',()=>{const P=pgImpPrev,msg=$('pgImpMsg');if(!P)return;if(P.k!==$('pgK').value||P.cta!==$('pgCta').value){pgLimpiar();msg.className='msg err';msg.textContent='Cambiaste el tipo o la cuenta: vuelve a elegir el archivo.';return}
+  const pend=new Set(pgPend(P.k).map(d=>dkey(P.k,d))),L=P.L.filter(([d])=>pend.has(dkey(P.k,d)));const t=pgRegistrar(P.k,P.cta,L,'pi');
+  pgLimpiar();msg.className='msg';msg.textContent=`Listo: ${L.length} ${P.k==='compras'?'pagos':'cobros'} por $${fmt(t)} registrados en ${nom(P.cta)}.`;aviso('Pagos importados.',true);save();render()});
 $('tPgH').addEventListener('click',e=>{const b=e.target.closest('[data-pgdel]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='¿Seguro?';setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='Quitar'}},3000);return}
   S.banco=(S.banco||[]).filter(x=>x.id!==b.dataset.pgdel);$('pgMsg').className='msg';$('pgMsg').textContent='Pago quitado: la factura volvió a quedar pendiente.';save();render()});
 /* ---------- foliador de libros oficiales ---------- */
