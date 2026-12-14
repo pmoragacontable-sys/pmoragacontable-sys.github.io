@@ -27,6 +27,11 @@ textarea{min-height:110px;resize:vertical}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;border-bottom:1px solid var(--lin);text-align:left;vertical-align:middle}th{color:var(--mut);font-size:12px}
 .scroll{overflow-x:auto}code{font-size:15px;font-weight:700;letter-spacing:.08em}.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:600px){.cols{grid-template-columns:1fr}header h1{font-size:19px}header .emb{width:64px}header .wm{width:190px}}
+#inf{display:none}
+@media print{body>*:not(#inf){display:none!important}#inf{display:block;color:#000;background:#fff;font:11pt/1.45 system-ui,"Segoe UI",Roboto,sans-serif}@page{size:letter;margin:16mm}}
+#inf .ih{display:flex;align-items:center;gap:14px;border-bottom:3px solid #1f4e8c;padding-bottom:8px;margin-bottom:12px}#inf .ih img.e{width:70px}#inf .ih img.w{width:230px;display:block}
+#inf h1{font-size:17pt;margin:6px 0 2px;color:#1f4e8c}#inf h2{font-size:13pt;margin:16px 0 6px;color:#1f4e8c;break-after:avoid}#inf table{width:100%;border-collapse:collapse;margin:4px 0 8px;break-inside:auto}#inf th,#inf td{border:1px solid #999;padding:4px 7px;text-align:left;font-size:10.5pt}#inf th{background:#e8edf5}#inf td.n{text-align:right;white-space:nowrap}#inf tr{break-inside:avoid}#inf .mx{font-weight:700}
+#inf .fir{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin-top:56px;break-inside:avoid}#inf .fir div{border-top:1px solid #000;padding-top:4px;text-align:center;font-size:10pt}#inf .pie{margin-top:18px;font-size:9pt;color:#444}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -107,6 +112,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;b
 </section>
 <p class="msg err" id="gErr"></p>
 </main>
+<div id="inf"></div>
 
 <script>
 (()=>{'use strict';
@@ -190,11 +196,25 @@ async function resultados(id){verId=id;const v=V.find(x=>x.id===id);if(!v)return
   const act=SOC.filter(s=>s.activo),ya=new Set(PART.map(p=>p.rut)),falta=act.filter(s=>!ya.has(s.rut)),pct=act.length?Math.round(PART.length*1000/act.length)/10:0;
   $('rPanel').innerHTML=`<div class="row"><h2 style="margin:0">Resultados: ${esc(v.titulo)}</h2><span class="tag ${v.estado}">${v.estado==='abierta'?'Abierta · se actualiza sola':'Cerrada'}</span></div>
     <div class="cols" style="margin-top:12px"><div><div class="big">${PART.length} <span style="font-size:20px">de ${act.length}</span></div><p class="note">socios votaron (${pct.toLocaleString('es-CL')}% de participación)</p>${barras(res,PART.length,v)}
-    <div class="row" style="margin-top:12px"><button class="btn sm acc" id="rActa" type="button">Copiar resumen para el acta</button></div></div>
+    <div class="row" style="margin-top:12px"><button class="btn sm ok" id="rInf" type="button">Imprimir informe / Guardar PDF</button><button class="btn sm acc" id="rActa" type="button">Copiar resumen para el acta</button></div></div>
     <div><h3>Ya votaron (${PART.length})</h3><p class="note">${PART.map(p=>esc(p.nombre)).join(' · ')||'Nadie todavía.'}</p><h3>Faltan (${falta.length})</h3><p class="note">${falta.map(s=>esc(s.nombre)).join(' · ')||'Votaron todos.'}</p></div></div>`;
   $('rPanel').classList.remove('hide');
   $('rActa').onclick=e=>{copiar(`VOTACIÓN EN LÍNEA · ${NOMCLUB}\n${v.titulo}\n${v.descripcion?v.descripcion+'\n':''}Apertura: ${fFecha(v.abierta_en)}  Cierre: ${v.cerrada_en?fFecha(v.cerrada_en):'(aún abierta)'}\nSocios activos: ${act.length}. Votaron: ${PART.length} (${pct.toLocaleString('es-CL')}%).\nResultados:\n${actaTxt(res,v)}\nVoto secreto: el sistema registra quién votó, no qué votó.`,e.target)};
+  $('rInf').onclick=()=>{informe(v,res,act);window.print()};
   clearTimeout(timer);if(v.estado==='abierta')timer=setTimeout(()=>{if(verId===id)resultados(id)},10000)}
+function informe(v,res,act){const G=grupos(v),vals=new Set(G.flatMap(g=>g.items.map(i=>i.val))),tot=PART.length,pc=n=>(Math.round(n*1000/Math.max(tot,1))/10).toLocaleString('es-CL')+'%';
+  const tabla=g=>{const ns=g.items.map(i=>res[i.val]||0),orden=[...ns].sort((a,b)=>b-a),corte=orden[Math.min(g.max,orden.length)-1]||0;
+    return`${g.cargo?`<h2>${esc(g.cargo)}</h2>`:'<h2>Resultados</h2>'}<table><tr><th>Candidato / opción</th><th style="width:22%">Votos</th><th style="width:22%">% de votantes</th></tr>${g.items.map((i,k)=>`<tr class="${ns[k]>0&&ns[k]>=corte?'mx':''}"><td>${esc(i.nom)}${ns[k]>0&&ns[k]>=corte?' ★':''}</td><td class="n">${ns[k]}</td><td class="n">${pc(ns[k])}</td></tr>`).join('')}</table>`};
+  const otros=Object.keys(res).filter(k=>!vals.has(k));
+  $('inf').innerHTML=`<div class="ih">${LOGO?`<img class="e" alt="" src="${$('lEmb').src}"><div><img class="w" alt="Bluetactical" src="${$('lWm').src}">`:'<div>'}<h1>Informe de votación en línea</h1><div>${esc(NOMCLUB)}</div></div></div>
+  <table><tr><th style="width:34%">Votación</th><td>${esc(v.titulo)}</td></tr>${v.descripcion?`<tr><th>Explicación</th><td>${esc(v.descripcion)}</td></tr>`:''}<tr><th>Estado</th><td>${v.estado==='cerrada'?'Cerrada':'Abierta (resultado parcial)'}</td></tr><tr><th>Apertura</th><td>${esc(fFecha(v.abierta_en))}</td></tr><tr><th>Cierre</th><td>${v.cerrada_en?esc(fFecha(v.cerrada_en)):'—'}</td></tr>
+  <tr><th>Socios habilitados (activos)</th><td>${act.length}</td></tr><tr><th>Socios que votaron</th><td>${tot} (${(act.length?Math.round(tot*1000/act.length)/10:0).toLocaleString('es-CL')}% de participación)</td></tr><tr><th>Socios que no votaron</th><td>${Math.max(act.length-tot,0)}</td></tr></table>
+  ${G.map(tabla).join('')}${otros.length?`<h2>Votos en blanco</h2><table>${otros.map(k=>`<tr><td>${esc(k)}</td><td class="n" style="width:22%">${res[k]}</td><td class="n" style="width:22%">${pc(res[k])}</td></tr>`).join('')}</table>`:''}
+  <p style="font-size:9.5pt">★ Mayor votación en el cargo${G.some(g=>g.max>1)?' (en cargos con varios cupos, los más votados hasta completar los cupos; los empates se marcan todos)':''}. Los porcentajes se calculan sobre los socios que votaron.</p>
+  <h2>Socios que votaron (${tot})</h2><table><tr><th style="width:8%">N°</th><th>Nombre</th><th style="width:30%">Fecha y hora</th></tr>${PART.map((p,k)=>`<tr><td class="n">${k+1}</td><td>${esc(p.nombre)}</td><td>${esc(fFecha(p.fecha))}</td></tr>`).join('')}</table>
+  <p style="font-size:9.5pt">Voto secreto: el sistema registra qué socios votaron, pero no qué votó cada uno. Cada socio votó una sola vez con su RUT y su código personal.</p>
+  <div class="fir"><div>Presidente</div><div>Secretario</div><div>Ministro de fe</div></div>
+  <p class="pie">Informe emitido el ${esc(new Date().toLocaleString('es-CL',{dateStyle:'long',timeStyle:'short'}))} desde Votación en línea.</p>`}
 function limpiarF(){editId=null;$('vTit').value=$('vDes').value=$('vOpc').value='';$('vMax').value=1;$('fvTit').textContent='Nueva votación';$('vGuardar').textContent='Guardar como borrador';$('vCancel').classList.add('hide')}
 $('pSiNo').onclick=()=>{$('vOpc').value='Sí, apruebo\nNo apruebo\nAbstención';$('vMax').value=1};
 $('pCand').onclick=()=>{if(!$('vOpc').value.trim()||/apruebo/.test($('vOpc').value))$('vOpc').value='Nombre candidato 1\nNombre candidato 2\nNombre candidato 3';$('vOpc').focus()};
