@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 15-12-2026 · 19:40</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 15-12-2026 · 20:05</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -1969,6 +1969,7 @@ function rpAsientos(r){const P=((S.remPago||{}).m||{})[r.per];if(!P)return[];con
 function fpFecha(ym){const FP=S.f29Pago||{},n=ymAdd(ym,1),u=ultimoDia(n);return n+'-'+String(Math.min(+(FP.dia||20),+u.slice(8))).padStart(2,'0')}
 function fpLineas(ym){let F;try{F=cadenaF29()[ym]}catch(e){}if(!F)return{ls:[],tot:0};const cf=rc('f29'),ci=rc('ivaP')||cf,por={};if(!cf)return{ls:[],tot:0,sinCta:1};
   asientoIVA(ym,F).filter(l=>l.c===cf||l.c===ci).forEach(l=>{por[l.c]=(por[l.c]||0)+l.h-l.d});Object.keys(por).forEach(c=>{if(por[c]<=0)delete por[c]});
+  if(F[756]&&F[755]){const k=por[ci]!=null?ci:cf;por[k]=(por[k]||0)-F[755];if(por[k]<=0)delete por[k]}
   if(F[780])por[ci]=(por[ci]||0)+F[780];const ls=Object.entries(por).map(([c,v])=>({c,d:Math.round(v),h:0}));let tot=Object.values(por).reduce((a,v)=>a+v,0);const net=(F[92]||0)+(F[93]||0)-(F[795]||0);if(net){const cm=buscar('3020708|intereses - multas|multas e intereses|intereses y multas|multas')||cf;ls.push({c:cm,d:net>0?net:0,h:net<0?-net:0});tot+=net}return{ls,tot:Math.round(tot)}}
 function f29PagoAsientos(y){const FP=S.f29Pago;if(!FP||!FP.m)return[];const out=[],cta=FP.cta||buscar('1010201|banco');
   Object.entries(FP.m).forEach(([ym,P])=>{if(!P||!P.p)return;const fe=P.f||fpFecha(ym);if(fe.slice(0,4)!==String(y))return;const {ls,tot}=fpLineas(ym);if(!tot)return;const[yy,mm]=ym.split('-');
