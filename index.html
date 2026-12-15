@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 12-12-2026 · 21:50</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 15-12-2026 · 16:40</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -754,6 +754,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
       <label>N° boleta<input id="hNum" required inputmode="numeric"></label>
       <label>RUT emisor<input id="hRut" required></label>
       <label>Nombre<input id="hNom" required></label>
+      <label>Retención (calcula el bruto)<input id="hRetB" inputmode="numeric" placeholder="Opcional: escribe la retención"></label>
       <label>Monto bruto<input id="hBru" inputmode="numeric" required></label>
       <label>Retención<input id="hRet" inputmode="numeric"></label>
       <label>Líquido<input id="hLiq" readonly></label>
@@ -2429,7 +2430,7 @@ $('fHon').addEventListener('change',async e=>{const files=[...e.target.files];e.
   for(const f of files){try{const{out,anul}=toHon(await readRows(f));const k=h=>h.rut+'|'+h.num+'|'+h.fecha;const have=new Set(S.hon.map(k));const nu=out.filter(h=>!have.has(k(h)));S.hon.push(...nu);res.push(`${f.name}: ${nu.length} boletas`+(out.length-nu.length?`, ${out.length-nu.length} repetidas`:'')+(anul?`, ${anul} anuladas omitidas`:''))}catch(err){res.push(`${f.name}: ${err.message}`)}}
   msg.textContent=res.join(' · ');save();render()});
 const hCalc=auto=>{const b=num($('hBru').value),y=+($('hFec').value||S.emp.per).slice(0,4);if(auto)$('hRet').value=Math.round(b*tasaHon(y)/100);$('hLiq').value=fmt(b-num($('hRet').value))};
-$('hBru').addEventListener('input',()=>hCalc(true));$('hFec').addEventListener('change',()=>hCalc(true));$('hRet').addEventListener('input',()=>hCalc(false));
+$('hBru').addEventListener('input',()=>hCalc(true));$('hFec').addEventListener('change',()=>hCalc(true));$('hRet').addEventListener('input',()=>hCalc(false)); $('hRetB').addEventListener('input',()=>{const r=num($('hRetB').value),y=+($('hFec').value||S.emp.per).slice(0,4),tz=tasaHon(y);if(!r||!tz)return;let br=Math.round(r*100/tz);for(const d of [0,-1,1,-2,2]){if(Math.round((br+d)*tz/100)===r){br+=d;break}}$('hBru').value=br;$('hRet').value=r;$('hLiq').value=fmt(br-r)});
 $('hForm').addEventListener('submit',e=>{e.preventDefault();const b=num($('hBru').value),r=num($('hRet').value),msg=$('msgHon2');msg.className='msg';if($('hRut').value&&!dvRut($('hRut').value)){msg.className='msg err';msg.textContent=`El RUT ${$('hRut').value} no es válido: revisa el dígito verificador.`;return}if(r>b){msg.className='msg err';msg.textContent='La retención no puede ser mayor que el monto bruto.';return}if(!b){msg.className='msg err';msg.textContent='Falta el monto bruto.';return}
   S.hon.push({id:'h'+Date.now().toString(36),fecha:$('hFec').value,num:$('hNum').value.trim(),rut:$('hRut').value.trim(),nom:$('hNom').value.trim(),bruto:b,ret:r,liq:b-r});msg.textContent=`Agregada boleta N°${$('hNum').value}: bruto ${fmt(b)}, retención ${fmt(r)}.`;
   ['hNum','hRut','hNom','hBru','hRet','hLiq'].forEach(i=>$(i).value='');S.emp.per=$('hFec').value.slice(0,4);save();render()});
