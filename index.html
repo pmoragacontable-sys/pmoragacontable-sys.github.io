@@ -97,7 +97,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 15-12-2026 · 16:40</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 15-12-2026 · 19:10</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -1926,7 +1926,7 @@ function asientoRem(r){const t=r.t,T=remTot(t),L=[],ad=(c,d,h)=>{if(Math.round(d
 /* ---------- IVA mensual ---------- */
 function ivaMes(ym){const V=S.ventas.filter(d=>d.fecha.slice(0,7)===ym),C=S.compras.filter(d=>d.fecha.slice(0,7)===ym),F={};const a=(k,v)=>F[k]=(F[k]||0)+v;
   V.forEach(d=>{const t=d.tipo;a(142,d.ex);if([30,33,32,29,34,45,46].includes(t)){if(t===34||t===32)a(142,d.neto);else{a(503,1);a(502,d.iva)}}else if(t===48&&ym>='2021-01'){a(758,d.n||1);a(759,d.iva)}else if([35,39,48].includes(t)){a(110,d.n||1);a(111,d.iva)}else if([38,41].includes(t)){a(142,d.neto)}else if([55,56,111].includes(t)){a(512,1);a(513,d.iva)}else if([60,61,112].includes(t)){a(509,1);a(510,d.iva);a(142,-d.ex)}else if(t===110){a(142,d.neto)}});
-  C.forEach(d=>{const t=d.tipo;if(t===34||t===32){a(584,1);a(562,(d.neto||0)+(d.ex||0));return}if([30,33,29,45,46].includes(t)&&(d.ivaNR||0)>0){a(584,1);a(562,(d.neto||0)+d.ivaNR)}if([30,33,29,45,46].includes(t)){const af=Math.min(d.iva,Math.round(d.netoAF*.19));if(af>0){a(524,1);a(525,af)}if(d.iva-af>0||(!af&&!((d.ivaNR||0)>0&&!d.iva))){a(519,1);a(520,d.iva-af)}}else if([60,61].includes(t)){a(527,1);a(528,d.iva)}else if([55,56].includes(t)){a(531,1);a(532,d.iva)}else if(t===914){const af=Math.min(d.iva,Math.round((d.netoAF||0)*.19));if(af>0){a(536,1);a(553,af)}if(d.iva-af>0||!af){a(534,1);a(535,d.iva-af)}}a(556,antDe(d)*d.s)});
+  C.forEach(d=>{const t=d.tipo;if(t===34||t===32){a(584,1);a(562,(d.neto||0)+(d.ex||0));return}if([30,33,29,45,46].includes(t)&&(d.ivaNR||0)>0){a(584,1);a(562,(d.neto||0)+d.ivaNR)}if([30,33,29,45,46].includes(t)&&(d.ex||0)>0){if(!((d.ivaNR||0)>0))a(584,1);a(562,d.ex)}if([30,33,29,45,46].includes(t)){const af=Math.min(d.iva,Math.round(d.netoAF*.19));if(af>0){a(524,1);a(525,af)}if(d.iva-af>0||(!af&&!((d.ivaNR||0)>0&&!d.iva))){a(519,1);a(520,d.iva-af)}}else if([60,61].includes(t)){a(527,1);a(528,d.iva)}else if([55,56].includes(t)){a(531,1);a(532,d.iva)}else if(t===914){const af=Math.min(d.iva,Math.round((d.netoAF||0)*.19));if(af>0){a(536,1);a(553,af)}if(d.iva-af>0||!af){a(534,1);a(535,d.iva-af)}}a(556,antDe(d)*d.s)});
   F.deb=(F[502]||0)+(F[111]||0)+(F[759]||0)+(F[513]||0)-(F[510]||0);{const P=iepdCalc(ym);F[729]=P.cod==='544'?P.m3:0;F[544]=P.cod==='544'?P.rec:0;F[127]=P.cod==='127'?P.rec:0}F.cre=(F[520]||0)+(F[525]||0)+(F[532]||0)+(F[535]||0)+(F[553]||0)-(F[528]||0)+(F[127]||0)+(F[544]||0);
   F.base=V.reduce((s,d)=>s+(d.neto+d.ex)*d.s,0);F.n=V.length+C.length;return F}
 const f29Memo={};
