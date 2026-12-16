@@ -77,10 +77,12 @@ td input,td select{min-height:38px;padding:6px 8px}
   <select id="selEmp" aria-label="Empresa"></select>
   <nav id="nav">
     <a href="#caja" data-v="caja">Caja</a>
+    <a href="#cotizaciones" data-v="cotizaciones">Cotizaciones</a>
     <a href="#productos" data-v="productos">Productos</a>
     <a href="#compras" data-v="compras">Compras</a>
     <a href="#etiquetas" data-v="etiquetas">Etiquetas</a>
     <a href="#resumen" data-v="resumen">Resumen</a>
+    <a href="#vendedores" data-v="vendedores">Vendedores</a>
     <a href="#empresa" data-v="empresa">Empresa</a>
   </nav>
   <div class="mode" id="mode">Conectando…</div>
@@ -111,6 +113,8 @@ td input,td select{min-height:38px;padding:6px 8px}
       <div class="h"><h1>Venta</h1><span class="hint" id="cajaInfo"></span></div>
       <input id="scan" class="scan" placeholder="Pasa el lector o escribe código o nombre" autocomplete="off">
       <div class="sug" id="sug"></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="btnLibre" type="button">+ Agregar algo que no está en el inventario</button></div>
+      <div class="note" id="cotBan" style="display:none"></div>
       <div class="scroll" style="margin-top:14px">
         <table class="stack" id="cartT"><thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Desc. %</th><th class="num">Subtotal</th><th></th></tr></thead><tbody></tbody></table>
       </div>
@@ -133,6 +137,7 @@ td input,td select{min-height:38px;padding:6px 8px}
       </div>
       <div class="hint" id="vuelto" style="margin-top:6px"></div>
       <button class="btn pri cobrar" id="btnCobrar" disabled>Cobrar</button>
+      <button class="btn cobrar" id="btnCot" disabled style="font-size:17px;min-height:48px;margin-top:8px">Guardar como cotización</button>
       <button class="btn sm" id="btnLimpiar" style="margin-top:8px;width:100%">Vaciar venta</button>
       <p class="hint" style="margin:10px 0 0">Registra la venta y descuenta el stock. La boleta se sigue emitiendo en tu máquina habitual (por ejemplo TUU).</p>
     </aside>
@@ -193,6 +198,25 @@ td input,td select{min-height:38px;padding:6px 8px}
 .bars .t{height:14px;background:var(--soft);border-radius:3px;overflow:hidden}.bars .t i{display:block;height:100%;background:var(--acc)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:26px}
 </style>
+<section class="view" id="v-cotizaciones">
+  <div class="h"><h1>Cotizaciones</h1><div class="row"><input id="qCot" placeholder="Buscar cliente, vehículo o N°" style="min-width:220px;width:auto"><select id="fCotEst" style="width:auto"><option value="">Todos los estados</option><option>Pendiente</option><option>Vencida</option><option>Vendida</option><option>Perdida</option></select><select id="fCotVen" style="width:auto"></select></div></div>
+  <p class="hint" style="margin-top:0">Para hacer una cotización: en <b>Caja</b> agrega los productos y aprieta <b>Guardar como cotización</b>. Después la envías por WhatsApp, Facebook o correo.</p>
+  <div class="alert" id="cotFalta" style="display:none"></div>
+  <p class="hint" id="cotRes"></p>
+  <div class="scroll"><table class="stack" id="cotT"><thead><tr><th>N°</th><th>Fecha</th><th>Cliente</th><th>Vehículo</th><th>Vendedor</th><th class="num">Total</th><th>Estado</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+<section class="view" id="v-vendedores">
+  <div class="h"><h1 id="vTit">Vendedores</h1><div class="row"><label>Período<select id="vPer"><option value="mes">Este mes</option><option value="ant">Mes anterior</option><option value="anio">Este año</option><option value="rango">Elegir fechas</option></select></label><label id="vDesL" style="display:none">Desde<input type="date" id="vDes"></label><label id="vHasL" style="display:none">Hasta<input type="date" id="vHas"></label></div></div>
+  <div class="kpis" id="vKpis"></div>
+  <div class="two">
+    <div><h2 style="font-size:22px;margin-bottom:8px">Monto vendido por vendedor</h2><div class="bars" id="vBarV"></div></div>
+    <div><h2 style="font-size:22px;margin-bottom:8px">Cotizaciones por vendedor</h2><div class="bars" id="vBarC"></div></div>
+  </div>
+  <h2 style="font-size:22px;margin:24px 0 8px">Detalle por vendedor</h2>
+  <div class="scroll"><table class="stack" id="vT"><thead><tr><th>Vendedor</th><th class="num">Ventas</th><th class="num">Monto vendido</th><th class="num">Venta promedio</th><th class="num">Ganancia aprox.</th><th class="num">Cotizaciones</th><th class="num">Monto cotizado</th><th class="num">Cotizaciones vendidas</th><th class="num">% de cierre</th></tr></thead><tbody></tbody></table></div>
+  <p class="hint">La venta se cuenta a quien la cobró en caja. La cotización se cuenta a quien la hizo. <b>% de cierre</b>: de cada 100 cotizaciones, cuántas terminaron en venta. No cuenta las ventas anuladas.</p>
+  <div class="row"><button class="btn" id="vCsv" type="button">Descargar para Excel</button><button class="btn" id="vPrint" type="button">Imprimir</button></div>
+</section>
 <section class="view" id="v-resumen">
   <div class="h"><h1 id="rTit">Resumen</h1></div>
   <div class="kpis" id="kpis"></div>
@@ -212,6 +236,11 @@ td input,td select{min-height:38px;padding:6px 8px}
       <label>RUT<input id="empRut" placeholder="76.123.456-7"></label>
       <label>Rubro<select id="empRub"></select></label>
       <label>Recargo sobre el costo para precios sugeridos (%)<input id="empMar" type="number" min="0" step="1" value="40"></label>
+      <label>Teléfono o WhatsApp del negocio<input id="empTel" inputmode="tel" placeholder="+56 9 1234 5678"></label>
+      <label>Correo del negocio<input id="empMail" type="email"></label>
+      <label>Dirección<input id="empDir"></label>
+      <label>Tu nombre (sale en tus cotizaciones y reportes)<input id="empDue"></label>
+      <label>Días de validez de las cotizaciones<input id="empVal" type="number" min="0" step="1" value="7"></label>
     </div>
     <p class="hint">El rubro define las categorías sugeridas. El RUT sirve para avisar si una factura no viene a nombre de esta empresa.</p>
     <div class="row"><button class="btn pri" type="submit" id="empSave">Guardar</button><button class="btn" type="button" id="empNew">Agregar otra empresa</button></div>
@@ -219,8 +248,8 @@ td input,td select{min-height:38px;padding:6px 8px}
   <div class="panel" id="accBox" style="max-width:760px;margin-top:18px;display:none">
     <h2 style="font-size:22px;margin-bottom:6px">Personas con acceso</h2>
     <p class="hint" style="margin-top:0">Escribe el correo con que la persona entra al programa (por ejemplo, tu jefe o un vendedor). Verá y usará los datos de esta empresa desde su computador.</p>
-    <div class="row"><label style="flex:1 1 260px">Correo<input id="accMail" type="email" placeholder="correo@ejemplo.cl"></label><button class="btn pri" type="button" id="accAdd">Dar acceso</button></div>
-    <div class="scroll" style="margin-top:10px"><table id="accT"><thead><tr><th>Correo</th><th>Desde</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="row"><label style="flex:1 1 200px">Nombre<input id="accNom" placeholder="Ej: Juan Pérez"></label><label style="flex:1 1 260px">Correo<input id="accMail" type="email" placeholder="correo@ejemplo.cl"></label><button class="btn pri" type="button" id="accAdd">Dar acceso</button></div>
+    <div class="scroll" style="margin-top:10px"><table id="accT"><thead><tr><th>Nombre</th><th>Correo</th><th>Desde</th><th></th></tr></thead><tbody></tbody></table></div>
   </div>
 </section>
 </main>
@@ -268,7 +297,7 @@ const SUPA={url:'https://rtvedgrgqoamrmvqwayh.supabase.co',key:'sb_publishable_A
 let SB=null,UID=null,MAIL='';
 const S={emps:[],empId:null,prods:[],compras:[],ventas:[],acc:[],cart:[],medio:'Efectivo',rev:null,sel:new Set(),qty:{},busy:0};
 function trSupa(m){m=String(m||'');let x;if(x=m.match(/after (\d+) seconds?/i))return`Por seguridad, espera ${x[1]} segundos antes de intentarlo de nuevo.`;
-  const T=[[/invalid login credentials/i,'Correo o clave incorrectos.'],[/email not confirmed/i,'Primero confirma tu correo con el enlace que te llegó (revisa también Spam).'],[/already (registered|been registered)|user already exists/i,'Ese correo ya tiene una cuenta. Usa «Entrar».'],[/password should be at least/i,'La clave es muy corta.'],[/invalid format|unable to validate email/i,'El correo no tiene un formato válido.'],[/rate limit/i,'Demasiados intentos. Espera unos minutos.'],[/failed to fetch|network|load failed/i,'No hay conexión a internet o el servidor no responde.'],[/relation .* does not exist|could not find the (table|function)/i,'Falta crear las tablas en Supabase (archivo supabase_caja.sql).'],[/ya fue registrada/i,'Esta factura ya fue registrada antes.'],[/row-level security|no tienes acceso/i,'No tienes permiso para hacer esto en esta empresa (regla de seguridad de Supabase).'],[/permission denied/i,'Supabase no dio permiso a la tabla: vuelve a correr el archivo supabase_caja.sql completo.']];
+  const T=[[/invalid login credentials/i,'Correo o clave incorrectos.'],[/email not confirmed/i,'Primero confirma tu correo con el enlace que te llegó (revisa también Spam).'],[/already (registered|been registered)|user already exists/i,'Ese correo ya tiene una cuenta. Usa «Entrar».'],[/password should be at least/i,'La clave es muy corta.'],[/invalid format|unable to validate email/i,'El correo no tiene un formato válido.'],[/rate limit/i,'Demasiados intentos. Espera unos minutos.'],[/failed to fetch|network|load failed/i,'No hay conexión a internet o el servidor no responde.'],[/caja_cotiz|caja_vendedores|could not find the '.*' column|column .* does not exist/i,'Falta correr en Supabase el archivo supabase_caja_cotizaciones.sql (una sola vez).'],[/relation .* does not exist|could not find the (table|function)/i,'Falta crear las tablas en Supabase (archivo supabase_caja.sql).'],[/ya fue registrada/i,'Esta factura ya fue registrada antes.'],[/row-level security|no tienes acceso/i,'No tienes permiso para hacer esto en esta empresa (regla de seguridad de Supabase).'],[/permission denied/i,'Supabase no dio permiso a la tabla: vuelve a correr el archivo supabase_caja.sql completo.']];
   for(const[r,t]of T)if(r.test(m))return t;return'Ocurrió un problema: '+m}
 const chk=({data,error})=>{if(error)throw new Error(trSupa(error.message));return data};
 function cargarLib(src){return new Promise((ok,ko)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=()=>ko(new Error('No se pudo cargar '+src));document.head.appendChild(t)})}
@@ -280,10 +309,10 @@ const pById=id=>S.prods.find(p=>p.id===id);
 const esDueno=()=>!!UID&&emp().owner===UID;
 async function cargarEmps(){S.emps=chk(await SB.from('caja_empresas').select('*').order('nombre'));let last=null;try{last=localStorage.getItem('cajaEmpresa')}catch(e){}
   if(!S.empId||!S.emps.find(e=>e.id===S.empId))S.empId=(S.emps.find(e=>e.id===last)||S.emps[0]||{}).id||null}
-async function cargarDatos(){if(!S.empId){S.prods=[];S.compras=[];S.ventas=[];return}const e=S.empId;let P=[];
+async function cargarDatos(){if(!S.empId){S.prods=[];S.compras=[];S.ventas=[];S.cots=[];S.vends=[];return}const e=S.empId;let P=[];
   for(let i=0;;i+=1000){const d=chk(await SB.from('caja_productos').select('*').eq('empresa_id',e).order('nombre').range(i,i+999));P=P.concat(d);if(d.length<1000)break}
   const[c,v]=await Promise.all([SB.from('caja_compras').select('*').eq('empresa_id',e).order('cargada',{ascending:false}).limit(300),SB.from('caja_ventas').select('*').eq('empresa_id',e).order('fecha',{ascending:false}).limit(1000)]);
-  S.prods=P.map(fromP);S.compras=chk(c);S.ventas=chk(v)}
+  S.prods=P.map(fromP);S.compras=chk(c);S.ventas=chk(v);await cargarCots()}
 async function recargar(silencio){if(!SB||!UID||S.busy)return;try{await cargarEmps();await cargarDatos();renderEmps();renderAll();if(esDueno())cargarAcc()}catch(e){if(!silencio)toast(e.message)}}
 setInterval(()=>{if(document.visibilityState==='visible'&&!$('#ov').classList.contains('on'))recargar(true)},20000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')recargar(true)});
@@ -312,28 +341,31 @@ function renderEmps(){
 $('#selEmp').addEventListener('change',async e=>{S.empId=e.target.value;try{localStorage.setItem('cajaEmpresa',S.empId)}catch(_){}S.cart=[];S.rev=null;await recargar();renderRev()});
 
 /* ---------- navegación ---------- */
-const VIEWS=['caja','productos','compras','etiquetas','resumen','empresa'];
+const VIEWS=['caja','cotizaciones','productos','compras','etiquetas','resumen','vendedores','empresa'];
 function go(v){if(location.hash!=='#'+v)location.hash=v;else show()}
 function show(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='caja';if(UID&&!S.emps.length)v='empresa';
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
-  if(v==='caja')setTimeout(()=>$('#scan').focus(),50)}
+  if(v==='caja')setTimeout(()=>$('#scan').focus(),50);if(v==='vendedores')renderVend()}
 addEventListener('hashchange',show);
-function renderAll(){renderCaja();renderProds();renderCompras();renderEt();renderResumen()}
+function renderAll(){renderCaja();renderProds();renderCompras();renderEt();renderResumen();renderCots();if(location.hash==='#vendedores')renderVend(true)}
 
 /* ---------- empresa ---------- */
 $('#empRub').innerHTML=Object.entries(RUBROS).map(([k,r])=>`<option value="${k}">${esc(r.n)}</option>`).join('');
 let empNueva=false;
 function fillEmpForm(){if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#fEmp'))return;const e=empNueva?{}:emp();$('#eTit').textContent=empNueva||!S.empId?'Nueva empresa':'Empresa';
-  $('#empNom').value=e.nombre||'';$('#empRut').value=e.rut||'';$('#empRub').value=e.rubro||'armeria';$('#empMar').value=e.margen??40;
+  $('#empNom').value=e.nombre||'';$('#empRut').value=e.rut||'';$('#empRub').value=e.rubro||'armeria';$('#empMar').value=e.margen??40;$('#empTel').value=e.telefono||'';$('#empMail').value=e.correo||'';$('#empDir').value=e.direccion||'';$('#empDue').value=e.dueno_nombre||'';$('#empVal').value=e.validez??7;
   const own=!empNueva&&!!S.empId&&esDueno();$('#accBox').style.display=own?'block':'none'}
 $('#empNew').addEventListener('click',()=>{empNueva=true;fillEmpForm();$('#empNom').focus()});
-$('#fEmp').addEventListener('submit',async ev=>{ev.preventDefault();const d={nombre:$('#empNom').value.trim(),rut:$('#empRut').value.trim(),rubro:$('#empRub').value,margen:num($('#empMar').value)};if(!d.nombre)return;
+$('#fEmp').addEventListener('submit',async ev=>{ev.preventDefault();const d={nombre:$('#empNom').value.trim(),rut:$('#empRut').value.trim(),rubro:$('#empRub').value,margen:num($('#empMar').value)};
+  const ext={telefono:$('#empTel').value.trim(),correo:$('#empMail').value.trim(),direccion:$('#empDir').value.trim(),dueno_nombre:$('#empDue').value.trim(),validez:Math.max(0,Math.round(num($('#empVal').value)))};if(!S.emps.length||S.emps.some(x=>'telefono' in x))Object.assign(d,ext);if(!esDueno()&&!empNueva&&S.empId)delete d.dueno_nombre;if(!d.nombre)return;
   try{if(empNueva||!S.empId){const nid=crypto.randomUUID();chk(await SB.from('caja_empresas').insert({...d,id:nid,owner:UID}));S.empId=nid;try{localStorage.setItem('cajaEmpresa',nid)}catch(_){}empNueva=false;await recargar();toast('Empresa creada');go('productos')}
   else{chk(await SB.from('caja_empresas').update(d).eq('id',S.empId));await recargar();toast('Datos guardados')}}catch(e){toast('No se pudo guardar: '+e.message)}});
 async function cargarAcc(){if(!esDueno())return;try{S.acc=chk(await SB.from('caja_acceso').select('*').eq('empresa_id',S.empId).order('creado'))}catch(e){S.acc=[]}
-  $('#accT tbody').innerHTML=S.acc.length?S.acc.map(a=>`<tr><td>${esc(a.correo)}</td><td>${esc(new Date(a.creado).toLocaleDateString('es-CL'))}</td><td><button class="btn sm" data-accdel="${esc(a.correo)}">Quitar</button></td></tr>`).join(''):'<tr><td colspan="3" class="hint">Solo tú tienes acceso a esta empresa.</td></tr>'}
+  $('#accT tbody').innerHTML=S.acc.length?S.acc.map(a=>`<tr><td><input data-accnom="${esc(a.correo)}" value="${esc(a.nombre||'')}" placeholder="Escribe el nombre" style="min-width:150px"></td><td>${esc(a.correo)}</td><td>${esc(new Date(a.creado).toLocaleDateString('es-CL'))}</td><td><button class="btn sm" data-accdel="${esc(a.correo)}">Quitar</button></td></tr>`).join(''):'<tr><td colspan="4" class="hint">Solo tú tienes acceso a esta empresa.</td></tr>'}
 $('#accAdd').addEventListener('click',async()=>{const c=$('#accMail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)){toast('Escribe un correo válido');return}
-  try{chk(await SB.from('caja_acceso').insert({empresa_id:S.empId,correo:c}));$('#accMail').value='';toast('Acceso dado a '+c);cargarAcc()}catch(e){toast(/duplicate|unique/i.test(e.message)?'Ese correo ya tiene acceso':e.message)}});
+  try{const nm=$('#accNom').value.trim();chk(await SB.from('caja_acceso').insert(nm?{empresa_id:S.empId,correo:c,nombre:nm}:{empresa_id:S.empId,correo:c}));$('#accMail').value='';$('#accNom').value='';toast('Acceso dado a '+c);cargarAcc()}catch(e){toast(/duplicate|unique/i.test(e.message)?'Ese correo ya tiene acceso':e.message)}});
+$('#accT').addEventListener('change',async e=>{const i=e.target.closest('[data-accnom]');if(!i)return;
+  try{chk(await SB.from('caja_acceso').update({nombre:i.value.trim()}).eq('empresa_id',S.empId).eq('correo',i.dataset.accnom));toast('Nombre guardado');recargar(true)}catch(er){toast('No se pudo guardar el nombre: '+er.message)}});
 $('#accT').addEventListener('click',async e=>{const b=e.target.closest('[data-accdel]');if(!b)return;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar';return}
   try{chk(await SB.from('caja_acceso').delete().eq('empresa_id',S.empId).eq('correo',b.dataset.accdel));toast('Acceso quitado');cargarAcc()}catch(er){toast(er.message)}});
 const cats=()=>{const base=(RUBROS[emp().rubro]||RUBROS.otro).c;return[...new Set([...base,...S.prods.map(p=>p.categoria).filter(Boolean)])]};
@@ -363,7 +395,7 @@ const lineTot=l=>l.cant*l.precio*(1-(l.desc||0)/100);
 const cartTot=()=>Math.round(S.cart.reduce((a,l)=>a+lineTot(l),0));
 function renderCaja(){
   const tb=$('#cartT tbody');$('#cartEmpty').style.display=S.cart.length?'none':'block';$('#cartT').style.display=S.cart.length?'':'none';
-  tb.innerHTML=S.cart.map((l,i)=>{const p=pById(l.pid);return`<tr><td data-l="Producto">${esc(l.nombre)}${p&&p.stock<l.cant?'<br><span class="bad" style="font-size:13px">Stock: '+fmt(p.stock,2)+'</span>':''}</td>
+  tb.innerHTML=S.cart.map((l,i)=>{const p=pById(l.pid);return`<tr><td data-l="Producto">${esc(l.nombre)}${l.pid?'':' <span class="pill">fuera del inventario</span>'}${p&&p.stock<l.cant?'<br><span class="bad" style="font-size:13px">Stock: '+fmt(p.stock,2)+'</span>':''}</td>
    <td data-l="Cant."><input class="qty" data-i="${i}" data-f="cant" value="${fmt(l.cant,3)}" inputmode="decimal" aria-label="Cantidad"></td>
    <td data-l="Precio"><input class="prc" data-i="${i}" data-f="precio" value="${Math.round(l.precio)}" inputmode="numeric" ${l.fijo?'disabled title="Precio fijo"':''} aria-label="Precio"></td>
    <td data-l="Desc. %"><input class="dsc" data-i="${i}" data-f="desc" value="${l.desc||0}" inputmode="decimal" ${l.fijo?'disabled':''} aria-label="Descuento"></td>
@@ -373,17 +405,19 @@ function renderCaja(){
   const t=cartTot();$('#tkTotal').textContent=clp(t);$('#tkSub').textContent=fmt(S.cart.reduce((a,l)=>a+l.cant,0),3)+' artículos · IVA incluido '+clp(t-t/1.19);
   const ef=S.medio==='Efectivo';$('#lRec').style.visibility=ef?'visible':'hidden';const rec=num($('#recibido').value);
   $('#vuelto').innerHTML=ef&&rec?(rec>=t?'Vuelto: <b class="good">'+clp(rec-t)+'</b>':'<span class="bad">Faltan '+clp(t-rec)+'</span>'):'';
-  $('#btnCobrar').disabled=!S.cart.length||(ef&&rec>0&&rec<t);
+  $('#btnCobrar').disabled=!S.cart.length||(ef&&rec>0&&rec<t);$('#btnCot').disabled=!S.cart.length;
+  $('#cotBan').style.display=S.cotId?'block':'none';if(S.cotId)$('#cotBan').innerHTML='Vendiendo la <b>cotización N° '+esc(S.cotNum)+'</b>. Al cobrar queda marcada como vendida. <button class="btn sm" id="cotSoltar" type="button">No usar la cotización</button>';
 }
 $('#cartT').addEventListener('change',e=>{const i=e.target.dataset.i;if(i==null)return;const l=S.cart[i];const v=num(e.target.value);if(e.target.dataset.f==='cant'&&v<=0){S.cart.splice(i,1)}else l[e.target.dataset.f]=v;renderCaja()});
 $('#cartT').addEventListener('click',e=>{const x=e.target.dataset.x;if(x!=null){S.cart.splice(x,1);renderCaja()}});
 $('#medios').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.medio=b.dataset.m;document.querySelectorAll('#medios .btn').forEach(x=>x.classList.toggle('on',x===b));renderCaja()});
 $('#recibido').addEventListener('input',renderCaja);
-$('#btnLimpiar').addEventListener('click',()=>{S.cart=[];$('#recibido').value='';$('#nBoleta').value='';renderCaja()});
+$('#btnLimpiar').addEventListener('click',()=>{S.cart=[];S.cotId=null;$('#recibido').value='';$('#nBoleta').value='';renderCaja()});
 $('#btnCobrar').addEventListener('click',async()=>{const b=$('#btnCobrar');b.disabled=true;
-  const items=S.cart.map(l=>({pid:l.pid,nombre:l.nombre,cant:l.cant,precio:l.precio,desc:l.desc||0,subtotal:Math.round(lineTot(l)),costo:Number(pById(l.pid)?.costo)||0}));
+  const items=itemsCart();
   const v={dia:hoy(),items,total:cartTot(),medio:S.medio,recibido:num($('#recibido').value),boleta:$('#nBoleta').value.trim()};
-  try{await ocupado(async()=>chk(await SB.rpc('caja_vender',{p_empresa:S.empId,p_venta:v})));
+  try{const vid=await ocupado(async()=>chk(await SB.rpc('caja_vender',{p_empresa:S.empId,p_venta:v})));
+    if(S.cotId){try{chk(await SB.from('caja_cotizaciones').update({estado:'Vendida',venta_id:vid,cerrada_el:new Date().toISOString()}).eq('id',S.cotId))}catch(er){toast('La venta quedó, pero no se pudo marcar la cotización: '+er.message)}S.cotId=null}
     S.cart=[];$('#recibido').value='';$('#nBoleta').value='';renderCaja();toast('Venta registrada: '+clp(v.total));$('#scan').focus();recargar(true)}
   catch(e){toast('No se pudo registrar: '+e.message);b.disabled=false}});
 
@@ -619,6 +653,127 @@ function renderResumen(){const v=S.ventas.filter(x=>!x.anulada),d=hoy(),mes=d.sl
 $('#rV').addEventListener('click',async e=>{const b=e.target.closest('[data-an]');if(!b)return;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Anular? Confirmar';return}
   const v=S.ventas.find(x=>x.id===b.dataset.an);if(!v)return;b.disabled=true;
   try{await ocupado(async()=>chk(await SB.rpc('caja_anular',{p_venta:v.id})));toast('Venta anulada y stock devuelto');recargar(true)}catch(er){toast('No se pudo anular: '+er.message)}});
+
+/* ---------- cotizaciones y vendedores ---------- */
+S.cots=[];S.vends=[];S.cotId=null;S.cotNum='';S.sinCot='';
+const itemsCart=()=>S.cart.map(l=>({pid:l.pid||'',nombre:l.nombre,cant:l.cant,precio:l.precio,desc:l.desc||0,subtotal:Math.round(lineTot(l)),costo:Number(pById(l.pid)?.costo)||0}));
+const nomDe=c=>{c=String(c||'').toLowerCase();if(!c)return'Sin vendedor';const v=S.vends.find(x=>String(x.correo||'').toLowerCase()===c);return(v&&v.nombre)||c.split('@')[0]};
+const fdia=d=>d?String(d).slice(0,10).split('-').reverse().join('-'):'';
+const venceCot=c=>{const d=new Date(String(c.dia||c.fecha||hoy()).slice(0,10)+'T12:00');d.setDate(d.getDate()+(+c.validez||0));return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const estCot=c=>(c.estado||'Pendiente')==='Pendiente'&&+c.validez>0&&venceCot(c)<hoy()?'Vencida':(c.estado||'Pendiente');
+const waNum=t=>{let d=String(t||'').replace(/\D/g,'');if(!d)return'';if(d.length===9&&d[0]==='9')d='56'+d;else if(d.length===8)d='569'+d;return d};
+async function cargarCots(){try{const[c,v]=await Promise.all([SB.from('caja_cotizaciones').select('*').eq('empresa_id',S.empId).order('numero',{ascending:false}).limit(1000),SB.rpc('caja_vendedores',{p_empresa:S.empId})]);S.cots=chk(c)||[];S.vends=chk(v)||[];S.sinCot=''}catch(e){S.cots=[];S.vends=[];S.sinCot=e.message}}
+
+function textoCot(c){const e=emp(),L=['*COTIZACIÓN N° '+c.numero+'*',(e.nombre||'')+(e.rut?' · RUT '+e.rut:'')];if(e.direccion)L.push(e.direccion);
+  L.push('Fecha: '+fdia(c.dia)+(+c.validez?' · válida hasta el '+fdia(venceCot(c)):''));
+  if(c.cliente)L.push('Cliente: '+c.cliente);if(c.vehiculo)L.push('Vehículo: '+c.vehiculo);L.push('');
+  (c.items||[]).forEach(i=>L.push('• '+fmt(i.cant,3)+' × '+i.nombre+(+i.desc?' (desc. '+fmt(i.desc,1)+'%)':'')+': '+clp(i.subtotal)));
+  L.push('','*TOTAL: '+clp(c.total)+'* (IVA incluido)');if(c.nota)L.push('Nota: '+c.nota);
+  L.push('','Atendido por: '+(c.vendedor_nombre||nomDe(c.vendedor))+(e.telefono?' · '+e.telefono:'')+(e.correo?' · '+e.correo:''));
+  return L.join('\n')}
+
+function copiar(t){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t).then(()=>true,()=>copiar2(t));return Promise.resolve(copiar2(t))}
+function copiar2(t){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}
+
+function imprimirHTML(titulo,cuerpo){let f=$('#prFrame');if(!f){f=document.createElement('iframe');f.id='prFrame';f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';document.body.appendChild(f)}
+  const d=f.contentDocument;d.open();d.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>body{font:14px/1.45 Arial,sans-serif;color:#111;margin:24px}h1{font-size:22px;margin:0 0 4px}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border-bottom:1px solid #ccc;padding:6px;text-align:left}th{border-bottom:2px solid #111}.n{text-align:right;white-space:nowrap}.mut{color:#555}.tot td{font-weight:bold;border:0}.cab{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #111;padding-bottom:10px;margin-bottom:12px}</style></head><body>${cuerpo}</body></html>`);d.close();
+  setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print()},300)}
+function imprimirCot(c){const e=emp(),tot=+c.total||0,neto=Math.round(tot/1.19);
+  imprimirHTML('Cotización '+c.numero,`<div class="cab"><div><h1>${esc(e.nombre||'')}</h1><div class="mut">${e.rut?'RUT '+esc(e.rut)+'<br>':''}${esc(e.direccion||'')}${e.telefono?'<br>Teléfono: '+esc(e.telefono):''}${e.correo?'<br>'+esc(e.correo):''}</div></div>
+   <div style="text-align:right"><h1>COTIZACIÓN N° ${esc(c.numero)}</h1><div>Fecha: ${fdia(c.dia)}</div>${+c.validez?'<div>Válida hasta: '+fdia(venceCot(c))+'</div>':''}</div></div>
+   <div>${c.cliente?'<b>Cliente:</b> '+esc(c.cliente)+'<br>':''}${c.telefono?'<b>Teléfono:</b> '+esc(c.telefono)+'<br>':''}${c.correo?'<b>Correo:</b> '+esc(c.correo)+'<br>':''}${c.vehiculo?'<b>Vehículo:</b> '+esc(c.vehiculo):''}</div>
+   <table><thead><tr><th class="n">Cant.</th><th>Descripción</th><th class="n">Precio unitario</th><th class="n">Desc.</th><th class="n">Subtotal</th></tr></thead><tbody>
+   ${(c.items||[]).map(i=>`<tr><td class="n">${fmt(i.cant,3)}</td><td>${esc(i.nombre)}</td><td class="n">${clp(i.precio)}</td><td class="n">${+i.desc?fmt(i.desc,1)+'%':''}</td><td class="n">${clp(i.subtotal)}</td></tr>`).join('')}
+   </tbody><tbody class="tot"><tr><td colspan="4" class="n">Neto</td><td class="n">${clp(neto)}</td></tr><tr><td colspan="4" class="n">IVA 19%</td><td class="n">${clp(tot-neto)}</td></tr><tr><td colspan="4" class="n">TOTAL</td><td class="n">${clp(tot)}</td></tr></tbody></table>
+   ${c.nota?'<p><b>Nota:</b> '+esc(c.nota)+'</p>':''}<p class="mut">Precios con IVA incluido. Sujeto a disponibilidad de stock.<br>Atendido por: ${esc(c.vendedor_nombre||nomDe(c.vendedor))}</p>`)}
+
+async function marcarEnv(c,m){const L=String(c.enviada||'').split(',').filter(Boolean);if(L.includes(m))return;L.push(m);c.enviada=L.join(',');try{await SB.from('caja_cotizaciones').update({enviada:c.enviada}).eq('id',c.id)}catch(e){}}
+async function enviarCot(c,m){const t=textoCot(c),msg=$('#cEnvMsg');
+  if(m==='wa'){const n=waNum(c.telefono);window.open('https://wa.me/'+n+'?text='+encodeURIComponent(t),'_blank');msg.textContent=n?'Se abrió WhatsApp con el mensaje para '+c.telefono+'. Solo falta apretar enviar.':'Se abrió WhatsApp: elige el contacto del cliente y aprieta enviar.';marcarEnv(c,'WhatsApp')}
+  else if(m==='mail'){location.href='mailto:'+String(c.correo||'').replace(/[\s,;?&]/g,'')+'?subject='+encodeURIComponent('Cotización N° '+c.numero+' · '+(emp().nombre||''))+'&body='+encodeURIComponent(t.replace(/\*/g,''));msg.textContent='Se abrió tu programa de correo con la cotización escrita. Si no se abre nada, usa «Imprimir o PDF» y adjunta el PDF.';marcarEnv(c,'Correo')}
+  else if(m==='fb'){const ok=await copiar(t.replace(/\*/g,''));window.open('https://www.facebook.com/messages/','_blank');msg.textContent=ok?'Copié la cotización. En Messenger abre la conversación del cliente, pega (Ctrl+V o mantener apretado y Pegar) y envía.':'No pude copiar solo: selecciona el texto de arriba, cópialo y pégalo en Messenger.';marcarEnv(c,'Facebook')}
+  else if(m==='copy'){const ok=await copiar(t.replace(/\*/g,''));msg.textContent=ok?'Texto copiado. Pégalo donde quieras.':'Selecciona el texto de arriba y cópialo.'}
+  else if(m==='pdf'){imprimirCot(c);msg.textContent='En la ventana de impresión elige «Guardar como PDF» para tener el archivo.';marcarEnv(c,'PDF')}}
+
+function verCot(c){const est=estCot(c);
+  $('#dlg').innerHTML=`<h2>Cotización N° ${esc(c.numero)}</h2><p class="hint" style="margin-top:0">${esc(est)} · hecha por ${esc(c.vendedor_nombre||nomDe(c.vendedor))}${c.enviada?' · enviada por '+esc(c.enviada.replace(/,/g,', ')):''}</p>
+   <pre style="white-space:pre-wrap;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px;font:15px/1.45 inherit;max-height:42vh;overflow:auto;margin:0 0 12px">${esc(textoCot(c))}</pre>
+   <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><button class="btn pri" data-env="wa">Enviar por WhatsApp</button><button class="btn" data-env="fb">Enviar por Facebook</button><button class="btn" data-env="mail">Enviar por correo</button><button class="btn" data-env="pdf">Imprimir o PDF</button></div>
+   <p class="hint" id="cEnvMsg" aria-live="polite"></p>
+   <div class="row" style="margin-top:6px">${c.estado==='Pendiente'?'<button class="btn" id="cCaja" type="button">Pasar a caja para vender</button><button class="btn" id="cPerd" type="button">Marcar como perdida</button>':''}${c.estado==='Perdida'?'<button class="btn" id="cReab" type="button">Volver a pendiente</button>':''}<button class="btn" data-env="copy" type="button">Copiar texto</button><button class="btn" id="cCer" type="button" style="margin-left:auto">Cerrar</button></div>`;
+  $('#ov').classList.add('on');
+  $('#dlg').querySelectorAll('[data-env]').forEach(b=>b.onclick=()=>enviarCot(c,b.dataset.env));
+  $('#cCer').onclick=closeDlg;
+  const est2=async(x,txt)=>{try{chk(await SB.from('caja_cotizaciones').update({estado:x,cerrada_el:x==='Pendiente'?null:new Date().toISOString()}).eq('id',c.id));closeDlg();toast(txt);recargar(true)}catch(e){toast('No se pudo cambiar: '+e.message)}};
+  if($('#cPerd'))$('#cPerd').onclick=()=>est2('Perdida','Cotización marcada como perdida');
+  if($('#cReab'))$('#cReab').onclick=()=>est2('Pendiente','Cotización otra vez pendiente');
+  if($('#cCaja'))$('#cCaja').onclick=()=>{S.cart=(c.items||[]).map(i=>{const p=pById(i.pid);return{pid:p?p.id:'',nombre:i.nombre,cant:+i.cant||1,precio:+i.precio||0,desc:+i.desc||0,fijo:false}});S.cotId=c.id;S.cotNum=c.numero;closeDlg();renderCaja();go('caja');toast('Cotización N° '+c.numero+' cargada en la caja')}}
+
+function nuevaCot(){if(!S.cart.length)return;if(S.sinCot){toast(S.sinCot);return}const e=emp();
+  $('#dlg').innerHTML=`<h2>Guardar cotización</h2><form id="fC"><div class="grid2">
+   <label>Nombre del cliente<input id="cCli" required></label><label>Teléfono o WhatsApp<input id="cTel" inputmode="tel" placeholder="9 1234 5678"></label>
+   <label>Correo<input id="cMail" type="email" placeholder="Opcional"></label><label>Vehículo (marca, modelo, año, patente)<input id="cVeh" placeholder="Opcional. Ej: Toyota Yaris 2015"></label>
+   <label>Válida por (días)<input id="cVal" inputmode="numeric" value="${esc(e.validez??7)}"></label><label>Vendedor<input value="${esc(nomDe(MAIL))}" disabled></label>
+   <label style="grid-column:1/-1">Nota para el cliente<input id="cNot" placeholder="Opcional. Ej: repuesto usado, garantía de 30 días"></label></div>
+   <p class="hint">${S.cart.length} ${S.cart.length===1?'línea':'líneas'} · total <b>${clp(cartTot())}</b>. La cotización <b>no descuenta stock</b>; el stock baja cuando se cobra en caja.</p>
+   <div class="row"><button class="btn pri" type="submit" id="cOk">Guardar y enviar</button><button class="btn" type="button" id="cCan">Cancelar</button></div></form>`;
+  $('#ov').classList.add('on');$('#cCli').focus();$('#cCan').onclick=closeDlg;
+  $('#fC').onsubmit=async ev=>{ev.preventDefault();const b=$('#cOk');b.disabled=true;b.textContent='Guardando…';
+    const p={dia:hoy(),cliente:$('#cCli').value.trim(),telefono:$('#cTel').value.trim(),correo:$('#cMail').value.trim(),vehiculo:$('#cVeh').value.trim(),validez:Math.max(0,Math.round(num($('#cVal').value))),nota:$('#cNot').value.trim(),items:itemsCart(),total:cartTot(),vendedor_nombre:nomDe(MAIL)};
+    try{const r=await ocupado(async()=>chk(await SB.rpc('caja_cotizar',{p_empresa:S.empId,p_cot:p})));
+      const c={...p,id:r.id,numero:r.numero,vendedor:MAIL,estado:'Pendiente',enviada:''};S.cots.unshift(c);S.cart=[];S.cotId=null;renderCaja();renderCots();verCot(c);toast('Cotización N° '+r.numero+' guardada');recargar(true)}
+    catch(er){toast('No se pudo guardar: '+er.message);b.disabled=false;b.textContent='Guardar y enviar'}}}
+
+function renderCots(){const fa=$('#cotFalta');fa.style.display=S.sinCot?'block':'none';fa.textContent=S.sinCot;
+  const fv=$('#fCotVen'),cur=fv.value,vs=[...new Set([...S.vends.map(v=>String(v.correo).toLowerCase()),...S.cots.map(c=>String(c.vendedor||'').toLowerCase())].filter(Boolean))];
+  fv.innerHTML='<option value="">Todos los vendedores</option>'+vs.map(v=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(nomDe(v))}</option>`).join('');
+  const q=norm($('#qCot').value),fe=$('#fCotEst').value;
+  const L=S.cots.filter(c=>(!fe||estCot(c)===fe)&&(!fv.value||String(c.vendedor).toLowerCase()===fv.value)&&(!q||norm(c.numero+' '+c.cliente+' '+c.vehiculo+' '+c.telefono+' '+(c.vendedor_nombre||'')).includes(q)));
+  const tot=L.reduce((a,c)=>a+(+c.total||0),0);$('#cotRes').textContent=L.length+(L.length===1?' cotización':' cotizaciones')+' · '+clp(tot);
+  const col={Pendiente:'',Vencida:'low',Vendida:'',Perdida:'low'};
+  $('#cotT tbody').innerHTML=L.slice(0,400).map(c=>{const est=estCot(c);return`<tr><td data-l="N°"><b>${esc(c.numero)}</b></td><td data-l="Fecha">${fdia(c.dia)}</td><td data-l="Cliente">${esc(c.cliente)}${c.telefono?'<br><span class="hint">'+esc(c.telefono)+'</span>':''}</td><td data-l="Vehículo">${esc(c.vehiculo||'')}</td><td data-l="Vendedor">${esc(c.vendedor_nombre||nomDe(c.vendedor))}</td><td class="num" data-l="Total">${clp(c.total)}</td><td data-l="Estado"><span class="pill ${col[est]}"${est==='Vendida'?' style="border-color:var(--ok)"':''}>${esc(est)}</span>${c.enviada?'<br><span class="hint">'+esc(c.enviada.replace(/,/g,', '))+'</span>':''}</td><td><button class="btn sm" data-cot="${esc(c.id)}">Ver y enviar</button></td></tr>`}).join('')||'<tr><td colspan="8" class="hint">Todavía no hay cotizaciones con estos filtros.</td></tr>'}
+['#qCot','#fCotEst','#fCotVen'].forEach(s=>$(s).addEventListener('input',renderCots));
+$('#cotT').addEventListener('click',e=>{const b=e.target.closest('[data-cot]');if(!b)return;const c=S.cots.find(x=>x.id===b.dataset.cot);if(c)verCot(c)});
+$('#btnCot').addEventListener('click',nuevaCot);
+$('#cotBan').addEventListener('click',e=>{if(e.target.id==='cotSoltar'){S.cotId=null;renderCaja()}});
+$('#btnLibre').addEventListener('click',()=>{
+  $('#dlg').innerHTML=`<h2>Agregar algo que no está en el inventario</h2><p class="hint" style="margin-top:0">Sirve para un repuesto que se saca del auto en el momento, un servicio o un flete. No descuenta stock.</p><form id="fL"><div class="grid2">
+   <label style="grid-column:1/-1">Descripción<input id="lNom" required placeholder="Ej: Puerta delantera izquierda Toyota Yaris 2015"></label>
+   <label>Cantidad<input id="lCan" inputmode="decimal" value="1"></label><label>Precio unitario (con IVA)<input id="lPre" inputmode="numeric" required></label></div>
+   <div class="row" style="margin-top:12px"><button class="btn pri" type="submit">Agregar</button><button class="btn" type="button" id="lCa">Cancelar</button></div></form>`;
+  $('#ov').classList.add('on');$('#lNom').focus();$('#lCa').onclick=closeDlg;
+  $('#fL').onsubmit=ev=>{ev.preventDefault();const n=$('#lNom').value.trim(),c=num($('#lCan').value)||1,p=num($('#lPre').value);if(!n)return;
+    S.cart.push({pid:'',nombre:n,cant:c,precio:p,desc:0,fijo:false});closeDlg();renderCaja();$('#scan').focus()}});
+
+/* reporte por vendedor */
+function rangoV(){const p=$('#vPer').value,d=new Date(),y=d.getFullYear(),m=d.getMonth(),f=x=>x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
+  $('#vDesL').style.display=$('#vHasL').style.display=p==='rango'?'':'none';
+  if(p==='mes')return[f(new Date(y,m,1)),hoy()];if(p==='ant')return[f(new Date(y,m-1,1)),f(new Date(y,m,0))];if(p==='anio')return[y+'-01-01',hoy()];
+  if(!$('#vDes').value)$('#vDes').value=f(new Date(y,m,1));if(!$('#vHas').value)$('#vHas').value=hoy();return[$('#vDes').value,$('#vHas').value]}
+let vTok=0,vFil=[];
+async function renderVend(silencio){if(!SB||!S.empId)return;const[a,b]=rangoV(),tk=++vTok;if(!silencio)$('#vTit').textContent='Vendedores · cargando…';
+  let V=[],C=[];try{for(let i=0;;i+=1000){const d=chk(await SB.from('caja_ventas').select('usuario,total,items,dia').eq('empresa_id',S.empId).eq('anulada',false).gte('dia',a).lte('dia',b).range(i,i+999));V=V.concat(d);if(d.length<1000)break}
+    if(!S.sinCot)for(let i=0;;i+=1000){const d=chk(await SB.from('caja_cotizaciones').select('vendedor,vendedor_nombre,total,estado,dia').eq('empresa_id',S.empId).gte('dia',a).lte('dia',b).range(i,i+999));C=C.concat(d);if(d.length<1000)break}}
+  catch(e){if(tk===vTok){$('#vTit').textContent='Vendedores';toast('No se pudo cargar el reporte: '+e.message)}return}
+  if(tk!==vTok)return;
+  const R={},get=k=>{k=String(k||'').toLowerCase();return R[k]=R[k]||{k,nom:nomDe(k),nv:0,mv:0,gan:0,nc:0,mc:0,cv:0}};
+  V.forEach(v=>{const r=get(v.usuario);r.nv++;r.mv+=+v.total||0;r.gan+=(v.items||[]).reduce((t,i)=>t+((+i.subtotal||0)/1.19-(+i.costo||0)*(+i.cant||0)),0)});
+  C.forEach(c=>{const r=get(c.vendedor);if(c.vendedor_nombre&&r.nom===r.k.split('@')[0])r.nom=c.vendedor_nombre;r.nc++;r.mc+=+c.total||0;if(c.estado==='Vendida')r.cv++});
+  vFil=Object.values(R).sort((x,y)=>y.mv-x.mv||y.nc-x.nc);
+  const T=vFil.reduce((t,r)=>({nv:t.nv+r.nv,mv:t.mv+r.mv,gan:t.gan+r.gan,nc:t.nc+r.nc,mc:t.mc+r.mc,cv:t.cv+r.cv}),{nv:0,mv:0,gan:0,nc:0,mc:0,cv:0});
+  const topV=[...vFil].sort((x,y)=>y.mv-x.mv)[0],topC=[...vFil].sort((x,y)=>y.nc-x.nc)[0],pct=(x,y)=>y?fmt(x/y*100,0)+'%':'—';
+  $('#vTit').textContent='Vendedores · '+fdia(a)+' al '+fdia(b);
+  $('#vKpis').innerHTML=[['Total vendido',clp(T.mv)],['Ventas',fmt(T.nv)],['Cotizaciones',fmt(T.nc)],['Monto cotizado',clp(T.mc)],['% de cierre',pct(T.cv,T.nc)],['Quien más vende',topV&&topV.mv?esc(topV.nom):'—'],['Quien más cotiza',topC&&topC.nc?esc(topC.nom):'—']].map(k=>`<div class="kpi"><span class="hint">${k[0]}</span><div class="num" style="text-align:left">${k[1]}</div></div>`).join('');
+  const bars=(arr,f,lab)=>{const mx=Math.max(1,...arr.map(f));return arr.map(r=>`<div class="r"><span title="${esc(r.nom)}">${esc(r.nom)}</span><div class="t"><i style="width:${f(r)/mx*100}%"></i></div><span class="num">${lab(r)}</span></div>`).join('')||'<p class="hint">Sin datos en este período.</p>'};
+  $('#vBarV').innerHTML=bars(vFil,r=>r.mv,r=>clp(r.mv));
+  $('#vBarC').innerHTML=bars([...vFil].sort((x,y)=>y.nc-x.nc),r=>r.nc,r=>fmt(r.nc)+' · '+clp(r.mc));
+  const fila=(r,b)=>`<tr${b?' style="font-weight:700;border-top:2px solid var(--ink)"':''}><td data-l="Vendedor">${esc(r.nom)}${!b&&r.k?'<br><span class="hint">'+esc(r.k)+'</span>':''}</td><td class="num" data-l="Ventas">${fmt(r.nv)}</td><td class="num" data-l="Monto vendido">${clp(r.mv)}</td><td class="num" data-l="Venta promedio">${r.nv?clp(r.mv/r.nv):'—'}</td><td class="num" data-l="Ganancia aprox.">${clp(r.gan)}</td><td class="num" data-l="Cotizaciones">${fmt(r.nc)}</td><td class="num" data-l="Monto cotizado">${clp(r.mc)}</td><td class="num" data-l="Cotiz. vendidas">${fmt(r.cv)}</td><td class="num" data-l="% de cierre">${pct(r.cv,r.nc)}</td></tr>`;
+  $('#vT tbody').innerHTML=vFil.length?vFil.map(r=>fila(r)).join('')+fila({nom:'Total',...T},true):'<tr><td colspan="9" class="hint">No hay ventas ni cotizaciones en este período.</td></tr>'}
+['#vPer','#vDes','#vHas'].forEach(s=>$(s).addEventListener('change',()=>renderVend()));
+$('#vCsv').addEventListener('click',()=>{const q=v=>{v=String(v??'');return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const[a,b]=rangoV();
+  const rows=[['Vendedor','Correo','Ventas','Monto vendido','Venta promedio','Ganancia aprox.','Cotizaciones','Monto cotizado','Cotizaciones vendidas','% de cierre'],...vFil.map(r=>[r.nom,r.k,r.nv,Math.round(r.mv),r.nv?Math.round(r.mv/r.nv):0,Math.round(r.gan),r.nc,Math.round(r.mc),r.cv,r.nc?Math.round(r.cv/r.nc*100):0])];
+  bajar('vendedores_'+a+'_'+b+'.csv','﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n'),'text/csv')});
+$('#vPrint').addEventListener('click',()=>{imprimirHTML('Reporte por vendedor','<h1>'+esc(emp().nombre||'')+'</h1><h2 style="font-size:17px">'+esc($('#vTit').textContent)+'</h2>'+$('#vT').outerHTML.replace(/ data-l="[^"]*"/g,'').replace(/class="num"/g,'class="n"'))});
 
 renderAll();boot();
 }
