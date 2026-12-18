@@ -474,7 +474,7 @@ function pDocumento(items,nombre){const F=pFilas(items),T=F.join('\n');if(T.repl
   const prov=(F.find(f=>/[a-z]{3}/i.test(f)&&!/documento electr|r\.?u\.?t|factura|giro|^se[ñn]or|direcci|comuna|fecha/i.test(f))||'').trim();
   const val=re=>{const m=re.exec(T);return m?pNum(m[1])||0:0};
   const neto=val(/MONTO\s+NETO\s*\$?\s*([\d.,]+)/i)||val(/(?:^|\n)\s*NETO\s*\$?\s*([\d.,]+)/i),exento=val(/MONTO\s+(?:NO\s+AFECTO\s+O\s+)?EXENTO\s*\$?\s*([\d.,]+)/i),iva=val(/I\.?\s?V\.?\s?A\.?\s*(?:\(?19\s*%\)?)?\s*\$?\s*([\d.,]+)/i);
-  const tots=[...T.matchAll(/(?<!SUB[- ]?)\bTOTAL\s*\$?\s*([\d.,]+)/gi)];const total=tots.length?pNum(tots[tots.length-1][1])||0:0;
+  const tots=[...T.matchAll(/(SUB[- ]?)?\bTOTAL\s*\$?\s*([\d.,]+)/gi)].filter(x=>!x[1]).map(x=>[x[0],x[2]]);const total=tots.length?pNum(tots[tots.length-1][1])||0:0;
   const adic=val(/IMPUESTO\s+ADICIONAL\s*\$?\s*([\d.,]+)/i);
   let ini=F.findIndex(f=>/descripci/i.test(f)&&/cantidad|cant\./i.test(f));const fin=F.findIndex((f,k)=>k>ini&&/MONTO\s+NETO|MONTO\s+EXENTO|SUB-?\s?TOTAL|Timbre|^\s*NETO\b|DESCUENTO\s*\d|Referencias/i.test(f));
   const zona=F.slice(ini>=0?ini+1:0,fin>ini?fin:F.length);const conImp=/impto|imp\.\s*adic/i.test(T);const lineas=zona.map(f=>pLinea(f,conImp)).filter(Boolean);
