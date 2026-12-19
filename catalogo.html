@@ -30,7 +30,7 @@ function pintar(){const q=norm($('q').value),fc=$('fc').value,C=D.cfg||{},w=Stri
   try{const sb=window.supabase.createClient(SUPA.url,SUPA.key),{data,error}=await sb.from('catalogo_pub').select('data').eq('slug',c).maybeSingle();if(error)throw error;if(!data){$('msg').textContent='Este catálogo no existe o fue retirado.';return}D=data.data;
     const C=D.cfg||{};$('nom').textContent=C.nombre||'Catálogo';document.title=(C.nombre||'Catálogo')+' · Catálogo';$('sub').textContent=[C.dom,C.comuna,C.fono].filter(Boolean).join(' · ');if(C.logo){$('logo').src=C.logo;$('logo').hidden=false}
     [...new Set((D.items||[]).map(x=>x.cat))].sort().forEach(k=>{const o=document.createElement('option');o.textContent=k;$('fc').append(o)});
-    $('pie').textContent='Disponibilidad actualizada el '+new Date(D.fecha).toLocaleString('es-CL')+'. Precios con IVA incluido. Las armas y municiones se venden solo con la autorización de la autoridad fiscalizadora.';pintar()}
+    $('pie').textContent='Disponibilidad actualizada el '+new Date(D.fecha).toLocaleString('es-CL')+'. Precios con IVA incluido.'+((D.items||[]).some(x=>x.ctrl)?' Las armas y municiones se venden solo con la autorización de la autoridad fiscalizadora.':'');pintar()}
   catch(e){$('msg').textContent='No se pudo cargar el catálogo.'}})();
 $('q').addEventListener('input',()=>D&&pintar());$('fc').addEventListener('change',()=>D&&pintar());
 })();
