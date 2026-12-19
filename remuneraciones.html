@@ -102,7 +102,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Remuneraciones</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 08-12-2026 · 20:00</p>
+  <h1>Remuneraciones</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 19-12-2026 · 1</p>
   <p class="sub">Trabajadores, liquidaciones, LRE, Previred, finiquitos, vacaciones, honorarios y control de asistencia.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -2002,7 +2002,7 @@ const LRE_MAP={base:['2101','2103','2104','2105','2107','2108','2109','2110','21
   otrosNI:['2201','2202','2203','2204','2303','2304','2305','2306','2307','2308','2309','2310','2311','2312','2347','2313','2314','2315','2316','2331','2417','2418'],
   afp:['3141','3154'],salud:['3143','3144'],afcT:['3151'],imp:['3161','3162','3163','3164','3165'],antic:['3188'],
   otrosD:['3146','3147','3155','3156','3157','3158','3166','3171','3172','3173','3174','3175','3176','3177','3178','3179','3180','3110','3181','3182','3183','3184','3185','3186','3187'],
-  sis:['4155'],afcE:['4151'],mutual:['4152','4131','4154','4157']};
+  sis:['4155'],afcE:['4151'],mutual:['4152','4131','4154','4157'],ciE:['4160'],ssoc:['4158','4159']};
 const esLRE=rows=>rows.length&&rows[0].some(x=>/\(1101\)/.test(String(x)))&&rows[0].some(x=>/\(5201\)/.test(String(x)));
 function toLRE(rows,perDef,nombreArch){const cod=rows[0].map(x=>(String(x).match(/\((\d{4})\)\s*$/)||[])[1]||'');S.lreGlosa=S.lreGlosa||{};rows[0].forEach((x,i)=>{if(cod[i])S.lreGlosa[cod[i]]=fixTxt(String(x).replace(/\s*\(\d{4}\)\s*$/,'').trim())});let per=perDef;const mm=String(nombreArch||'').match(/_(\d{2})(20\d{2})(?:\D|$)/);if(mm)per=mm[2]+'-'+mm[1];
   if(!per)throw new Error('El archivo LRE no trae el mes en el nombre: elige el mes del libro arriba.');
@@ -2215,6 +2215,7 @@ function revLRE(r){const I=indMes(r.per);if(!I)return{falta:true};const obs=[],P
     {const gr=n('2106'),tg=Math.round(4.75*I.min/12);if(gr>tg+tol)obs.push([w.rut,nm,'Gratificación sobre el tope mensual (4,75 ingresos mínimos / 12)',gr,tg,'art. 50 Código del Trabajo'])}
     if(imp&&w.dias>=30&&imp<I.min-tol)obs.push([w.rut,nm,'Imponible bajo el sueldo mínimo (30 días)',imp,I.min,'']);
     const cg=n('1111')+n('1112')+n('1113');if(cg){const tr=(I.af||[]).findIndex(x=>imp<=x[1]),mt=tr>=0?I.af[tr][0]*cg:0;chk(`Asignación familiar (${cg} carga${cg>1?'s':''})`,n('2311'),Math.round(mt*Math.min(30,w.dias||30)/30),'proporcional a los días')}
+    if(n('4160')||n('4158')||n('4159')){const c0=Math.round(b*I.ci/100),e0=Math.round(b*I.ev/100),r0=Math.round(b*(I.rp||0)/100);chk(`Aporte empleador capitalización individual ${String(I.ci).replace('.',',')}% (4160)`,n('4160'),c0);chk(`Compensación expectativa de vida ${String(I.ev).replace('.',',')}% (4159)`,n('4159'),e0);if(I.rp||n('4158'))chk(`Rentabilidad protegida ${String(I.rp||0).replace('.',',')}% (4158)`,n('4158'),r0)}
     P.afcT+=at;P.afcE+=ae;P.mut+=n('4152');P.sis+=n('4155');const ci=Math.round(b*I.ci/100),ev=Math.round(b*I.ev/100),rp=Math.round(b*(I.rp||0)/100);if(P.afp[ca]){P.afp[ca].ci+=ci;P.afp[ca].sis+=n('4155')}P.ci+=ci;P.ev+=ev;P.rp+=rp;ss+=ci+ev+rp});
   return{I,obs,P,ss}}
 function renderRev(){const L=(S.rem||[]).filter(r=>(r.lre||r.det)&&r.w&&r.w.length).sort((a,b)=>a.per<b.per?1:-1),sel=$('rvPer'),v0=sel.value;sel.innerHTML=L.length?L.map(r=>`<option value="${r.per}">${MESES[+r.per.slice(5)-1]} ${r.per.slice(0,4)}</option>`).join(''):'<option value="">Carga un LRE</option>';if(L.some(r=>r.per===v0))sel.value=v0;
@@ -2226,6 +2227,7 @@ function renderRev(){const L=(S.rem||[]).filter(r=>(r.lre||r.det)&&r.w&&r.w.leng
   h+=`<h3 style="margin-top:14px">Resumen para pagar en Previred</h3><div class="scroll"><table><thead><tr><th>Institución</th><th class="n">Trabajador</th><th class="n">Empleador AFP ${String(I.ci).replace('.',',')}%</th><th class="n">SIS</th><th class="n">Total</th></tr></thead><tbody>`+ar.map(a=>`<tr><td>${esc(a[0])}</td><td class="n">${f(a[1])}</td><td class="n">${f(a[2])}</td><td class="n">${f(a[3])}</td><td class="n"><b>${f(a[4])}</b></td></tr>`).join('')+
    `<tr><td>Fonasa</td><td class="n">${f(R.P.sal.fon)}</td><td></td><td></td><td class="n"><b>${f(R.P.sal.fon)}</b></td></tr>${R.P.sal.isa?`<tr><td>Isapres</td><td class="n">${f(R.P.sal.isa)}</td><td></td><td></td><td class="n"><b>${f(R.P.sal.isa)}</b></td></tr>`:''}<tr><td>Seguro de cesantía (AFC)</td><td class="n">${f(R.P.afcT)}</td><td class="n">${f(R.P.afcE)}</td><td></td><td class="n"><b>${f(R.P.afcT+R.P.afcE)}</b></td></tr><tr><td>Mutual / ISL</td><td></td><td class="n">${f(R.P.mut)}</td><td></td><td class="n"><b>${f(R.P.mut)}</b></td></tr><tr><td>Seguro social: expectativa de vida ${String(I.ev).replace('.',',')}%${I.rp?` y rentabilidad protegida ${String(I.rp).replace('.',',')}%`:''}</td><td></td><td class="n">${f(R.P.ev+R.P.rp)}</td><td></td><td class="n"><b>${f(R.P.ev+R.P.rp)}</b></td></tr>`;
   const tot=ar.reduce((s,a)=>s+a[4],0)+R.P.sal.fon+R.P.sal.isa+R.P.afcT+R.P.afcE+R.P.mut+R.P.ev+R.P.rp;h+=`<tr class="tot"><td>Total estimado a pagar</td><td colspan="3"></td><td class="n">${f(tot)}</td></tr></tbody></table></div>`;
+  if(+r.t.ciE||+r.t.ssoc){h+=`<p class="msg" style="margin-top:10px">Este LRE (formato 2026) ya trae el aporte del empleador de la reforma de pensiones: capitalización individual (4160) $${f(+r.t.ciE||0)} y seguro social (4158 + 4159) $${f(+r.t.ssoc||0)}. Ya van en la centralización.</p>`;if(+r.ssE){r.ssE=0;save()}out.innerHTML=h;return}
   const yaSS=Math.round(+r.ssE||0);h+=`<p class="note" style="margin-top:10px">El LRE no trae el aporte del empleador de la reforma de pensiones (empleador AFP + seguro social): <b>$${f(R.ss)}</b> este mes. ${yaSS?`Ya está incluido en la centralización ($${f(yaSS)}).`:'No está en la centralización.'}</p><button class="btn ${yaSS?'alt':'acc'}" id="rvSS" type="button">${yaSS?(Math.round(R.ss)!==yaSS?'Actualizar monto en la centralización':'Quitar de la centralización'):'Agregar a la centralización'}</button>`;
   out.innerHTML=h;$('rvSS').onclick=()=>{const v=Math.round(R.ss);r.ssE=yaSS&&v===yaSS?0:v;save();render()}}
 $('rvPer').addEventListener('change',()=>render());
