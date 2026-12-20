@@ -98,7 +98,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 20-12-2026 · 2</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 20-12-2026 · 3</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -263,6 +263,9 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
     <h2>3. Exportar y respaldar</h2>
     <div class="row"><button class="btn acc" id="bXls">Descargar libros en Excel</button><button class="btn alt" id="bResp" type="button">Descargar respaldo de datos</button><label class="btn alt" style="display:inline-block">Restaurar respaldo<input id="fResp" type="file" accept=".json" class="hide"></label></div>
     <p class="note">El respaldo guarda toda la información (de todas las empresas) en un archivo que puedes guardar o pasar a otra persona.</p>
+    <div class="row" style="margin-top:8px"><button class="btn alt" id="bCopias" type="button">🕘 Copias automáticas de esta empresa (nube)</button></div>
+    <p class="note">Cada día que abres una empresa, el programa guarda sola una copia de cómo estaba al abrirla (se guardan los últimos 15 días). Si algo sale mal, desde aquí vuelves a una copia anterior.</p>
+    <div id="copiasL"></div>
     <p class="msg" id="msgXls"></p>
     <div class="row" style="margin-top:10px"><button class="btn alt" id="bBuscar" type="button">🔎 Buscar datos guardados en este navegador</button></div>
     <div id="recBox" style="margin-top:8px"></div>
@@ -1022,7 +1025,9 @@ function migrar(){let ch=false;S.plan.forEach(p=>{const n=fixTxt(p.n);if(n!==p.n
 let S=ini(),tab='inicio',db=null,uid=null,saveT=null,stat='Guardando solo en este navegador';
 
 /* ---------- guardado ---------- */
-let bancoSig='',EMPS=[],curId='',lastT=0,unsubEmp=null;
+let bancoSig='',EMPS=[],curId='',lastT=0,unsubEmp=null,cargaOK={},tamCarga={};
+const hoyISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+async function copiaDia(col,id,je,jb){try{const dia=hoyISO(),k=id+'__bk'+dia;const ya=valDoc(await col.doc(k).get());if(ya&&(ya.json||ya.parts))return;await putBig(col,k,je,{t:Date.now()});await putBig(col,k+'_banco',jb||'[]',{t:Date.now()});const li=valDoc(await col.doc(id+'__bklist').get());let L=[];try{L=JSON.parse(li&&li.json||'[]')}catch(e){}if(!L.includes(dia))L.push(dia);L.sort();while(L.length>15)L.shift();await col.doc(id+'__bklist').set({json:JSON.stringify(L),t:Date.now()})}catch(e){}}
 /* ---------- nube propia (Supabase): solo en el archivo "nube" ---------- */
 const SUPA={url:'https://rtvedgrgqoamrmvqwayh.supabase.co',key:'sb_publishable_ArR2hcpJtuLqBZFt2wfqTQ_-TwvnM8b'};
 function supaDB(sb,uid){return{supa:true,collection:path=>({doc:id=>({
@@ -1339,12 +1344,16 @@ async function getBig(col,id){const v=valDoc(await col.doc(id).get());if(!v||!v.
 function localDB(){return new Promise(res=>{try{if(!window.indexedDB)return res(null);const rq=indexedDB.open('contabilidadSII',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('docs');rq.onerror=()=>res(null);
   rq.onsuccess=()=>{const idb=rq.result,tx=(m,f)=>new Promise((ok,ko)=>{const t=idb.transaction('docs',m),r=f(t.objectStore('docs'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error)});
     res({local:true,collection:path=>({doc:id=>{const k=path+'/'+id;return{get:async()=>{const v=await tx('readonly',st=>st.get(k));return{data:()=>v}},set:async v=>{await tx('readwrite',st=>st.put(v,k))},delete:async()=>{await tx('readwrite',st=>st.delete(k))}}}})})}}catch(e){res(null)}})}
-async function escribir(id,je,jb){if(!db||!uid||!id)return;try{const col=db.collection('empresas'),t=Date.now();lastT=t;await putBig(col,id,je,{t,por:uid});if(jb!==bancoSig){await putBig(col,id+'_banco',jb,{t});bancoSig=jb}
+async function escribir(id,je,jb){if(!db||!uid||!id)return;if(!cargaOK[id]){stat='⚠ Esta empresa no terminó de cargar: no se guardó nada para proteger tus datos. Recarga la página.';renderEmp();return}
+  if(tamCarga[id]>150000&&je.length<tamCarga[id]*0.35&&!window.__okVacio){if(!confirm('ATENCIÓN: esta empresa se va a guardar con mucha menos información que la que tenía al abrirla (posible pérdida de datos).\n\n¿Seguro que quieres guardar? Si no estás segura, pulsa Cancelar y recarga la página.')){stat='⚠ Guardado detenido para proteger tus datos. Recarga la página.';renderEmp();return}}
+  try{const col=db.collection('empresas'),t=Date.now();lastT=t;await putBig(col,id,je,{t,por:uid});if(je.length>tamCarga[id]*0.35||!tamCarga[id])tamCarga[id]=Math.max(je.length,tamCarga[id]*0.9||0);if(jb!==bancoSig){await putBig(col,id+'_banco',jb,{t});bancoSig=jb}
     const e=EMPS.find(x=>x.id===id);if(e&&(e.rut!==S.emp.rut||e.raz!==S.emp.raz)&&id===curId){e.rut=S.emp.rut;e.raz=S.emp.raz;await col.doc('indice').set({json:JSON.stringify(EMPS),t})}stat=db.sinNube?'SIN CONEXIÓN a la nube: guardando solo en este navegador':db.supa?'Guardado en la nube':db.local?'Guardado en este computador':'Guardado y compartido';}catch(err){stat='No se pudo guardar'}renderEmp()}
 async function guardarYa(){clearTimeout(saveT);const{banco,...resto}=S;await escribir(curId,JSON.stringify(resto),JSON.stringify(banco||[]))}
-async function abrirEmpresa(id){if(unsubEmp){try{unsubEmp()}catch(e){}unsubEmp=null}const col=db.collection('empresas');curId=id;try{localStorage.setItem('contaSIIemp',id)}catch(e){}
-  const v=await getBig(col,id);S=v&&v.json?cargar(v.json):ini();lastT=v&&v.t||0;const vb=await getBig(col,id+'_banco');S.banco=vb&&vb.json?JSON.parse(vb.json):(S.banco||[]);bancoSig=vb&&vb.json||'';if(migrar())save();
-  const d=col.doc(id);if(typeof d.onSnapshot==='function')unsubEmp=d.onSnapshot(async sn=>{let x=valDoc(sn);if(!x||!x.t||x.t===lastT||id!==curId)return;if(x.parts)x=await getBig(col,id);if(!x||!x.json)return;lastT=x.t;S=cargar(x.json);try{const b2=await getBig(col,id+'_banco');if(b2&&b2.json){S.banco=JSON.parse(b2.json);bancoSig=b2.json}}catch(e){}migrar();stat='Actualizado por otra persona';render()},()=>{});
+async function abrirEmpresa(id){if(unsubEmp){try{unsubEmp()}catch(e){}unsubEmp=null}const col=db.collection('empresas');clearTimeout(saveT);cargaOK[id]=false;curId=id;try{localStorage.setItem('contaSIIemp',id)}catch(e){}
+  let v,vb;try{v=await getBig(col,id);vb=await getBig(col,id+'_banco')}catch(err){S=ini();stat='⚠ No se pudieron cargar los datos de esta empresa (conexión). No se guardará nada. Recarga la página.';render();return}
+  const conocida=EMPS.some(x=>x.id===id&&(x.rut||x.raz));if(!(v&&v.json)&&conocida){S=ini();stat='⚠ Los datos de esta empresa no llegaron desde la nube. No se guardará nada. Recarga la página.';render();return}
+  S=v&&v.json?cargar(v.json):ini();lastT=v&&v.t||0;S.banco=vb&&vb.json?JSON.parse(vb.json):(S.banco||[]);bancoSig=vb&&vb.json||'';cargaOK[id]=true;tamCarga[id]=v&&v.json?v.json.length:0;if(v&&v.json)copiaDia(col,id,v.json,vb&&vb.json||'[]');if(migrar())save();
+  const d=col.doc(id);if(typeof d.onSnapshot==='function')unsubEmp=d.onSnapshot(async sn=>{let x=valDoc(sn);if(!x||!x.t||x.t===lastT||id!==curId)return;if(x.parts)x=await getBig(col,id);if(!x||!x.json)return;lastT=x.t;S=cargar(x.json);tamCarga[id]=x.json.length;cargaOK[id]=true;try{const b2=await getBig(col,id+'_banco');if(b2&&b2.json){S.banco=JSON.parse(b2.json);bancoSig=b2.json}}catch(e){}migrar();stat='Actualizado por otra persona';render()},()=>{});
   render()}
 function renderEmps(){$('selEmp').innerHTML=EMPS.map(x=>`<option value="${x.id}">${esc((x.raz||'Sin razón social')+' · '+(x.rut||''))}</option>`).join('');$('selEmp').value=curId;$('empBar').classList.toggle('hide',!db)}
 try{const l=localStorage.getItem('contaSII');if(l){S=cargar(l);migrar();S.banco=JSON.parse(localStorage.getItem('contaSIIb')||'null')||S.banco||[]}}catch(e){}
@@ -3067,7 +3076,7 @@ $('selEmp').addEventListener('change',async e=>{if(!db)return;await guardarYa();
 $('bNuevaEmp').addEventListener('click',()=>$('fEmp').classList.toggle('hide'));$('nCancel').addEventListener('click',()=>$('fEmp').classList.add('hide'));
 $('fEmp').addEventListener('submit',async e=>{e.preventDefault();if(!db)return;if(!dvRut($('nRut').value)){aviso('El RUT de la nueva empresa no es válido: revisa el dígito verificador.');return}if(EMPS.some(x=>x.rut.replace(/\./g,'')===$('nRut').value.trim().replace(/\./g,''))){aviso('Ya existe una empresa con ese RUT en la lista.');return}await guardarYa();const n=ini(),rut=$('nRut').value.trim(),raz=$('nRaz').value.trim();n.emp.rut=rut;n.emp.raz=raz;n.emp.per=S.emp.per;
   if($('nPlan').checked){n.plan=JSON.parse(JSON.stringify(S.plan));n.map={...S.map};n.resPref=S.resPref;n.rmap={...S.rmap}}const id='e'+Date.now().toString(36);EMPS.push({id,rut,raz});
-  await db.collection('empresas').doc('indice').set({json:JSON.stringify(EMPS),t:Date.now()});if(unsubEmp){try{unsubEmp()}catch(x){}unsubEmp=null}curId=id;S=n;await guardarYa();await abrirEmpresa(id);$('fEmp').classList.add('hide');$('fEmp').reset();renderEmps()});
+  await db.collection('empresas').doc('indice').set({json:JSON.stringify(EMPS),t:Date.now()});if(unsubEmp){try{unsubEmp()}catch(x){}unsubEmp=null}curId=id;S=n;cargaOK[id]=true;await guardarYa();await abrirEmpresa(id);$('fEmp').classList.add('hide');$('fEmp').reset();renderEmps()});
 
 /* ---------- archivos ---------- */
 async function guardarArchivo({filename,data}){if(downloads&&downloads.save)return downloads.save({filename,data});const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000)}
@@ -3143,9 +3152,12 @@ function renderIla(e){const y=e.per,neg=S.negocio||'general',C=S.compras.filter(
 /* ---------- respaldo ---------- */
 $('bResp').addEventListener('click',async()=>{const msg=$('msgXls');msg.className='msg';try{let emp=[];if(db&&EMPS.length){await guardarYa();const col=db.collection('empresas');for(const x of EMPS){const v=await getBig(col,x.id),vb=await getBig(col,x.id+'_banco');const st=v&&v.json?JSON.parse(v.json):{};st.banco=vb&&vb.json?JSON.parse(vb.json):[];emp.push({id:x.id,rut:x.rut,raz:x.raz,datos:st})}}
   else emp=[{id:curId||'local',rut:S.emp.rut,raz:S.emp.raz,datos:S}];const f=new Date().toISOString().slice(0,10);await guardarArchivo({filename:`Respaldo_contabilidad_${f}.json`,data:new Blob([JSON.stringify({app:'contabilidad-sii',version:1,fecha:f,empresas:emp})],{type:'application/json'})});msg.textContent=`Respaldo descargado (${emp.length} empresa${emp.length>1?'s':''}).`;try{localStorage.setItem('csii_resp',String(Date.now()))}catch(_){}avisoApp()}catch(err){msg.textContent='No se pudo generar el respaldo.'}});
+
+$('bCopias').addEventListener('click',async()=>{const box=$('copiasL');if(!db||!db.collection){box.innerHTML='<p class="msg err">Las copias automáticas funcionan solo con la nube.</p>';return}const col=db.collection('empresas');box.innerHTML='<p class="note">Buscando copias…</p>';try{const li=valDoc(await col.doc(curId+'__bklist').get());const L=JSON.parse(li&&li.json||'[]').slice().reverse();box.innerHTML=L.length?'<table class="stack"><thead><tr><th>Copia del día</th><th></th></tr></thead><tbody>'+L.map(d=>`<tr><td>${d.split('-').reverse().join('-')} (cómo estaba al abrirla ese día)</td><td><button class="btn alt" data-copia="${d}" style="min-height:34px;padding:3px 10px">Volver a esta copia</button></td></tr>`).join('')+'</tbody></table>':'<p class="note">Aún no hay copias automáticas de esta empresa. Se crean desde hoy, cada día que la abras.</p>'}catch(e){box.innerHTML='<p class="msg err">No se pudieron leer las copias: '+esc(e.message||String(e))+'</p>'}});
+$('copiasL').addEventListener('click',async e=>{const b=e.target.closest('[data-copia]');if(!b)return;const d=b.dataset.copia;if(!confirm(`¿Volver a la copia del ${d.split('-').reverse().join('-')}? Lo que hayas hecho después de esa fecha en esta empresa se reemplaza. Antes conviene descargar un respaldo.`))return;const col=db.collection('empresas');try{const v=await getBig(col,curId+'__bk'+d),vb=await getBig(col,curId+'__bk'+d+'_banco');if(!v||!v.json)throw new Error('La copia está vacía.');S=cargar(v.json);S.banco=vb&&vb.json?JSON.parse(vb.json):[];migrar();cargaOK[curId]=true;tamCarga[curId]=0;await guardarYa();tamCarga[curId]=v.json.length;render();$('copiasL').innerHTML=`<p class="msg ok">✔ Empresa restaurada a la copia del ${d.split('-').reverse().join('-')}.</p>`}catch(err){$('copiasL').innerHTML='<p class="msg err">No se pudo restaurar: '+esc(err.message||String(err))+'</p>'}});
 $('fResp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const msg=$('msgXls');msg.className='msg';try{const R=JSON.parse(await f.text());if(R.app!=='contabilidad-sii'||!Array.isArray(R.empresas))throw new Error('No es un respaldo de este programa.');
   if(db){await guardarYa();const col=db.collection('empresas');for(const x of R.empresas){const id=x.id&&x.id!=='local'?x.id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);const{banco,...resto}=x.datos;await putBig(col,id,JSON.stringify(resto),{t:Date.now()});await putBig(col,id+'_banco',JSON.stringify(banco||[]),{t:Date.now()});const i=EMPS.findIndex(z=>z.id===id);if(i>=0)EMPS[i]={id,rut:x.rut,raz:x.raz};else EMPS.push({id,rut:x.rut,raz:x.raz})}
-    await col.doc('indice').set({json:JSON.stringify(EMPS),t:Date.now()});await abrirEmpresa(R.empresas[0].id&&EMPS.some(z=>z.id===R.empresas[0].id)?R.empresas[0].id:EMPS[EMPS.length-1].id);renderEmps()}
+    await col.doc('indice').set({json:JSON.stringify(EMPS),t:Date.now()});R.empresas.forEach(x=>{if(x.id)tamCarga[x.id]=0});await abrirEmpresa(R.empresas[0].id&&EMPS.some(z=>z.id===R.empresas[0].id)?R.empresas[0].id:EMPS[EMPS.length-1].id);renderEmps()}
   else{S=cargar(JSON.stringify(R.empresas[0].datos));S.banco=R.empresas[0].datos.banco||[];migrar();save();render()}msg.textContent=`Respaldo restaurado: ${R.empresas.length} empresa${R.empresas.length>1?'s':''} (del ${R.fecha}).`}catch(err){msg.className='msg err';msg.textContent=err.message||'No se pudo leer el respaldo.'}});
 
 /* ---------- menú por etapas ---------- */
@@ -3354,7 +3366,7 @@ $('bBuscar').addEventListener('click',async()=>{const box=$('recBox');box.innerH
 $('recBox').addEventListener('click',async e=>{const b=e.target.closest('[data-rec]');if(!b)return;const r=RECS[+b.dataset.rec];if(!r)return;
   if(!db){if(!confirm('Esto reemplazará los datos que ves ahora por los encontrados. ¿Continuar?'))return;S=cargar(JSON.stringify(r.o));S.banco=r.b||[];save();render();aviso('Datos recuperados.',true);return}
   await guardarYa();const n=cargar(JSON.stringify(r.o));n.banco=r.b||[];const id='e'+Date.now().toString(36),rut=n.emp.rut||'',raz=(n.emp.raz||'Empresa')+' (recuperada)';n.emp.raz=raz;EMPS.push({id,rut,raz});
-  await db.collection('empresas').doc('indice').set({json:JSON.stringify(EMPS),t:Date.now()});if(unsubEmp){try{unsubEmp()}catch(x){}unsubEmp=null}curId=id;S=n;await guardarYa();await abrirEmpresa(id);renderEmps();
+  await db.collection('empresas').doc('indice').set({json:JSON.stringify(EMPS),t:Date.now()});if(unsubEmp){try{unsubEmp()}catch(x){}unsubEmp=null}curId=id;S=n;cargaOK[id]=true;await guardarYa();await abrirEmpresa(id);renderEmps();
   const ys=Object.keys(r.ys).sort();if(ys.length)S.emp.per=ys[ys.length-1];render();aviso(`Recuperada: ${raz}. Revisa los años ${ys.join(', ')}.`,true)});
 /* ---------- F29 en formato del SII (vista compacta) ---------- */
 function f29Lineas(F,ym){const g=k=>Math.round(F[k]||0),pst=!!F[756],y=+ym.slice(0,4),L=[],Rt=[];const add=(arr,c,t,v,siempre)=>{if(siempre||Math.round(v))arr.push([String(c).padStart(3,'0'),t,v])};
@@ -3620,7 +3632,7 @@ render();
   try{const di=valDoc(await col.doc('indicadores').get());if(di&&di.json)PIND=JSON.parse(di.json)}catch(x){}
   const idx=valDoc(await col.doc('indice').get());
   if(!idx||!idx.json){let st=db.supa?ini():S;try{const o=valDoc(await db.collection('data/users/'+uid).doc('estado').get());if(o&&o.json){st=cargar(o.json);const ob=valDoc(await db.collection('data/users/'+uid).doc('banco').get());st.banco=ob&&ob.json?JSON.parse(ob.json):[]}}catch(e){}
-    const id='e'+Date.now().toString(36);EMPS=[{id,rut:st.emp.rut,raz:st.emp.raz}];await col.doc('indice').set({json:JSON.stringify(EMPS),t:Date.now()});curId=id;S=st;migrar();await guardarYa()}
+    const id='e'+Date.now().toString(36);EMPS=[{id,rut:st.emp.rut,raz:st.emp.raz}];await col.doc('indice').set({json:JSON.stringify(EMPS),t:Date.now()});curId=id;S=st;migrar();cargaOK[id]=true;await guardarYa()}
   else{EMPS=JSON.parse(idx.json);let pref='';try{pref=localStorage.getItem('contaSIIemp')||''}catch(e){}await abrirEmpresa(EMPS.some(x=>x.id===pref)?pref:EMPS[0].id)}
   clearTimeout(timer);stat=db.sinNube?'SIN CONEXIÓN a la nube: guardando solo en este navegador':db.supa?'Guardado en la nube':db.local?'Guardado en este computador':'Guardado y compartido';renderEmps();
   const di=col.doc('indice');if(typeof di.onSnapshot==='function')di.onSnapshot(sn=>{const x=valDoc(sn);if(x&&x.json){EMPS=JSON.parse(x.json);renderEmps()}},()=>{});
