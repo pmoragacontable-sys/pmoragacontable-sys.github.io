@@ -98,7 +98,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 20-12-2026 · 3</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 20-12-2026 · 4</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -1806,7 +1806,7 @@ function conciliar(){const pg=pagados();let n=0;
   [...(S.banco||[])].sort((a,b)=>a.fecha<b.fecha?-1:1).forEach(b=>{if(b.m||b.c)return;const k=b.abono?'ventas':'compras',amt=b.abono||b.cargo;
     const cands=S[k].filter(d=>d.s===1&&Math.round(d.total)===amt&&d.fecha<=b.fecha&&!pg.has(dkey(k,d))).sort((x,y)=>x.fecha<y.fecha?1:-1);
     if(cands.length){b.m=dkey(k,cands[0]);pg.add(b.m);n++}});return n}
-const GPAG=/^(2011101|20111|2011203|2010602)/;
+const GPAG=/^(2011101|20111|2011203|2011202|2010602)/;
 function baseMonto(b){const amt=b.abono||b.cargo;if(b.bi===false)return 0;if(b.m){const d=docPorKey(b.m);return d?Math.round(d.total-d.iva):amt}if(b.bi===true)return amt;if(!b.c)return 0;return esRes(b.c)||GPAG.test(b.c)?amt:0}
 $('fBan').addEventListener('change',e=>{cargarBanco([...e.target.files]);e.target.value=''});
 $('bConc').addEventListener('click',()=>{const n=conciliar();$('msgBan').className='msg';$('msgBan').textContent=n?`${n} movimientos conciliados con facturas.`:'No encontré más movimientos que calcen exacto con una factura pendiente.';save();render()});
@@ -1870,6 +1870,7 @@ $('kMes').addEventListener('change',e=>{S.kmes=e.target.value;render()});
 /* ---------- libro caja (Res. Ex. N°14/2021) ---------- */
 const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const ctasCaja=()=>{const s=new Set((S.banco||[]).map(b=>b.cta));S.plan.forEach(p=>{if(hoja(p.c)&&/^(caja|banco)/i.test(p.n))s.add(p.c)});return s};
+const ctasSocio=()=>{const cs=ctasCaja(),s=new Set();S.plan.forEach(p=>{if(hoja(p.c)&&!cs.has(p.c)&&/particular|corriente.{0,12}socio|socio.{0,12}corriente/i.test(p.n))s.add(p.c)});return s};
 const lcModo=y=>S.lcModo||((S.banco||[]).some(b=>b.fecha.slice(0,4)===String(y))?'conc':'todos');
 function estadoDoc(k,d,modo){if(d.s<0||d.res)return{pag:true,f:d.fecha};const key=dkey(k,d),b=(S.banco||[]).find(x=>x.m===key);if(b)return{pag:true,f:b.fecha,banco:true};return modo==='todos'?{pag:true,f:d.fecha}:{pag:false,f:d.fecha}}
 const lcMemo={};
@@ -1877,14 +1878,23 @@ function opsCaja(y){y=String(y);const key=y+'|'+(S.lcModo||'');if(lcMemo[key])re
   [['ventas',1],['compras',2]].forEach(([k,t])=>S[k].forEach(d=>{const st=estadoDoc(k,d,lcModo(d.fecha.slice(0,4)));if(!st.pag||st.f.slice(0,4)!==y)return;const sg=t===1?1:-1,cta=k==='ventas'?S.map.ventas:(S.prov[d.rut]||S.map.compras);
     R.push({f:st.f,t,nd:d.folio,td:TIPOS[d.tipo]||String(d.tipo),rut:d.rut,raz:d.raz,cta,gl:nom(cta),tot:sg*d.total*d.s,base:sg*(d.total-d.iva)*d.s,src:k,df:d.fecha,af:+d.netoAF>0})}));
   (S.banco||[]).forEach(b=>{if(b.liq&&b.fecha.slice(0,4)===y){const com=b.liq.bruto-b.abono;R.push({f:b.fecha,t:2,nd:b.doc||'',td:'Liquidación tarjetas / apps',rut:'',raz:b.liq.app||'',cta:b.liq.fac?(b.liq.prov||S.map.proveedores):ctaComision(b.liq.app),gl:`Comisión ${b.liq.app||''} descontada del depósito`,tot:-com,base:b.liq.fac?0:-com,src:'banco'});return}if(b.m||!b.c||b.fecha.slice(0,4)!==y)return;const t=b.abono?1:2,sg=t===1?1:-1;R.push({f:b.fecha,t,nd:b.doc||'',td:'Cartola bancaria',rut:'',raz:'',cta:b.c,gl:nom(b.c)+(b.desc?' · '+b.desc:''),tot:sg*(b.abono||b.cargo),base:sg*baseMonto(b),src:'banco'})});
-  (S.manual||[]).forEach(m=>{if(m.fecha.slice(0,4)!==y)return;const cl=m.lineas.filter(l=>cs.has(l.c));if(!cl.length)return;const net=cl.reduce((s,l)=>s+l.d-l.h,0);if(!Math.round(net))return;const otras=m.lineas.filter(l=>!cs.has(l.c));
-    const base=otras.filter(l=>esRes(l.c)||GPAG.test(l.c)).reduce((s,l)=>s+Math.abs(l.d-l.h),0);const t=net>0?1:2,sg=t===1?1:-1;R.push({f:m.fecha,t,nd:'',td:'Comprobante contable',rut:'',raz:'',cta:otras[0]?otras[0].c:'',gl:m.glosa,tot:net,base:sg*base,src:'manual'})});
+  /* Pagado = sale de caja/banco o lo paga el dueño por cuenta de la empresa (cuenta particular / corriente del socio). tot = flujo real de caja y banco. */
+  const rNeto=(()=>{let t=0,n=0;(S.ventas||[]).filter(d=>String(d.fecha).slice(0,4)===y).forEach(d=>{t+=d.total*d.s;n+=(d.total-d.iva)*d.s});return t>0?n/t:1})();
+  const so=ctasSocio(),vv=l=>(+l.d||0)-(+l.h||0),addC=(m,td,src,bx)=>{const ls=m.lineas||[],netC=ls.filter(l=>cs.has(l.c)).reduce((a,l)=>a+vv(l),0),netA=netC+ls.filter(l=>so.has(l.c)).reduce((a,l)=>a+vv(l),0);if(!Math.round(netC)&&!Math.round(netA))return;
+    const otras=ls.filter(l=>!cs.has(l.c)&&!so.has(l.c)),net=Math.round(netA)?netA:netC,t=net>0?1:2,sg=t===1?1:-1,base=bx!=null?sg*bx:-otras.filter(l=>esRes(l.c)||GPAG.test(l.c)).reduce((a,l)=>a+vv(l),0)-Math.round(otras.filter(l=>l.c===S.map.clientes&&vv(l)<0).reduce((a,l)=>a+vv(l),0)*rNeto);/* cobros a clientes sin factura identificada: ingreso percibido sin IVA *//* con signo: gasto o pago al debe = egreso; ingreso al haber = ingreso (sirve para centralizaciones mixtas) */
+    R.push({f:m.fecha,t,nd:'',td,rut:'',raz:'',cta:otras[0]?otras[0].c:'',gl:m.glosa,tot:netC,base,src})};
+  (S.manual||[]).forEach(m=>{if(m.fecha.slice(0,4)===y)addC(m,'Comprobante contable','manual')});
+  (S.rem||[]).filter(r=>{const a=+String(r.per).slice(0,4);return a===+y||a===+y-1}).forEach(r=>{let A=[];try{A=rpAsientos(r)}catch(e){}A.forEach(m=>{if(String(m.fecha).slice(0,4)===y)addC(m,'Pago remuneraciones','rem')})});
+  {let C={};try{C=cadenaF29()}catch(e){}let A=[];try{A=f29PagoAsientos(y)}catch(e){}A.forEach(m=>{const q=String(m.glosa).match(/(\d\d)\/(\d{4})/),F=q?C[q[2]+'-'+q[1]]||{}:{};addC(m,'Pago F29','f29',Math.round((+F[48]||0)+(+F[151]||0)))})}
+  /* Cambio de régimen: al pasar a 14 D desde otro régimen (ej. 14 A en 2020), el valor neto tributario de los activos fijos depreciables al 31-12 anterior se rebaja como egreso del primer año (art. 14 D, Res. SII). */
+  try{const rA=regDe(String(+y-1)),rY=regDe(y);if(esD(rY)&&!esD(rA)&&!/14 ter/.test(rA)){const vn=(S.af||[]).filter(a=>a.fecha.slice(0,4)<=String(+y-1)&&(!a.baja||a.baja.slice(0,4)>String(+y-1))).reduce((s2,a)=>s2+(Math.round(depAF(a,String(+y-1),'trib').neto)||0),0);
+    if(vn>1)R.push({f:y+'-01-01',t:2,nd:'',td:'Cambio de régimen',rut:'',raz:'',cta:'',gl:'Saldo inicial de activos fijos depreciables al ingresar al régimen 14 D (valor neto tributario al 31-12-'+(+y-1)+')',tot:0,base:-vn,src:'af'})}}catch(e){}
   R.sort((a,b)=>a.f<b.f?-1:a.f>b.f?1:a.t-b.t);return lcMemo[key]=R}
 function saldoIniCaja(y){let s=0;for(let yy=2016;yy<+y;yy++)s+=opsCaja(yy).reduce((a,r)=>a+r.tot,0);return s}
 function libroIE(y,k){y=String(y);const modo=lcModo(y),out=[];
   S[k].filter(d=>d.fecha.slice(0,4)===y).forEach(d=>{const st=estadoDoc(k,d,modo),cta=k==='ventas'?S.map.ventas:(S.prov[d.rut]||S.map.compras);out.push({f:d.fecha,nd:d.folio,td:TIPOS[d.tipo]||d.tipo,rut:d.rut,raz:d.raz,est:st.pag,monto:(d.total-d.iva)*d.s,cta,gl:nom(cta)})});
   const ing=k==='ventas';(S.banco||[]).forEach(b=>{if(b.m||!b.c||b.fecha.slice(0,4)!==y||!!b.abono!==ing)return;const bm=baseMonto(b);if(!bm)return;out.push({f:b.fecha,nd:b.doc||'',td:'Cartola bancaria',rut:'',raz:'',est:true,monto:bm,cta:b.c,gl:nom(b.c)})});
-  const cs=ctasCaja();(S.manual||[]).forEach(m=>{if(m.fecha.slice(0,4)!==y)return;const pag=m.lineas.some(l=>cs.has(l.c));m.lineas.forEach(l=>{if(!esRes(l.c))return;const v=l.d-l.h;if(ing?v<0:v>0)out.push({f:m.fecha,nd:'',td:'Comprobante contable',rut:'',raz:'',est:pag,monto:Math.abs(v),cta:l.c,gl:nom(l.c)+' · '+m.glosa})})});
+  const cs=ctasCaja(),so=ctasSocio();(S.manual||[]).forEach(m=>{if(m.fecha.slice(0,4)!==y)return;const pag=m.lineas.some(l=>cs.has(l.c)||so.has(l.c));m.lineas.forEach(l=>{if(!esRes(l.c))return;const v=l.d-l.h;if(ing?v<0:v>0)out.push({f:m.fecha,nd:'',td:'Comprobante contable',rut:'',raz:'',est:pag,monto:Math.abs(v),cta:l.c,gl:nom(l.c)+' · '+m.glosa})})});
   return out.sort((a,b)=>a.f<b.f?-1:1)}
 let lcV='a3';
 $('lcVista').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b)return;lcV=b.dataset.lv;document.querySelectorAll('#lcVista button').forEach(x=>x.classList.toggle('on',x===b));render()});
@@ -3451,7 +3461,8 @@ const igcTabla=y=>{const o=S.igcT&&S.igcT[y];if(o)return o;return +y>=2020?IGC_T
 function igcCalc(base,y){const uta=utm(ymS(y,12))*12;if(!uta)return{imp:0,uta:0,tramos:[]};const T=igcTabla(y);let imp=0;const tr=[];T.forEach(([d,t],i)=>{const h=i+1<T.length?T[i+1][0]:Infinity,lo=d*uta,hi=h*uta,m=Math.max(0,Math.min(base,hi)-lo);if(m>0){imp+=m*t/100;tr.push([d,h,t,m,m*t/100])}});return{imp:Math.round(imp),uta,tramos:tr}}
 function cmCalc(y){y=String(y);const k='cm'+y;if(memo[k])return memo[k];if(!esCM(y)||+y<2016)return memo[k]={cpt:0,af:[],tot:0};memo[k]={cpt:0,af:[],tot:0,busy:1};const fa=cmFactor(y),ti0=tIni(y),cptIni=ti0&&+ti0.cpt?+ti0.cpt:+y>2016?calcCPT(+y-1).cpt:0;
   const L=asientos(+y,false).filter(l=>l.t==='M'&&!esAper(l));const cap=new Set(ctasRx(/capital/i,c=>claseBal(c)==='pat'&&c[0]!=='1')),ret=new Set(ctasRx(/retiro|particular/i,c=>!esRes(c)));let mov=0;
-  L.forEach(l=>{const m=+l.f.slice(5,7),f=cmFactor(y,m);if(cap.has(l.c))mov+=(l.h-l.d)*f;if(ret.has(l.c))mov-=(l.d-l.h)*f});
+  const GA={};L.forEach(l=>{(GA[l.n]=GA[l.n]||[]).push(l.c)});const intra=new Set(Object.keys(GA).filter(n=>GA[n].every(c=>claseBal(c)==='pat')).map(Number));/* reclasificaciones dentro del patrimonio (ej. cierre de retiros contra utilidades) no son aumentos ni retiros */
+  L.forEach(l=>{if(intra.has(l.n))return;const m=+l.f.slice(5,7),f=cmFactor(y,m);if(cap.has(l.c))mov+=(l.h-l.d)*f;if(ret.has(l.c))mov-=(l.d-l.h)*f});
   const cpt=Math.round(Math.max(0,cptIni)*fa+mov),af=(S.af||[]).filter(a=>a.fecha.slice(0,4)<=y&&(!a.baja||a.baja.slice(0,4)>y)).map(a=>{const d=depAF(a,y,'trib');return{a,f:d.vli?d.cm/d.vli:0,base:d.vli,v:d.cm}}).filter(x=>x.v);
   return memo[k]={cptIni,fa,mov:Math.round(mov),cpt,af,tot:af.reduce((s,x)=>s+x.v,0)}}
 function cmAsientos(y){if(S.cmOn===false||!esCM(y))return[];const C=cmCalc(y),out=[],cmA=buscar('4020401|cm activos|correcci[oó]n monetaria'),cmP=buscar('4020405|cm pasivos|correcci[oó]n monetaria'),res=buscar('2030201|reserva rev.*capital|revalorizaci[oó]n');
