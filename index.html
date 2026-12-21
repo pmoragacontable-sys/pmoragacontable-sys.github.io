@@ -98,7 +98,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 20-12-2026 · 5</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 20-12-2026 · 6</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -307,8 +307,10 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
   </div>
   <div class="panel">
     <h2>Cuenta de gasto por proveedor</h2>
-    <p class="note">Si un proveedor no va a la cuenta de compras general (por ejemplo arriendo o combustible), asígnale su cuenta aquí.</p>
-    <div class="scroll"><table class="stack"><thead><tr><th>RUT</th><th>Proveedor</th><th class="n">Total</th><th>Cuenta</th></tr></thead><tbody id="tProv"></tbody></table></div>
+    <p class="note">Si un proveedor no va a la cuenta de compras general (por ejemplo arriendo o combustible), asígnale su cuenta aquí. Si en un año se clasificó distinto, usa la columna "Cuenta solo este año": manda sobre la general solo en ese año.</p>
+    <div class="row"><label class="btn alt" style="display:inline-block">Cargar clasificación por año (Excel)<input id="fProvY" type="file" accept=".csv,.xlsx,.xls" class="hide"></label><span class="note">Columnas: Año, RUT y Cuenta (código). Solo se guardan las que son distintas de la cuenta general.</span></div>
+    <p class="msg" id="msgProvY"></p>
+    <div class="scroll"><table class="stack"><thead><tr><th>RUT</th><th>Proveedor</th><th class="n">Total</th><th>Cuenta (todos los años)</th><th id="thProvY">Cuenta solo este año</th></tr></thead><tbody id="tProv"></tbody></table></div>
   </div>
   <div class="panel">
     <div class="row" style="justify-content:space-between"><h2 style="margin:0">Plan de cuentas (<span id="nPlan"></span>)</h2><input id="qPlan" placeholder="Buscar cuenta" style="max-width:260px"></div>
@@ -1436,7 +1438,7 @@ function movs(y,n0){const L=[];
     const add=(c,amt,lado)=>{const a=amt*d.s;if(!Math.round(a))return;const side=a<0?(lado==='D'?'H':'D'):lado;L.push({n,f:d.fecha,c,g:gl,t:'M',d:side==='D'?Math.abs(a):0,h:side==='H'?Math.abs(a):0})};
     const M=S.map;
     if(d.k==='V'){add([35,38,39,41].includes(d.tipo)?(M.boletas||M.clientes):d.tipo===48?(M.vouchers||M.clientes):M.clientes,d.total,'D');add(M.ventas,d.total-d.iva-d.ex,'H');add(M.ventasEx,d.ex,'H');add(M.ivaDF,d.iva,'H')}
-    else{const an=antDe(d);add(S.prov[d.rut]||M.compras,d.total-d.iva-d.netoAF-an,'D');{const kk=dkey('compras',d),bb=(S.af||[]).find(a=>a.cta&&(a.compra===kk||(a.ncs||[]).includes(kk)));add(bb?bb.cta:M.activoFijo,d.netoAF,'D')}add(M.ivaCF,d.iva,'D');add(rc('antCS')||M.ivaCF,an,'D');add(M.proveedores,d.total,'H')}};
+    else{const an=antDe(d);add(ctaProv(d),d.total-d.iva-d.netoAF-an,'D');{const kk=dkey('compras',d),bb=(S.af||[]).find(a=>a.cta&&(a.compra===kk||(a.ncs||[]).includes(kk)));add(bb?bb.cta:M.activoFijo,d.netoAF,'D')}add(M.ivaCF,d.iva,'D');add(rc('antCS')||M.ivaCF,an,'D');add(M.proveedores,d.total,'H')}};
   const RE=S.reemp||{},EK={};
   docs.forEach((d,i)=>{const rk=reempKey(d),st=L.length,rp=rk&&RE[rk];if(rp){rp.lineas.forEach(l=>{if(Math.round(l.d)||Math.round(l.h))L.push({n:n0+i,f:rp.fecha,c:l.c,g:rp.glosa,t:'M',d:+l.d||0,h:+l.h||0,o:'R|'+rk})});return}proc(d,i);if(rk)for(let j=st;j<L.length;j++)L[j].rk=rk;{const dd=d.k==='V'||d.k==='C'?d:d.k==='B'&&d.m?docPorKey(d.m):null;if(dd)for(let j=st;j<L.length;j++){L[j].td=dd.tipo;L[j].num=dd.folio;L[j].rut=dd.rut}}if(L.length>st)EK[n0+i]={k:d.k,f:d.fecha};const o=d.k==='A'?'A|'+d.id:d.k==='V'||d.k==='C'?d.k+'|'+(TIPOS[d.tipo]||'Doc '+d.tipo)+' N°'+d.folio+(d.raz?' '+d.raz:''):d.k==='X'?'X|'+d.glosa:d.k;for(let j=st;j<L.length;j++)L[j].o=o});
   if(S.centMes){const E={};L.forEach(l=>{(E[l.n]=E[l.n]||[]).push(l)});const out=[],G={};
@@ -1480,15 +1482,15 @@ function render(){try{rcRender()}catch(_){};aplicarIVA();for(const k in memo)del
   $('kpis').innerHTML=`<div class="kpi"><span>Ventas ${e.per}</span><strong>${Y('ventas').length}</strong></div><div class="kpi"><span>Compras ${e.per}</span><strong>${Y('compras').length}</strong></div><div class="kpi"><span>IVA débito − crédito</span><strong>${fmt(ivaDF-ivaCF)}</strong></div><div class="kpi ${cuadra?'':'bad'}"><span>${cuadra?'Diario cuadrado: Debe = Haber':'Diario descuadrado'}</span><strong>${fmt(D)}</strong></div>`;
   {const P={};['ventas','compras'].forEach(k=>S[k].forEach(d=>{const p=String(d.fecha).slice(0,7).replace('-','');(P[p]=P[p]||{ventas:0,compras:0})[k]++}));const ks=Object.keys(P).sort();
    $('tPer').innerHTML=ks.length?'<thead><tr><th>Período</th><th class="n">Compras</th><th class="n">Ventas</th><th></th></tr></thead><tbody>'+ks.map(p=>`<tr><td><b>${p}</b></td><td class="n">${P[p].compras}</td><td class="n">${P[p].ventas}</td><td><button class="btn alt" data-per="${p}" style="min-height:36px;padding:4px 12px">Ver</button></td></tr>`).join('')+'</tbody>':'<tr><td>Aún no hay documentos cargados.</td></tr>'}
-  {const tiene=c=>S.plan.some(p=>p.c===c);const fm=Object.entries(S.map).filter(([k,c])=>!tiene(c)).map(([k,c])=>c);const fp=Object.entries(S.prov).filter(([r,c])=>!tiene(c)).map(([r,c])=>`${c} (proveedor ${r})`);const fl=[...new Set([...fm,...fp])];
+  {const tiene=c=>S.plan.some(p=>p.c===c);const fm=Object.entries(S.map).filter(([k,c])=>!tiene(c)).map(([k,c])=>c);const fp=Object.entries(S.prov).filter(([r,c])=>!tiene(c)).map(([r,c])=>`${c} (proveedor ${r})`).concat(Object.entries(S.provY||{}).flatMap(([y,o])=>Object.entries(o).filter(([r,c])=>!tiene(c)).map(([r,c])=>`${c} (proveedor ${r}, año ${y})`)));const fl=[...new Set([...fm,...fp])];
    $('warnCtas').textContent=fl.length?'Cuentas que no existen en tu plan: '+fl.join(', ')+'. Corrígelas en la pestaña Plan de cuentas.':''}
   if(tab==='plan'){const q=norm($('qPlan').value);$('nPlan').textContent=S.plan.length+' cuentas';
     $('tPlan').innerHTML=S.plan.filter(p=>!q||norm(p.c+p.n).includes(q)).slice(0,600).map(p=>`<tr><td>${esc(p.c)}</td><td>${esc(p.n)}</td><td style="white-space:nowrap"><button class="btn alt" type="button" data-pced="${esc(p.c)}" style="padding:4px 10px;min-height:0">Editar</button> <button class="btn alt" type="button" data-pcdel="${esc(p.c)}" style="padding:4px 10px;min-height:0">Quitar</button></td></tr>`).join('');
     $('dlPlan').innerHTML=S.plan.map(p=>`<option value="${esc(p.c)}">${esc(p.n)}</option>`).join('');
     $('mapGrid').innerHTML=MAPA.map(([k,t])=>`<label>${t}<input list="dlPlan" data-map="${k}" value="${esc(S.map[k])}"><span class="note">${esc(nom(S.map[k]))}</span></label>`).join('')+`<label>Cuentas de resultado empiezan con<input id="resPref" value="${esc(S.resPref)}"><span class="note">Separa con comas, por ejemplo 4,5</span></label>`;
     const pv={};Y('compras').forEach(d=>{const p=pv[d.rut]=pv[d.rut]||{raz:d.raz,t:0};p.t+=d.total*d.s});
-    const ks=Object.keys(pv).sort((a,b)=>pv[b].t-pv[a].t);
-    $('tProv').innerHTML=ks.length?ks.map(r=>`<tr><td>${esc(r)}</td><td>${esc(pv[r].raz)}</td><td class="n">${fmt(pv[r].t)}</td><td><input list="dlPlan" data-prov="${esc(r)}" value="${esc(S.prov[r]||'')}" placeholder="${esc(S.map.compras)} (general)"></td></tr>`).join(''):'<tr><td colspan="4">Carga el libro de compras para ver los proveedores.</td></tr>'}
+    const ks=Object.keys(pv).sort((a,b)=>pv[b].t-pv[a].t);$('thProvY').textContent='Cuenta solo en '+e.per;
+    $('tProv').innerHTML=ks.length?ks.map(r=>`<tr><td>${esc(r)}</td><td>${esc(pv[r].raz)}</td><td class="n">${fmt(pv[r].t)}</td><td><input list="dlPlan" data-prov="${esc(r)}" value="${esc(S.prov[r]||'')}" placeholder="${esc(S.map.compras)} (general)"></td><td><input list="dlPlan" data-provy="${esc(r)}" value="${esc(((S.provY||{})[e.per]||{})[r]||'')}" placeholder="igual que todos los años"><span class="note">${esc(nom(((S.provY||{})[e.per]||{})[r]||''))}</span></td></tr>`).join(''):'<tr><td colspan="5">Carga el libro de compras para ver los proveedores.</td></tr>'}
   if(tab==='inicio')bdOpts();
   if(tab==='rcv'){const MS=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];let ops='<option value="">Todo el año '+e.per+'</option>';const hoy=new Date();for(let y=hoy.getFullYear();y>=2016;y--)for(let m=12;m>=1;m--){if(y===hoy.getFullYear()&&m>hoy.getMonth()+1)continue;const p=y+String(m).padStart(2,'0');ops+=`<option value="${p}">${p} · ${MS[m-1]} ${y}</option>`}
     $('selMes').innerHTML=ops;$('selMes').value=S.mes?e.per+S.mes:'';
@@ -1631,8 +1633,13 @@ $('ucPct').addEventListener('change',e=>{S.emp.ucPct=e.target.value.trim();save(
 ['smV','smC'].forEach(id=>$(id).addEventListener('change',e=>{const ym=S.emp.per+'-'+S.mes;S.sinMov=S.sinMov||{};const o=S.sinMov[ym]=S.sinMov[ym]||{};o[id==='smV'?'v':'c']=e.target.checked;if(!o.v&&!o.c)delete S.sinMov[ym];save();render()}));
 document.addEventListener('change',e=>{const i=e.target.dataset&&e.target.dataset.trat;if(i===undefined)return;const d=S.compras[+i];if(!d)return;if(d.ivaO===undefined){d.ivaO=d.iva||0;d.nrO=d.ivaNR||0}d.trat=e.target.value;save();render()});$('mayVista').addEventListener('change',()=>render());
 $('selCta').addEventListener('change',render);
-document.addEventListener('change',e=>{const m=e.target.dataset.map,p=e.target.dataset.prov;if(m){S.map[m]=e.target.value.trim();save();render()}if(p!==undefined){const v=e.target.value.trim();if(v)S.prov[p]=v;else delete S.prov[p];save();render()}});
+document.addEventListener('change',e=>{const m=e.target.dataset.map,p=e.target.dataset.prov;if(m){S.map[m]=e.target.value.trim();save();render()}if(p!==undefined){const v=e.target.value.trim();if(v)S.prov[p]=v;else delete S.prov[p];save();render()}const py=e.target.dataset.provy;if(py!==undefined){const y=String(S.emp.per),v=e.target.value.trim();S.provY=S.provY||{};S.provY[y]=S.provY[y]||{};if(v)S.provY[y][py]=v;else delete S.provY[y][py];save();render()}});
 
+
+$('fProvY').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const msg=$('msgProvY');msg.className='msg';try{const rows=await readRows(f);const isY=x=>/^ano$|^periodo$|^anio$/.test(x);const hi=rows.findIndex(r=>{const n=r.map(norm);return n.some(isY)&&n.some(x=>x.includes('rut'))&&n.some(x=>/cuenta|codigo/.test(x))});if(hi<0)throw new Error('No encontré la fila de títulos (Año, RUT, Cuenta).');
+  const h=rows[hi].map(norm),iy=h.findIndex(isY),ir=h.findIndex(x=>x.includes('rut')),ic=h.findIndex(x=>/^cuenta$|^codigo|codigocuenta|cuentacodigo/.test(x));if(ic<0)throw new Error('Falta la columna Cuenta (código).');
+  const ex=new Set(S.plan.map(p=>p.c));let n=0,ig=0,mal=[];S.provY=S.provY||{};rows.slice(hi+1).forEach(r=>{const y=String(r[iy]??'').trim().slice(0,4),rut=String(r[ir]??'').trim(),c=String(r[ic]??'').trim().replace(/\.0$/,'');if(!/^\d{4}$/.test(y)||!rut||!c)return;if(!ex.has(c)){mal.push(c);return}const rr=(S.compras.find(d=>rutK(d.rut)===rutK(rut))||{}).rut||rut;if(c===(S.prov[rr]||S.map.compras)){if(S.provY[y])delete S.provY[y][rr];ig++;return}S.provY[y]=S.provY[y]||{};S.provY[y][rr]=c;n++});
+  msg.textContent=`Clasificación cargada: ${n} proveedores con cuenta propia en su año`+(ig?`, ${ig} ya estaban en su cuenta general`:'')+(mal.length?`. Cuentas que no existen en el plan (no se cargaron): ${[...new Set(mal)].join(', ')}`:'')+'.';save();render()}catch(err){msg.className='msg err';msg.textContent=err.message}});
 
 /* ---------- ingreso manual ---------- */
 $('mTipo').innerHTML=[33,34,30,32,46,45,56,61,914,39,41,48].map(t=>`<option value="${t}">${t} ${TIPOS[t]}</option>`).join('');
@@ -1876,7 +1883,7 @@ const lcModo=y=>S.lcModo||((S.banco||[]).some(b=>b.fecha.slice(0,4)===String(y))
 function estadoDoc(k,d,modo){if(d.s<0||d.res)return{pag:true,f:d.fecha};const key=dkey(k,d),b=(S.banco||[]).find(x=>x.m===key);if(b)return{pag:true,f:b.fecha,banco:true};return modo==='todos'?{pag:true,f:d.fecha}:{pag:false,f:d.fecha}}
 const lcMemo={};
 function opsCaja(y){y=String(y);const key=y+'|'+(S.lcModo||'');if(lcMemo[key])return lcMemo[key];const modo=lcModo(y),R=[],cs=ctasCaja();
-  [['ventas',1],['compras',2]].forEach(([k,t])=>S[k].forEach(d=>{const st=estadoDoc(k,d,lcModo(d.fecha.slice(0,4)));if(!st.pag||st.f.slice(0,4)!==y)return;const sg=t===1?1:-1,cta=k==='ventas'?S.map.ventas:(S.prov[d.rut]||S.map.compras);
+  [['ventas',1],['compras',2]].forEach(([k,t])=>S[k].forEach(d=>{const st=estadoDoc(k,d,lcModo(d.fecha.slice(0,4)));if(!st.pag||st.f.slice(0,4)!==y)return;const sg=t===1?1:-1,cta=k==='ventas'?S.map.ventas:ctaProv(d);
     R.push({f:st.f,t,nd:d.folio,td:TIPOS[d.tipo]||String(d.tipo),rut:d.rut,raz:d.raz,cta,gl:nom(cta),tot:sg*d.total*d.s,base:sg*(d.total-d.iva)*d.s,src:k,df:d.fecha,af:+d.netoAF>0})}));
   (S.banco||[]).forEach(b=>{if(b.liq&&b.fecha.slice(0,4)===y){const com=b.liq.bruto-b.abono;R.push({f:b.fecha,t:2,nd:b.doc||'',td:'Liquidación tarjetas / apps',rut:'',raz:b.liq.app||'',cta:b.liq.fac?(b.liq.prov||S.map.proveedores):ctaComision(b.liq.app),gl:`Comisión ${b.liq.app||''} descontada del depósito`,tot:-com,base:b.liq.fac?0:-com,src:'banco'});return}if(b.m||!b.c||b.fecha.slice(0,4)!==y)return;const t=b.abono?1:2,sg=t===1?1:-1;R.push({f:b.fecha,t,nd:b.doc||'',td:'Cartola bancaria',rut:'',raz:'',cta:b.c,gl:nom(b.c)+(b.desc?' · '+b.desc:''),tot:sg*(b.abono||b.cargo),base:sg*baseMonto(b),src:'banco'})});
   /* Pagado = sale de caja/banco o lo paga el dueño por cuenta de la empresa (cuenta particular / corriente del socio). tot = flujo real de caja y banco. */
@@ -1893,7 +1900,7 @@ function opsCaja(y){y=String(y);const key=y+'|'+(S.lcModo||'');if(lcMemo[key])re
   R.sort((a,b)=>a.f<b.f?-1:a.f>b.f?1:a.t-b.t);return lcMemo[key]=R}
 function saldoIniCaja(y){let s=0;for(let yy=2016;yy<+y;yy++)s+=opsCaja(yy).reduce((a,r)=>a+r.tot,0);return s}
 function libroIE(y,k){y=String(y);const modo=lcModo(y),out=[];
-  S[k].filter(d=>d.fecha.slice(0,4)===y).forEach(d=>{const st=estadoDoc(k,d,modo),cta=k==='ventas'?S.map.ventas:(S.prov[d.rut]||S.map.compras);out.push({f:d.fecha,nd:d.folio,td:TIPOS[d.tipo]||d.tipo,rut:d.rut,raz:d.raz,est:st.pag,monto:(d.total-d.iva)*d.s,cta,gl:nom(cta)})});
+  S[k].filter(d=>d.fecha.slice(0,4)===y).forEach(d=>{const st=estadoDoc(k,d,modo),cta=k==='ventas'?S.map.ventas:ctaProv(d);out.push({f:d.fecha,nd:d.folio,td:TIPOS[d.tipo]||d.tipo,rut:d.rut,raz:d.raz,est:st.pag,monto:(d.total-d.iva)*d.s,cta,gl:nom(cta)})});
   const ing=k==='ventas';(S.banco||[]).forEach(b=>{if(b.m||!b.c||b.fecha.slice(0,4)!==y||!!b.abono!==ing)return;const bm=baseMonto(b);if(!bm)return;out.push({f:b.fecha,nd:b.doc||'',td:'Cartola bancaria',rut:'',raz:'',est:true,monto:bm,cta:b.c,gl:nom(b.c)})});
   const cs=ctasCaja(),so=ctasSocio();(S.manual||[]).forEach(m=>{if(m.fecha.slice(0,4)!==y)return;const pag=m.lineas.some(l=>cs.has(l.c)||so.has(l.c));m.lineas.forEach(l=>{if(!esRes(l.c))return;const v=l.d-l.h;if(ing?v<0:v>0)out.push({f:m.fecha,nd:'',td:'Comprobante contable',rut:'',raz:'',est:pag,monto:Math.abs(v),cta:l.c,gl:nom(l.c)+' · '+m.glosa})})});
   return out.sort((a,b)=>a.f<b.f?-1:1)}
@@ -2480,6 +2487,7 @@ $('fMap').addEventListener('change',e=>{const k=e.target.dataset.rm;if(!k)return
 $('rMap').addEventListener('change',e=>{const k=e.target.dataset.rm;if(!k)return;const v=e.target.value.trim();if(v)S.rmap[k]=v;else delete S.rmap[k];save();render()});
 /* ---------- honorarios ---------- */
 const HSYN={num:['nboleta','numero','numeroboleta','folio','nro','n','nrodocumento','ndocumento'],fec:['fecha','fechaemision','fechaboleta','fechadocumento'],est:['estado'],rut:['rutemisor','rut','rutprestador'],nom:['nombreorazonsocial','nombre','razonsocial','nombreemisor','nombreprestador'],bru:['brutos','bruto','montobruto','honorariobruto','honorarios','totalhonorarios'],ret:['retenido','retencion','impuesto','montoretenido','retenciones'],liq:['pagado','liquido','montoliquido','totalliquido','apagar']};
+const ctaProv=d=>(((S.provY||{})[String(d.fecha).slice(0,4)]||{})[d.rut])||S.prov[d.rut]||S.map.compras;/* cuenta del proveedor: la del año (si se definió) o la general */
 const honV=()=>(S.hon||[]).filter(h=>!h.nula);
 function toHon(rows){const hi=rows.findIndex(r=>{const n=r.map(norm);return n.some(x=>x.includes('rut'))&&n.some(x=>/bruto|honorario|retenid/.test(x))});if(hi<0)throw new Error('No encontré la fila de títulos (RUT, brutos, retenido).');
   const h0=rows[hi].map(norm),i3=h0.findIndex(x=>/prestamo|reintegro|21252|tasa0/.test(x)),h=h0.map((x,i)=>i===i3?'__r3':x),col=k=>{for(const x of HSYN[k]){const i=h.indexOf(x);if(i>=0)return i}for(const x of HSYN[k]){const i=h.findIndex(y=>y.startsWith(x)&&!(k==='fec'&&y.includes('anula')));if(i>=0)return i}return -1},c={};Object.keys(HSYN).forEach(k=>c[k]=col(k));
