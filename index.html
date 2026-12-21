@@ -98,7 +98,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 21-12-2026 · 10</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 21-12-2026 · 11</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -2429,7 +2429,7 @@ function renderFini(){if(!$('fiCau').options.length)$('fiCau').innerHTML=CAUSALE
   const L=S.finiquitos||[];$('tFini').innerHTML=L.length?'<thead><tr><th>Trabajador</th><th>RUT</th><th>Término</th><th>Causal</th><th class="n">Total</th><th></th></tr></thead><tbody>'+L.map((z,i)=>`<tr><td>${esc(z.nom)}</td><td>${esc(z.rut)}</td><td>${z.fin}</td><td>${esc((CAUSALES.find(c=>c[0]===z.cau)||['',''])[1])}</td><td class="n">${f(z.total)}</td><td style="white-space:nowrap"><button class="btn alt" data-fio="${i}" style="min-height:34px;padding:3px 10px">Abrir</button> <button class="btn alt" data-fid="${i}" style="min-height:34px;padding:3px 10px">Quitar</button></td></tr>`).join('')+'</tbody>':''}
 $('fiW').addEventListener('change',()=>{const rut=$('fiW').value;if(!rut)return;const T=(S.trab||{})[rut]||{},R=(S.rem||[]).filter(r=>(r.w||[]).some(w=>w.rut===rut)).sort((a,b)=>a.per<b.per?1:-1)[0],w=R&&R.w.find(w=>w.rut===rut),d=(w&&w.det)||{},n=c=>Math.abs(num(d[c]||0));
   $('fiNom').value=T.nom||'';$('fiRut').value=rut;$('fiCargo').value=T.cargo||'';if(d['1102']){const p=String(d['1102']).split('/');if(p.length===3)$('fiIni').value=`${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`}
-  const fijo=n('2101')+n('2111')+n('2106')+n('2301')+n('2302')||(w&&w.imponible)||0;if(fijo)$('fiRem').value=fmt(fijo);if(n('2101'))$('fiRemF').value=fmt(n('2101'));const ct=w&&contratoDe(w);if(ct==='fijo')$('fiCau').value='159-4';else if(ct==='obra')$('fiCau').value='159-5';render()});
+  const fb=n('2101')||+T.base||0,fc=n('2301')||+T.colac||0,fm=n('2302')||+T.movil||0;/* si el mes viene de Previred (sin colación ni movilización), se completan desde la ficha del trabajador */const fijo=(fb+n('2111')+n('2106')+fc+fm)||(w&&w.imponible)||0;if(fijo)$('fiRem').value=fmt(fijo);if(fb)$('fiRemF').value=fmt(fb);if(!d['1102']&&T.fing)$('fiIni').value=T.fing;const ct=w&&contratoDe(w);if(ct==='fijo')$('fiCau').value='159-4';else if(ct==='obra')$('fiCau').value='159-5';render()});
 $('fiAli').addEventListener('change',()=>document.querySelectorAll('.fiAliSi').forEach(x=>x.classList.toggle('hide',$('fiAli').value!=='si')));
 $('fiFin').addEventListener('change',()=>{const I=indMes($('fiFin').value.slice(0,7));if(I&&I.uf&&!$('fiUF').value)$('fiUF').value=String(I.uf).replace('.',',')});
 ['fiNom','fiRut','fiCargo','fiIni','fiFin','fiCau','fiRem','fiRemF','fiUF','fiTope','fiTom','fiPend','fiAviso','fiDias','fiOtH','fiDesc','fiAfc'].forEach(i=>$(i).addEventListener('change',()=>render()));
