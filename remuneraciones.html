@@ -102,7 +102,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Remuneraciones</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 21-12-2026 · 8</p>
+  <h1>Remuneraciones</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 21-12-2026 · 9</p>
   <p class="sub">Trabajadores, liquidaciones, LRE, Previred, finiquitos, vacaciones, honorarios y control de asistencia.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -2341,9 +2341,9 @@ $('fiSave').addEventListener('click',()=>{const x=fiDatos(),o=calcFiniquito(x);i
 $('tFini').addEventListener('click',e=>{const a=e.target.closest('[data-fio]'),d=e.target.closest('[data-fid]');if(a){const z=S.finiquitos[+a.dataset.fio];[['fiNom','nom'],['fiRut','rut'],['fiCargo','cargo'],['fiIni','ini'],['fiFin','fin'],['fiCau','cau']].forEach(([i,k])=>$(i).value=z[k]||'');[['fiRem','rem'],['fiRemF','remF'],['fiDias','dias'],['fiOtH','otH'],['fiDesc','desc'],['fiAfc','afc']].forEach(([i,k])=>$(i).value=z[k]?fmt(z[k]):'');$('fiUF').value=z.uf?String(z.uf).replace('.',','):'';$('fiTope').value=z.tope||90;$('fiTom').value=z.tom||0;$('fiPend').value=z.pend||0;$('fiAviso').checked=!!z.aviso;render()}
   if(d){S.finiquitos.splice(+d.dataset.fid,1);save();render()}});
 $('fiPdf').addEventListener('click',async()=>{const msg=$('fiMsg');msg.className='msg';const x=fiDatos(),o=calcFiniquito(x);if(!o.ok){msg.className='msg err';msg.textContent='Completa fechas y remuneración.';return}if(!window.jspdf||!window.jspdf.jsPDF){msg.textContent='No se pudo cargar el generador de PDF.';return}
-  const e=S.emp,doc=pdfNuevo(false),W=doc.internal.pageSize.getWidth(),fd=s=>s?s.split('-').reverse().join('-'):'',cau=(CAUSALES.find(c=>c[0]===x.cau)||['',''])[1],reps=(e.rep?[[e.rep,e.repRut]]:socios().filter(z=>z.rep).map(z=>[z.n,z.r])).filter((z,i,a)=>z[0]&&a.findIndex(q=>(q[1]||q[0])===(z[1]||z[0]))===i);let y=50;
+  const rp=r=>{const m=String(r||'').replace(/[^0-9kK]/g,'');return m.length>1?m.slice(0,-1).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'-'+m.slice(-1).toUpperCase():r};x.rut=rp(x.rut);const e=S.emp,doc=pdfNuevo(false),W=doc.internal.pageSize.getWidth(),fd=s=>s?s.split('-').reverse().join('-'):'',cau=(CAUSALES.find(c=>c[0]===x.cau)||['',''])[1],reps=(e.rep?[[e.rep,e.repRut]]:socios().filter(z=>z.rep).map(z=>[z.n,z.r])).filter((z,i,a)=>z[0]&&a.findIndex(q=>(q[1]||q[0])===(z[1]||z[0]))===i);let y=50;
   doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('FINIQUITO DE CONTRATO DE TRABAJO',W/2,y,{align:'center'});y+=14;doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(110);doc.text('Borrador · debe firmarse y ratificarse ante ministro de fe',W/2,y,{align:'center'});doc.setTextColor(0);y+=22;
-  const P=t=>{const l=doc.splitTextToSize(limpiaPdf(t),W-100);doc.setFontSize(9.5);doc.text(l,50,y);y+=l.length*12.5+6};
+  const P=t=>{doc.setFontSize(9.5);const l=doc.splitTextToSize(limpiaPdf(t),W-100);doc.text(l,50,y);y+=l.length*12.5+6};
   P(`En ${e.comuna||'________'}, a ${fd(x.fin)}, entre ${e.raz||'________'}, RUT ${e.rut||'________'}, representada por ${reps.length?reps.map(z=>z[0]+(z[1]?' (RUT '+z[1]+')':'')).join(' y '):'________'}, con domicilio en ${e.dir||'________'}, en adelante "el empleador", y don(ña) ${x.nom||'________'}, RUT ${x.rut||'________'}, en adelante "el trabajador", se acuerda el siguiente finiquito:`);
   P(`PRIMERO: El trabajador prestó servicios al empleador como ${x.cargo||'________'} desde el ${fd(x.ini)} hasta el ${fd(x.fin)}, fecha en que terminó la relación laboral por la causal del ${cau}.`);
   P('SEGUNDO: El empleador paga al trabajador, quien declara recibir a su entera satisfacción, los siguientes montos:');
