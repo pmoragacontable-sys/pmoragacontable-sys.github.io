@@ -98,7 +98,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 21-12-2026 · 17</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 22-12-2026 · 18</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -1907,7 +1907,7 @@ function saldoIniCaja(y){let s=0;for(let yy=2016;yy<+y;yy++)s+=opsCaja(yy).reduc
 function libroIE(y,k){y=String(y);const modo=lcModo(y),out=[];
   S[k].filter(d=>d.fecha.slice(0,4)===y).forEach(d=>{const st=estadoDoc(k,d,modo),cta=k==='ventas'?S.map.ventas:ctaProv(d);out.push({f:d.fecha,nd:d.folio,td:TIPOS[d.tipo]||d.tipo,rut:d.rut,raz:d.raz,est:st.pag,monto:(d.total-d.iva)*d.s,cta,gl:nom(cta)})});
   const ing=k==='ventas';(S.banco||[]).forEach(b=>{if(b.m||!b.c||b.fecha.slice(0,4)!==y||!!b.abono!==ing)return;const bm=baseMonto(b);if(!bm)return;out.push({f:b.fecha,nd:b.doc||'',td:'Cartola bancaria',rut:'',raz:'',est:true,monto:bm,cta:b.c,gl:nom(b.c)})});
-  const cs=ctasCaja(),so=ctasSocio();(S.manual||[]).forEach(m=>{if(m.fecha.slice(0,4)!==y)return;const pag=m.lineas.some(l=>cs.has(l.c)||so.has(l.c));m.lineas.forEach(l=>{if(!esRes(l.c))return;const v=l.d-l.h;if(ing?v<0:v>0)out.push({f:m.fecha,nd:'',td:'Comprobante contable',rut:'',raz:'',est:pag,monto:Math.abs(v),cta:l.c,gl:nom(l.c)+' · '+m.glosa})})});
+  const cs=ctasCaja(),so=ctasSocio();(S.manual||[]).forEach(m=>{if(m.fecha.slice(0,4)!==y)return;const pag=m.lineas.some(l=>cs.has(l.c)||so.has(l.c));/* traspasos internos (consumo de materiales, depreciación, ajustes de activos): no son ingresos ni egresos */if(!pag&&m.lineas.filter(l=>!esRes(l.c)).every(l=>['ac','anc'].includes(claseBal(l.c))))return;m.lineas.forEach(l=>{if(!esRes(l.c))return;const v=l.d-l.h;if(ing?v<0:v>0)out.push({f:m.fecha,nd:'',td:'Comprobante contable',rut:'',raz:'',est:pag,monto:Math.abs(v),cta:l.c,gl:nom(l.c)+' · '+m.glosa})})});
   return out.sort((a,b)=>a.f<b.f?-1:1)}
 let lcV='a3';
 $('lcVista').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b)return;lcV=b.dataset.lv;document.querySelectorAll('#lcVista button').forEach(x=>x.classList.toggle('on',x===b));render()});
