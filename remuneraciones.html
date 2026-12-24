@@ -102,7 +102,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Remuneraciones</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 23-12-2026 · 12</p>
+  <h1>Remuneraciones</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 23-12-2026 · 13</p>
   <p class="sub">Trabajadores, liquidaciones, LRE, Previred, finiquitos, vacaciones, honorarios y control de asistencia.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -558,6 +558,18 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
     <p class="msg" id="msgRem2"></p>
   </div>
   <div class="panel"><h2 id="hRem">Resumen anual</h2><div class="scroll"><table class="stack" id="tRem"></table></div></div>
+  <div class="panel" id="f30Panel"><h2>Nómina para certificado F30-1 (Dirección del Trabajo)</h2>
+    <p class="note">Para pedir el certificado de cumplimiento de obligaciones laborales y previsionales en Mi DT. Muestra, por obra o instalación y por mes, a cada trabajador con sus haberes, descuentos y aportes del empleador, y las planillas pagadas en Previred con su folio. El certificado se pide por 1 a 3 meses seguidos. La obra sale del «Centro de costo o departamento» de la ficha del trabajador; si en un mes trabajó en otra obra, cámbiala en la tabla.</p>
+    <div class="grid">
+      <label>Desde el mes<input id="f30De" type="month" min="2000-01" max="2099-12"></label>
+      <label>Hasta el mes<input id="f30A" type="month" min="2000-01" max="2099-12"></label>
+      <label>Obra o instalación<select id="f30Ob"></select></label>
+    </div>
+    <datalist id="f30Dl"></datalist>
+    <div class="row" style="margin-top:10px"><button class="btn" id="f30Ver" type="button">Ver nómina</button><button class="btn alt" id="f30Xls" type="button">Descargar Excel</button><button class="btn alt" id="f30Pdf" type="button">Imprimir o guardar PDF</button></div>
+    <p class="msg" id="f30Msg"></p>
+    <div id="f30Out"></div>
+  </div>
   <div class="panel" id="psPanel"><h2>Pago semanal</h2>
     <p class="note">Para trabajadores que se pagan cada semana: por día trabajado, sueldo mensual pagado en semanas, o por trato o comisión. Calcula cada semana con su semana corrida (domingos y festivos) y, al terminar el mes, junta todas las semanas en la liquidación mensual, donde se calculan las cotizaciones y el impuesto y se descuenta lo ya pagado.</p>
     <div class="grid" style="margin-top:8px">
@@ -1420,7 +1432,7 @@ function resumen(docs,sm){const g={};docs.forEach(d=>{const r=g[d.tipo]=g[d.tipo
   const rows=Object.keys(g).sort((a,b)=>a-b);if(!rows.length)return sm?'<tr><td><b>SIN MOVIMIENTO</b> (declarado para este período)</td></tr>':'<tr><td>Sin documentos cargados.</td></tr>';
   const T={n:0,ex:0,neto:0,iva:0,total:0};rows.forEach(k=>Object.keys(T).forEach(x=>T[x]+=g[k][x]));
   return`<thead><tr><th>Tipo documento</th><th class="n">Cant.</th><th class="n">Exento</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Total</th></tr></thead><tbody>`+rows.map(k=>`<tr><td>${k} ${esc(TIPOS[k]||'')}</td><td class="n">${g[k].n}</td><td class="n">${fmt(g[k].ex)}</td><td class="n">${fmt(g[k].neto)}</td><td class="n">${fmt(g[k].iva)}</td><td class="n">${fmt(g[k].total)}</td></tr>`).join('')+`<tr class="tot"><td>Totales</td><td class="n">${T.n}</td><td class="n">${fmt(T.ex)}</td><td class="n">${fmt(T.neto)}</td><td class="n">${fmt(T.iva)}</td><td class="n">${fmt(T.total)}</td></tr></tbody>`}
-function render(){aplicarIVA();for(const k in memo)delete memo[k];for(const k in f29Memo)delete f29Memo[k];renderEmp();
+function render(){aplicarIVA();setTimeout(()=>{try{f30Render()}catch(x){console.error(x)}},0);for(const k in memo)delete memo[k];for(const k in f29Memo)delete f29Memo[k];renderEmp();
   const e=S.emp;e.per=String(e.per).slice(0,4);$('eRut').value=e.rut;$('eRaz').value=e.raz;$('eDir').value=e.dir||'';$('eRep').value=e.rep||'';$('eRepRut').value=e.repRut||'';$('eGiro').value=e.giro||'';renderSoc();(()=>{let d={};try{d=JSON.parse(localStorage.getItem('contDef')||'{}')}catch(x){}if(!e.cont&&d.n){e.cont=d.n;e.contRut=d.r||''}})();$('eLogoV').innerHTML=e.logo?`<img src="${e.logo}" alt="Logo" style="max-height:48px;max-width:160px;display:block;margin-top:6px;background:#fff;padding:4px;border-radius:6px"><a href="#" id="eLogoX">Quitar logo</a>`:'Sin logo. Usa una imagen PNG o JPG.';$('eCont').value=e.cont||'';$('eContRut').value=e.contRut||'';$('eFolio').value=e.folio||'';$('eFol').checked=!!e.foliar;
   let yrs='';for(let y=AÑO_ACT;y>=2016;y--)yrs+=`<option value="${y}">${y} (AT ${y+1})</option>`;$('ePer').innerHTML=yrs;$('ePer').value=e.per;
   const et=etapa(+e.per);S.regY=S.regY||{};if(S.regY[e.per]&&et.regs.includes(S.regY[e.per]))e.reg=S.regY[e.per];if(!et.regs.includes(e.reg))e.reg=et.regs[et.regs.length-1];$('eReg').innerHTML=et.regs.map(r=>`<option>${r}</option>`).join('');$('eReg').value=e.reg;$('regNota').textContent=et.nota;
@@ -2412,6 +2424,57 @@ $('rSave').addEventListener('click',()=>{const per=$('rPer').value,msg=$('msgRem
 $('rForm').addEventListener('input',()=>{const t={};RCAMPOS.forEach(([k])=>t[k]=num($('rf_'+k).value));const T=remTot(t);$('rLiq').textContent=`Haberes ${fmt(T.H)} − descuentos ${fmt(T.D)} = líquido ${fmt(T.liq)} · aporte empleador ${fmt(T.E)}`});
 $('rPer').addEventListener('change',e=>{$('rMutT').value=S.emp.mutT||'';const r=S.rem.find(x=>x.per===e.target.value);if($('rf_n')){RCAMPOS.forEach(([k])=>{const el=$('rf_'+k);if(el)el.value=r?(r.t[k]||0):0});$('rf_n').value=r?r.n:'';rTotales()}});
 $('tRem').addEventListener('click',e=>{const b=e.target.closest('[data-rdel]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='¿Seguro?';setTimeout(()=>{b.dataset.arm='';b.textContent='Quitar'},3000);return}S.rem=S.rem.filter(x=>x.per!==b.dataset.rdel);save();render()});
+/* ---------- Nómina para certificado F30-1 (Dirección del Trabajo), por obra o instalación ---------- */
+const F30_COLS=[['rut','RUT'],['nom','Trabajador'],['sb','Sueldo'],['gr','Gratificación'],['oi','Otros imponibles'],['bi','Base imponible'],['col','Colación'],['mov','Movilización'],['oni','Otros no imponibles'],['tni','Total no imponible'],['th','Total haberes'],['afp','AFP'],['sal','Salud'],['afct','Seguro cesantía trab.'],['iu','Impuesto único'],['od','Otros descuentos'],['td','Total descuentos'],['liq','Alcance líquido'],['acc','Seguro accidentes'],['sis','SIS'],['afce','Seguro cesantía empl.'],['oae','Otros aportes empl.'],['ls','Leyes sociales']];
+const f30Ym=p=>MESES[+p.slice(5)-1]+' '+p.slice(0,4);
+function f30ObraDe(per,rut){const o=((S.f30Obra||{})[per]||{})[rut];if(o)return o;const t=(S.trab||{})[rut]||{};return String(t.ccosto||'').trim()||'Sin obra asignada'}
+function f30Fila(w){const d=w.det||{},n=c=>Math.abs(num(d[c]||0));if(!Object.keys(d).length)return null;
+  const sb=n('2101'),gr=n('2106'),bi=n('5210')||(sb+gr),col=n('2301'),mov=n('2302'),tni=n('5230'),th=n('5201')||(bi+tni),afp=n('3141'),sal=n('3143')+n('3144'),afct=n('3151'),iu=n('3161'),td=(n('5301')+n('5302'))||(afp+sal+afct+iu),acc=n('4152'),sis=n('4155'),afce=n('4151'),ae=n('5410')||(acc+sis+afce);
+  return{rut:w.rut,nom:w.nom||((S.trab||{})[w.rut]||{}).nom||'',sb,gr,oi:Math.max(0,bi-sb-gr),bi,col,mov,oni:Math.max(0,tni-col-mov),tni,th,afp,sal,afct,iu,od:Math.max(0,td-afp-sal-afct-iu),td,liq:n('5501')||(th-td),acc,sis,afce,oae:Math.max(0,ae-acc-sis-afce),ls:afp+sal+afct+ae}}
+function f30Grupos(){const de=$('f30De').value,a=$('f30A').value||de;if(!de)return{G:[],msg:'Elige el mes desde.'};
+  const pers=(S.rem||[]).map(r=>r.per).filter(p=>p>=de&&p<=a).sort();const unicos=[...new Set(pers)];
+  const G=[],ob=$('f30Ob').value,sinDet=[];
+  unicos.forEach(p=>{const r=(S.rem||[]).find(x=>x.per===p);const por={};(r.w||[]).forEach(w=>{const f=f30Fila(w);if(!f){sinDet.push(w.nom||w.rut);return}const o=f30ObraDe(p,w.rut);(por[o]=por[o]||[]).push(f)});
+    Object.keys(por).sort().forEach(o=>{if(ob&&ob!==o)return;G.push({per:p,obra:o,F:por[o].sort((x,y)=>x.nom.localeCompare(y.nom))})})});
+  let msg='';if(unicos.length>3)msg='Ojo: el certificado F30-1 se pide por 1 a 3 meses seguidos; elegiste '+unicos.length+' meses.';
+  if(sinDet.length)msg+=(msg?' ':'')+'Hay meses sin detalle por trabajador (subidos solo con totales): '+[...new Set(sinDet)].slice(0,5).join(', ')+'.';
+  if(!unicos.length)msg='No hay remuneraciones guardadas entre esos meses.';return{G,msg}}
+function f30Tot(F){const T={};F30_COLS.slice(2).forEach(([k])=>T[k]=F.reduce((s,f)=>s+f[k],0));return T}
+function f30Planillas(per,obra){return(((S.f30Fol||{})[per]||{})[obra])||[]}
+function f30Render(){if(!$('f30De'))return;const yy=S.emp.per;if(!$('f30De').value){$('f30De').value=yy+'-01';$('f30A').value=yy+'-03'}
+  const obras=new Set();(S.rem||[]).forEach(r=>(r.w||[]).forEach(w=>obras.add(f30ObraDe(r.per,w.rut))));Object.values(S.trab||{}).forEach(t=>{if(t.ccosto)obras.add(String(t.ccosto).trim())});
+  const sel=$('f30Ob'),v=sel.value;sel.innerHTML='<option value="">Todas las obras (una tras otra)</option>'+[...obras].sort().map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('');
+  $('f30Dl').innerHTML=[...obras].sort().map(o=>`<option value="${esc(o)}">`).join('');
+  const{G,msg}=f30Grupos();$('f30Msg').textContent=msg;
+  $('f30Out').innerHTML=G.map((g,i)=>{const T=f30Tot(g.F),P=f30Planillas(g.per,g.obra),tp=P.reduce((s,p)=>s+(+p.monto||0),0);
+    const head='<thead><tr><th>Obra</th>'+F30_COLS.map(([k,l])=>`<th${k==='rut'||k==='nom'?'':' class="n"'}>${l}</th>`).join('')+'</tr></thead>';
+    const body=g.F.map(f=>`<tr><td><input list="f30Dl" data-f30o="${g.per}|${esc(f.rut)}" value="${esc(g.obra)}" style="min-width:110px;min-height:32px;padding:2px 6px" aria-label="Obra de ${esc(f.nom)}"></td>`+F30_COLS.map(([k])=>k==='rut'||k==='nom'?`<td>${esc(f[k])}</td>`:`<td class="n">${fmt(f[k])}</td>`).join('')+'</tr>').join('');
+    const tot=`<tr class="tot"><td colspan="3">Total ${g.F.length} trabajador${g.F.length===1?'':'es'}</td>`+F30_COLS.slice(2).map(([k])=>`<td class="n">${fmt(T[k])}</td>`).join('')+'</tr>';
+    const pl=P.length?`<table class="stack" style="margin-top:6px"><thead><tr><th>Tipo institución</th><th>Institución</th><th>N° de folio</th><th class="n">Total pagado</th><th></th></tr></thead><tbody>${P.map((p,j)=>`<tr><td>${esc(p.tipo)}</td><td>${esc(p.inst)}</td><td>${esc(p.folio)}</td><td class="n">${fmt(+p.monto||0)}</td><td><button class="btn alt" type="button" data-f30pd="${g.per}|${esc(g.obra)}|${j}" style="min-height:32px;padding:2px 10px">Quitar</button></td></tr>`).join('')}<tr class="tot"><td colspan="3">Total pagado en Previred</td><td class="n">${fmt(tp)}</td><td></td></tr></tbody></table><p class="note">Leyes sociales de la nómina: ${fmt(T.ls)} · Pagado en las planillas: ${fmt(tp)} · Diferencia: ${fmt(tp-T.ls)}${Math.abs(tp-T.ls)>10?' (revisa si falta alguna planilla, por ejemplo la de cesantía, o si hay intereses o reajustes)':''}</p>`:'<p class="note">Aún no hay planillas de Previred para esta obra y mes.</p>';
+    return`<div class="panel" style="margin-top:12px;padding:12px"><h3 style="margin:0 0 6px">${esc(g.obra)} · ${f30Ym(g.per)}</h3><div class="scroll"><table class="stack">${head}<tbody>${body}${tot}</tbody></table></div>
+      <h4 style="margin:12px 0 4px">Planillas pagadas en Previred</h4>${pl}
+      <details style="margin-top:8px"><summary>Pegar las planillas de Previred de esta obra y mes</summary><p class="note">En Previred abre «Planillas pagadas», selecciona la tabla (Tipo institución, Nombre institución, N° folio, Total pagado), cópiala y pégala aquí.</p><textarea data-f30pt="${g.per}|${esc(g.obra)}" rows="4" style="width:100%"></textarea><div class="row" style="margin-top:6px"><button class="btn" type="button" data-f30pg="${g.per}|${esc(g.obra)}">Agregar planillas</button></div></details></div>`}).join('')||'<p class="note">No hay trabajadores para mostrar con esos filtros.</p>'}
+function f30Parse(txt){const out=[];String(txt||'').split(/\r?\n/).forEach(l=>{const c=l.split(/\t|\s{2,}|;/).map(x=>x.trim()).filter(Boolean);const fi=c.findIndex(x=>/^\d{10,20}$/.test(x.replace(/\s/g,'')));if(fi<1)return;
+  const m=c.slice(fi+1).find(x=>/^\$?\s*[\d.,]+$/.test(x));if(!m)return;const tipo=c[0],inst=c.slice(1,fi).join(' ')||c[0];out.push({tipo,inst,folio:c[fi].replace(/\s/g,''),monto:Math.round(num(m.replace(/[$\s]/g,'')))})});return out}
+function f30Datos(){return f30Grupos().G.map(g=>({...g,T:f30Tot(g.F),P:f30Planillas(g.per,g.obra)}))}
+$('f30Ver').addEventListener('click',f30Render);['f30De','f30A','f30Ob'].forEach(id=>$(id).addEventListener('change',f30Render));
+$('f30Out').addEventListener('change',e=>{const i=e.target.closest('[data-f30o]');if(!i)return;const[per,rut]=i.dataset.f30o.split('|'),v=i.value.trim();S.f30Obra=S.f30Obra||{};S.f30Obra[per]=S.f30Obra[per]||{};const def=String(((S.trab||{})[rut]||{}).ccosto||'').trim();if(!v||v===def)delete S.f30Obra[per][rut];else S.f30Obra[per][rut]=v;save();f30Render()});
+$('f30Out').addEventListener('click',e=>{const g=e.target.closest('[data-f30pg]'),d=e.target.closest('[data-f30pd]');
+  if(g){const[per,obra]=g.dataset.f30pg.split('|'),ta=[...document.querySelectorAll('[data-f30pt]')].find(t=>t.dataset.f30pt===g.dataset.f30pg),P=f30Parse(ta&&ta.value);if(!P.length){$('f30Msg').textContent='No encontré planillas en lo pegado. Debe traer el N° de folio y el total pagado.';return}
+    S.f30Fol=S.f30Fol||{};S.f30Fol[per]=S.f30Fol[per]||{};const L=S.f30Fol[per][obra]=S.f30Fol[per][obra]||[];P.forEach(p=>{if(!L.some(x=>x.folio===p.folio))L.push(p)});save();$('f30Msg').textContent=`Se agregaron ${P.length} planilla(s) a ${obra} · ${f30Ym(per)}.`;f30Render()}
+  if(d){const[per,obra,j]=d.dataset.f30pd.split('|');const L=f30Planillas(per,obra);L.splice(+j,1);save();f30Render()}});
+$('f30Xls').addEventListener('click',()=>{if(typeof XLSX==='undefined'){aviso('No se pudo cargar el generador de Excel.');return}const D=f30Datos();if(!D.length){aviso('No hay datos para descargar.');return}
+  const wb=XLSX.utils.book_new(),A=[];D.forEach(g=>{A.push(['Nómina para certificado F30-1 · '+S.emp.raz+' · RUT '+S.emp.rut]);A.push(['Obra o instalación: '+g.obra,'','Período: '+f30Ym(g.per)]);A.push(F30_COLS.map(c=>c[1]));g.F.forEach(f=>A.push(F30_COLS.map(([k])=>f[k])));A.push(['Total','',...F30_COLS.slice(2).map(([k])=>g.T[k])]);A.push([]);
+    if(g.P.length){A.push(['Planillas pagadas en Previred']);A.push(['Tipo institución','Institución','N° de folio','Total pagado']);g.P.forEach(p=>A.push([p.tipo,p.inst,String(p.folio),+p.monto||0]));A.push(['','','Total pagado',g.P.reduce((s,p)=>s+(+p.monto||0),0)])}A.push([]);A.push([])});
+  const ws=XLSX.utils.aoa_to_sheet(A);ws['!cols']=F30_COLS.map((c,i)=>({wch:i===1?34:Math.max(12,c[1].length+2)}));XLSX.utils.book_append_sheet(wb,ws,'Nomina F30-1');XLSX.writeFile(wb,`Nomina_F30-1_${S.emp.rut}_${$('f30De').value}_${$('f30A').value||$('f30De').value}.xlsx`)});
+$('f30Pdf').addEventListener('click',async()=>{const D=f30Datos();if(!D.length){aviso('No hay datos para imprimir.');return}const doc=pdfNuevo(true),W=doc.internal.pageSize.getWidth();
+  D.forEach((g,i)=>{if(i)doc.addPage();let y=pdfEncabezado(doc,'Nómina de trabajadores para certificado F30-1',`Obra o instalación: ${g.obra} · Período: ${f30Ym(g.per)}`);
+    doc.autoTable({startY:y,margin:{left:24,right:24},styles:{fontSize:5.6,cellPadding:2,overflow:'linebreak'},headStyles:{fillColor:[21,20,19],textColor:255,fontSize:5.4},
+      head:[F30_COLS.map(c=>limpiaPdf(c[1]))],body:[...g.F.map(f=>F30_COLS.map(([k])=>k==='rut'||k==='nom'?limpiaPdf(f[k]):fmt(f[k]))),['Total','',...F30_COLS.slice(2).map(([k])=>fmt(g.T[k]))]],
+      columnStyles:Object.fromEntries(F30_COLS.map((c,j)=>[j,j>1?{halign:'right'}:{}])),didParseCell:h=>{if(h.section==='body'&&h.row.index===g.F.length)h.cell.styles.fontStyle='bold'}});
+    if(g.P.length){const tp=g.P.reduce((s,p)=>s+(+p.monto||0),0);doc.autoTable({startY:doc.lastAutoTable.finalY+14,margin:{left:24,right:W/2},styles:{fontSize:7,cellPadding:2.5},headStyles:{fillColor:[21,20,19],textColor:255},
+      head:[['Tipo institución','Institución','N° de folio','Total pagado']],body:[...g.P.map(p=>[limpiaPdf(p.tipo),limpiaPdf(p.inst),String(p.folio),fmt(+p.monto||0)]),['','','Total pagado',fmt(tp)]],columnStyles:{3:{halign:'right'}}})}});
+  pdfPie(doc);await bajarPdf(doc,`Nomina_F30-1_${S.emp.rut}_${$('f30De').value}_${$('f30A').value||$('f30De').value}.pdf`,$('f30Msg'))});
 $('fMap').addEventListener('change',e=>{const k=e.target.dataset.rm;if(!k)return;const v=e.target.value.trim();if(v)S.rmap[k]=v;else delete S.rmap[k];save();render()});
 $('rMap').addEventListener('change',e=>{const k=e.target.dataset.rm;if(!k)return;const v=e.target.value.trim();if(v)S.rmap[k]=v;else delete S.rmap[k];save();render()});
 /* ---------- honorarios ---------- */
