@@ -102,7 +102,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Remuneraciones</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 23-12-2026 · 14</p>
+  <h1>Remuneraciones</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 24-12-2026 · 15</p>
   <p class="sub">Trabajadores, liquidaciones, LRE, Previred, finiquitos, vacaciones, honorarios y control de asistencia.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -2905,8 +2905,8 @@ function renderAU(e){const y=e.per,TIT={chk:['INFORME DE REVISIÓN DE AUDITORÍA
       const b563=sm(563);add('Cruces SII','Ingresos brutos del F29 (cód. 563, base PPM) = ingresos de la contabilidad (F22 cód. 628)',cmp(b563,ing),`F29 ${fmt(b563)} · contabilidad ${fmt(ing)}`+dif(b563,ing),'El SII cruza la suma de los cód. 563 del año con los ingresos del F22. Diferencias típicas: ingresos no afectos a PPM, meses sin declarar o ventas registradas en otro período.');
       const R1=(S.rem||[]).filter(r=>r.per.slice(0,4)===y),hab=R1.reduce((a,r)=>a+remTot(r.t).H,0),gRem=grp(/remuneraci|sueldo/i);
       if(R1.length)add('Cruces SII','Libro de remuneraciones (total haberes) = gasto en remuneraciones de la contabilidad',cmp(hab,gRem),`Libro ${fmt(hab)} · contabilidad ${fmt(gRem)}`+dif(hab,gRem),'Revisa meses sin centralizar, sueldos contabilizados en otra cuenta o gastos de personal (bonos, finiquitos) fuera del libro.');
-      const iuL=R1.reduce((a,r)=>a+(+r.t.imp||0),0),iu48=sm(48);let iuDJ=0;try{iuDJ=dj1887Of(y).reduce((a,x)=>a+x.impS,0)}catch(x){}
-      if(R1.length)add('Cruces SII','Impuesto único: libro de remuneraciones = F29 (cód. 48) = DJ 1887',cmp(iuL,iu48)&&(!iuDJ||cmp(iuL,iuDJ)),`Libro ${fmt(iuL)} · F29 ${fmt(iu48)} · DJ 1887 ${iuDJ?fmt(iuDJ):'sin detalle por trabajador'}`,'El SII cruza la DJ 1887 con lo retenido en los F29. Si no cuadra: meses sin detalle por trabajador, retenciones declaradas en otro mes o F29 rectificados.');
+      const iuL=R1.reduce((a,r)=>a+(+r.t.imp||0),0),D48=((S.djF29||{})[y]||{})['48']||{},hayD48=Object.keys(D48).length>0,mi=m=>+String(m).slice(-2),iu48=ms.reduce((a,m)=>a+(D48[mi(m)]!=null&&D48[mi(m)]!==''?+D48[mi(m)]:(+C[m][48]||0)),0);let iuDJ=0;try{iuDJ=dj1887Of(y).reduce((a,x)=>a+x.impS,0)}catch(x){}
+      if(R1.length)add('Cruces SII','Impuesto único: libro de remuneraciones = F29 (cód. 48) = DJ 1887',(hayD48?true:cmp(iuL,iu48))&&(!iuDJ||cmp(iu48,iuDJ)),`Libro ${fmt(iuL)} · F29 ${hayD48?'declarado ':''}${fmt(iu48)} · DJ 1887 ${iuDJ?fmt(iuDJ):'sin detalle por trabajador'}`+(hayD48&&!cmp(iuL,iu48)?' · la DJ se ajustó al código 48 declarado en los F29 (el libro difiere)':''),'El SII cruza la DJ 1887 con lo retenido en los F29. Si no cuadra: meses sin detalle por trabajador, retenciones declaradas en otro mes o F29 rectificados.');
       const H1=(S.hon||[]).filter(h=>h.fecha.slice(0,4)===y),rhL=H1.reduce((a,h)=>a+(+h.ret||0),0),r151=sm(151);
       if(H1.length||r151)add('Cruces SII','Retención de honorarios: libro de honorarios = F29 (cód. 151) = DJ 1879',cmp(rhL,r151),`Libro ${fmt(rhL)} · F29 ${fmt(r151)}`+dif(rhL,r151),'La DJ 1879 se arma con el libro de honorarios. Si no cuadra con el F29: boletas recibidas sin registrar, retenciones declaradas en otro mes o boletas con retención del emisor.');
       const ppmF=sm(62)+sm(152),cPPM=rc('ppm'),ppmC=cPPM?Math.round(sal[cPPM]||0):null;
