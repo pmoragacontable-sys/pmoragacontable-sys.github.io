@@ -98,7 +98,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 23-12-2026 · 30</p>
+  <h1>Contabilidad SII</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 28-12-2026 · 31</p>
   <p class="sub">Del Registro de Compras y Ventas al libro diario, mayor y balance de comprobación.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -1527,10 +1527,10 @@ function render(){for(const k in asMemo)delete asMemo[k];setTimeout(()=>{try{f30
     const bq=spNorm($('bBus').value).trim(),bm=$('bMes').value,bt=$('bTipM').value;const showA=B.filter(b=>($('bFil').value==='todos'||(!b.m&&!b.c&&!b.liq&&!b.ok))&&(!bm||b.fecha.slice(5,7)===bm)&&(!bt||(bt==='ab'?b.abono>0:b.cargo>0))&&(!bq||bq.split(/\s+/).every(w=>spNorm([b.desc,b.doc,b.c,b.c?nom(b.c):''].join(' ')).includes(w))));$('bBusTot').textContent=(bq||bm||bt)?`${showA.length} movimientos · Abonos ${fmt(showA.reduce((a,x)=>a+(x.abono||0),0))} · Cargos ${fmt(showA.reduce((a,x)=>a+(x.cargo||0),0))}`:'';const show=showA.sort((a,b)=>a.fecha<b.fecha?-1:1).slice(0,400);fillBor();$('hBan').textContent=`Movimientos ${e.per}`+(show.length===400?' (primeros 400)':'');
     $('tBan').innerHTML=show.length?'<thead><tr><th>Fecha</th><th>Descripción</th><th class="n">Cargo</th><th class="n">Abono</th><th>Contabilización</th><th>Base imp.</th></tr></thead><tbody>'+show.map(b=>{let cel;
       if(b.ok){cel=`✔ Contabilizado en asientos traspasados${b.okCta?' · '+esc(b.okCta):''}`}else if(b.liq){cel=`<b>Liquidación ${esc(b.liq.app||'tarjetas')}</b>: ventas ${fmt(b.liq.bruto)} − comisión ${fmt(b.liq.bruto-b.abono)}${b.liq.fac?' (con factura)':''} <button class="btn alt" data-bq="${b.id}" style="min-height:30px;padding:2px 8px">Quitar</button>`}
-      else if(b.m){const d=docPorKey(b.m);cel=`<b>${d?esc(`${b.abono?'Cobro':'Pago'} ${d.tipo} N°${d.folio} ${d.raz}`):'Documento'}</b> <button class="btn alt" data-bq="${b.id}" style="min-height:30px;padding:2px 8px">Quitar</button>`}
+      else if(b.m){const d=docPorKey(b.m);cel=`<b>${d?esc(`${b.abono?'Cobro':'Pago'} ${d.tipo} N°${d.folio} ${d.raz}`):'Documento'}</b> `+(b.sg?`<button class="btn alt" data-bunsplit="${b.sg}" style="min-height:30px;padding:2px 8px" title="Vuelve a juntar el movimiento original">Deshacer varias facturas</button>`:`<button class="btn alt" data-bq="${b.id}" style="min-height:30px;padding:2px 8px">Quitar</button>`)}
       else{const amt=b.abono||b.cargo,op=(b.abono?abiertos.ventas:abiertos.compras).filter(d=>d.fecha<=b.fecha).sort((x,y)=>Math.abs(x.total-amt)-Math.abs(y.total-amt)).slice(0,25);
-        cel=(b.abono&&(APPRX.test(b.desc)||b.liq)?`<button class="btn alt" data-liq="${b.id}" type="button" style="min-height:32px;padding:2px 10px;margin-bottom:4px;${APPRX.test(b.desc)?'border-color:var(--acc);color:var(--acc)':''}">Liquidación tarjeta / app</button><br>`:'')+`<input list="dlPlan" data-bid="${b.id}" data-bf="c" value="${esc(b.c)}" placeholder="Cuenta" style="min-width:130px">${b.c?`<div class="note">${esc(nom(b.c))}</div>`:''}${!b.c&&op.length?`<select data-bid="${b.id}" data-bf="m" style="margin-top:4px;min-height:36px;font-size:14px"><option value="">o elegir ${b.abono?'factura de venta':'factura de compra'}…</option>${op.map(d=>`<option value="${esc(dkey(b.abono?'ventas':'compras',d))}">${d.fecha} N°${esc(d.folio)} ${esc(d.raz.slice(0,28))} $${fmt(d.total)}</option>`).join('')}</select>`:''}`}
-      const bm=baseMonto(b);return`<tr><td>${b.fecha}</td><td>${esc(b.desc)}${b.doc?` <span class="note">N°${esc(b.doc)}</span>`:''}</td><td class="n">${b.cargo?fmt(b.cargo):''}</td><td class="n">${b.abono?fmt(b.abono):''}</td><td>${cel}</td><td><label class="row" style="color:var(--ink);gap:4px"><input type="checkbox" data-bid="${b.id}" data-bf="bi" ${bm?'checked':''} style="width:20px;min-height:20px;margin:0">${bm?fmt(bm):''}</label></td></tr>`}).join('')+'</tbody>':`<tr><td>${B.length?'No hay movimientos pendientes este año.':'Aún no hay cartolas cargadas para este año.'}</td></tr>`}
+        cel=(b.abono&&(APPRX.test(b.desc)||b.liq)?`<button class="btn alt" data-liq="${b.id}" type="button" style="min-height:32px;padding:2px 10px;margin-bottom:4px;${APPRX.test(b.desc)?'border-color:var(--acc);color:var(--acc)':''}">Liquidación tarjeta / app</button><br>`:'')+(!b.c?`<button class="btn alt" data-bsplit="${b.id}" type="button" style="min-height:32px;padding:2px 10px;margin-bottom:4px">Varias facturas</button><br>`:'')+`<input list="dlPlan" data-bid="${b.id}" data-bf="c" value="${esc(b.c)}" placeholder="Cuenta" style="min-width:130px">${b.c?`<div class="note">${esc(nom(b.c))}</div>`:''}${!b.c&&op.length?`<select data-bid="${b.id}" data-bf="m" style="margin-top:4px;min-height:36px;font-size:14px"><option value="">o elegir ${b.abono?'factura de venta':'factura de compra'}…</option>${op.map(d=>`<option value="${esc(dkey(b.abono?'ventas':'compras',d))}">${d.fecha} N°${esc(d.folio)} ${esc(d.raz.slice(0,28))} $${fmt(d.total)}</option>`).join('')}</select>`:''}`}
+      const bm=baseMonto(b);return`<tr><td>${b.fecha}</td><td>${esc(b.desc)}${b.doc?` <span class="note">N°${esc(b.doc)}</span>`:''}</td><td class="n">${b.cargo?fmt(b.cargo):''}</td><td class="n">${b.abono?fmt(b.abono):''}</td><td>${cel}</td><td><label class="row" style="color:var(--ink);gap:4px"><input type="checkbox" data-bid="${b.id}" data-bf="bi" ${bm?'checked':''} style="width:20px;min-height:20px;margin:0">${bm?fmt(bm):''}</label></td></tr>`+(SPL&&SPL.id===b.id?splPanel(b):'')}).join('')+'</tbody>':`<tr><td>${B.length?'No hay movimientos pendientes este año.':'Aún no hay cartolas cargadas para este año.'}</td></tr>`}
   if(tab==='ctas'&&$('cVista').value==='ana'){$('cMesL').classList.remove('hide');$('pCDet').classList.add('hide');const k=$('cTipo').value,mes=+$('cMes').value,mm=String(mes).padStart(2,'0'),ud=new Date(+e.per,mes,0).getDate(),corte=`${e.per}-${mm}-${String(ud).padStart(2,'0')}`,fd=f=>f.split('-').reverse().join('/');
     const pgs={};(S.banco||[]).forEach(b=>{if(b.m&&b.m[0]===(k==='ventas'?'V':'C')&&b.fecha<=corte)pgs[b.m]=b});const cta=k==='ventas'?S.map.clientes:S.map.proveedores,R={};
     S[k].filter(d=>d.fecha<=corte&&!d.res).forEach(d=>{const r=R[d.rut]=R[d.rut]||{rut:d.rut,raz:d.raz,docs:[]};r.docs.push(d)});
@@ -1824,15 +1824,30 @@ function toBanco(rows,cta){
 async function cargarBanco(files){const msg=$('msgBan');msg.className='msg';const cta=$('bCta').value.trim();
   if(!S.plan.some(p=>p.c===cta)){msg.className='msg err';msg.textContent='Primero elige la cuenta del banco de tu plan de cuentas.';return}
   msg.textContent='Leyendo…';const out=[];S.banco=S.banco||[];
-  const kOf=b=>[b.cta,b.fecha,b.desc,b.doc,b.cargo,b.abono].join('|');const cnt={};S.banco.forEach(b=>{const k=kOf(b);cnt[k]=(cnt[k]||0)+1});
+  const kOf=b=>[b.cta,b.fecha,b.desc,b.doc,b.cargo,b.abono].join('|');const cnt={},vsg=new Set();S.banco.forEach(b=>{let k;if(b.sg){if(vsg.has(b.sg))return;vsg.add(b.sg);k=kOf(b.so||b)}else k=kOf(b);cnt[k]=(cnt[k]||0)+1});
   for(const f of files){try{const mv=toBanco(await readRows(f),cta);const vistos={};let n=0;mv.forEach((b,i)=>{const k=kOf(b);vistos[k]=(vistos[k]||0)+1;if(vistos[k]<=(cnt[k]||0))return;b.id=Date.now().toString(36)+'-'+i+'-'+Math.random().toString(36).slice(2,6);S.banco.push(b);n++});
       const fs=mv.map(b=>b.fecha).sort();out.push(`${f.name}: ${n} movimientos nuevos (${fs[0]} a ${fs[fs.length-1]})`+(mv.length-n?`, ${mv.length-n} repetidos omitidos`:''))}catch(e){out.push(`${f.name}: ${e.message}`)}}
   const nc=conciliar();msg.textContent=out.join(' · ')+(nc?` · ${nc} conciliados con facturas.`:'');S.lastCta=cta;save();render()}
 function pagados(){const s=new Set();(S.banco||[]).forEach(b=>{if(b.m)s.add(b.m)});return s}
+function banRut(desc){const m=String(desc||'').toUpperCase().match(/(?:PROVEEDORES|RUT|DE:?)\s*0*(\d{7,8})-?([\dK])\b/);return m?`${+m[1]}-${m[2]}`:''}
+function banNom(desc){const t=String(desc||'').toUpperCase().split(':').slice(1).join(':').replace(/[^A-ZÁÉÍÓÚÑ0-9 ]/g,' ').trim();return t.length>=6?t.slice(0,12):''}
+const rutN2=r=>String(r||'').replace(/[.\s]/g,'').toUpperCase();
+function banDelCliente(b,d){const r=banRut(b.desc);if(r)return rutN2(d.rut)===r;const n=banNom(b.desc);return !!n&&String(d.raz||'').toUpperCase().replace(/[^A-ZÁÉÍÓÚÑ0-9 ]/g,' ').startsWith(n)}
+function banSplit(b,k,docs){const i=S.banco.indexOf(b);if(i<0)return;const sg='sg'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),so={cta:b.cta,fecha:b.fecha,desc:b.desc,doc:b.doc,cargo:b.cargo,abono:b.abono};
+  const kids=docs.map((d,j)=>{const v=Math.round(d.total*d.s);return{...b,id:b.id+'-s'+j,desc:(b.desc+' · '+(d.s<0?'NC':'factura')+' '+d.folio).slice(0,140),cargo:b.cargo?v:0,abono:b.abono?v:0,m:dkey(k,d),c:'',bi:null,sg,so}});S.banco.splice(i,1,...kids)}
+function banUnsplit(sg){const ks=S.banco.filter(x=>x.sg===sg);if(!ks.length)return;const o=ks[0].so,i=S.banco.indexOf(ks[0]);const b={...ks[0],...o,id:String(ks[0].id).replace(/-s\d+$/,''),m:null,c:'',bi:null};delete b.sg;delete b.so;S.banco=S.banco.filter(x=>x.sg!==sg);S.banco.splice(Math.min(i,S.banco.length),0,b)}
+function banCombos(pool,amt,max){const sol=[];const P=pool.slice(0,22);const rec=(st,sum,acc)=>{if(sol.length>1)return;if(sum===amt&&acc.length>1){sol.push(acc.slice());return}if(acc.length>=max)return;for(let i=st;i<P.length;i++){const v=Math.round(P[i].total*P[i].s);if(v>0&&sum+v>amt)continue;acc.push(P[i]);rec(i+1,sum+v,acc);acc.pop();if(sol.length>1)return}};rec(0,0,[]);return sol}
+const addDias=(f,n)=>{const d=new Date(f+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
 function conciliar(){const pg=pagados();let n=0;
-  [...(S.banco||[])].sort((a,b)=>a.fecha<b.fecha?-1:1).forEach(b=>{if(b.m||b.c)return;const k=b.abono?'ventas':'compras',amt=b.abono||b.cargo;
-    const cands=S[k].filter(d=>d.s===1&&Math.round(d.total)===amt&&d.fecha<=b.fecha&&!pg.has(dkey(k,d))).sort((x,y)=>x.fecha<y.fecha?1:-1);
-    if(cands.length){b.m=dkey(k,cands[0]);pg.add(b.m);n++}});return n}
+  [...(S.banco||[])].sort((a,b)=>a.fecha<b.fecha?-1:1).forEach(b=>{if(b.m||b.c||b.liq||b.ok)return;const k=b.abono?'ventas':'compras',amt=b.abono||b.cargo;
+    const cands=S[k].filter(d=>d.s===1&&Math.round(d.total)===amt&&d.fecha<=b.fecha&&!pg.has(dkey(k,d))).sort((x,y)=>(banDelCliente(b,y)-banDelCliente(b,x))||(x.fecha<y.fecha?1:-1));
+    if(cands.length){b.m=dkey(k,cands[0]);pg.add(b.m);n++}});
+  /* depósitos o pagos que cubren varias facturas del mismo cliente o proveedor */
+  [...(S.banco||[])].sort((a,b)=>a.fecha<b.fecha?-1:1).forEach(b=>{if(b.m||b.c||b.liq||b.ok||b.sg)return;const k=b.abono?'ventas':'compras',amt=b.abono||b.cargo;if(!banRut(b.desc)&&!banNom(b.desc))return;
+    const pool=S[k].filter(d=>Math.abs(d.s)===1&&d.fecha<=addDias(b.fecha,15)&&!pg.has(dkey(k,d))&&banDelCliente(b,d)).sort((x,y)=>x.fecha<y.fecha?-1:1);
+    if(pool.length<2)return;const sol=banCombos(pool,amt,6);if(sol.length!==1)return;banSplit(b,k,sol[0]);sol[0].forEach(d=>pg.add(dkey(k,d)));n+=sol[0].length});
+  return n}
+let SPL=null;
 const GPAG=/^(2011101|20111|2011203|2011202|2011208|2010602)/;
 function baseMonto(b){const amt=b.abono||b.cargo;if(b.bi===false)return 0;if(b.m){const d=docPorKey(b.m);return d?Math.round(d.total-d.iva):amt}if(b.bi===true)return amt;if(!b.c)return 0;return esRes(b.c)||GPAG.test(b.c)?amt:0}
 $('fBan').addEventListener('change',e=>{cargarBanco([...e.target.files]);e.target.value=''});
@@ -1857,6 +1872,17 @@ $('tBan').addEventListener('change',e=>{const id=e.target.dataset.bid;if(!id)ret
   if(f==='m'){b.m=e.target.value||null;b.c=''}
   if(f==='bi'){b.bi=e.target.checked}
   save();render()});
+function splPanel(b){const k=b.abono?'ventas':'compras',amt=b.abono||b.cargo,pg=pagados();const L=S[k].filter(d=>Math.abs(d.s)===1&&d.fecha<=addDias(b.fecha,60)&&!pg.has(dkey(k,d))).sort((x,y)=>(banDelCliente(b,y)-banDelCliente(b,x))||(x.raz<y.raz?-1:x.raz>y.raz?1:(x.fecha<y.fecha?-1:1)));
+  const sum=L.filter(d=>SPL.sel.has(dkey(k,d))).reduce((a,d)=>a+Math.round(d.total*d.s),0),dif=amt-sum;
+  return`<tr><td colspan="6" style="background:color-mix(in srgb,var(--acc) 6%,transparent)"><b>Marca las ${b.abono?'facturas de venta':'facturas de compra'} que ${b.abono?'cobra':'paga'} este movimiento de $${fmt(amt)}</b> <span class="note">Primero salen las del mismo ${b.abono?'cliente':'proveedor'}. Las notas de crédito restan.</span>
+  <div style="max-height:260px;overflow:auto;margin:6px 0">${L.slice(0,150).map(d=>{const key=dkey(k,d);return`<label class="row" style="color:var(--ink);gap:6px;margin:2px 0"><input type="checkbox" data-spk="${esc(key)}" ${SPL.sel.has(key)?'checked':''} style="width:20px;min-height:20px;margin:0">${d.fecha} · ${d.s<0?'NC':'F'} N°${esc(d.folio)} · ${esc(String(d.raz).slice(0,40))} · <b>$${fmt(Math.round(d.total*d.s))}</b></label>`}).join('')||'<span class="note">No hay documentos pendientes.</span>'}</div>
+  <div class="row" style="gap:8px;align-items:center"><span>Suma marcada: <b>$${fmt(sum)}</b> · ${dif===0?'<b style="color:var(--ok,#1a7f37)">Cuadra</b>':`Diferencia: <b>$${fmt(dif)}</b>`}</span><button class="btn acc" type="button" data-spok="${b.id}" ${dif===0&&SPL.sel.size>1?'':'disabled'}>Conciliar con estas facturas</button><button class="btn alt" type="button" data-spx="1">Cancelar</button></div></td></tr>`}
+$('tBan').addEventListener('click',e=>{const t=e.target;
+  const sp=t.closest('[data-bsplit]');if(sp){SPL={id:sp.dataset.bsplit,sel:new Set()};render();return}
+  if(t.closest('[data-spx]')){SPL=null;render();return}
+  const ok=t.closest('[data-spok]');if(ok&&SPL){const b=S.banco.find(x=>x.id===ok.dataset.spok);if(b){const k=b.abono?'ventas':'compras',docs=S[k].filter(d=>SPL.sel.has(dkey(k,d)));banSplit(b,k,docs);$('msgBan').className='msg';$('msgBan').textContent=`Movimiento conciliado con ${docs.length} documentos.`}SPL=null;save();render();return}
+  const un=t.closest('[data-bunsplit]');if(un){banUnsplit(un.dataset.bunsplit);save();render();return}});
+$('tBan').addEventListener('change',e=>{const c=e.target.closest('[data-spk]');if(!c||!SPL)return;c.checked?SPL.sel.add(c.dataset.spk):SPL.sel.delete(c.dataset.spk);render()});
 $('tBan').addEventListener('click',e=>{const x=e.target.closest('[data-bq]');if(!x)return;const b=S.banco.find(v=>v.id===x.dataset.bq);if(b){b.m=null;b.c='';delete b.liq;save();render()}});
 /* ---------- capital por socio ---------- */
 function spNorm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
