@@ -134,7 +134,7 @@ input,select,textarea{border-radius:6px}.btn{border-radius:6px}.btn:hover{filter
 <body>
 <header class="top"><div class="topin">
   <button class="btn" id="bMenu" type="button" aria-expanded="false">☰ Menú</button>
-  <div class="marca"><h1>Contabilidad SII</h1><p class="note" id="verApp">Versión 29-12-2026 · 32</p></div>
+  <div class="marca"><h1>Contabilidad SII</h1><p class="note" id="verApp">Versión 29-12-2026 · 33</p></div>
   <div class="hide" id="empBar"><label>Empresa cliente<select id="selEmp"></select></label><button class="btn alt" id="bNuevaEmp" type="button">+ Nueva</button></div>
   <label class="topyr">Año comercial<select id="topPer"></select></label>
   <div class="toper">
@@ -1980,7 +1980,7 @@ $('kMes').addEventListener('change',e=>{S.kmes=e.target.value;render()});
 /* ---------- libro caja (Res. Ex. N°14/2021) ---------- */
 const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const ctasCaja=()=>{const s=new Set((S.banco||[]).map(b=>b.cta));S.plan.forEach(p=>{if(hoja(p.c)&&/^(caja|banco)/i.test(p.n))s.add(p.c)});return s};
-const ctasSocio=()=>{const cs=ctasCaja(),s=new Set();S.plan.forEach(p=>{if(hoja(p.c)&&!cs.has(p.c)&&/particular|corriente.{0,12}socio|socio.{0,12}corriente/i.test(p.n))s.add(p.c)});return s};
+const ctasSocio=()=>{const cs=ctasCaja(),s=new Set();S.plan.forEach(p=>{if(hoja(p.c)&&!cs.has(p.c)&&/particular|corriente.{0,12}socio|socio.{0,12}corriente|(ptmos?|pr[eé]stamos?).{0,20}socio/i.test(p.n))s.add(p.c)});return s};
 const lcModo=y=>S.lcModo||((S.banco||[]).some(b=>b.fecha.slice(0,4)===String(y))?'conc':'todos');
 function estadoDoc(k,d,modo){if(d.s<0||d.res||modo==='fact')return{pag:true,f:d.fecha};const key=dkey(k,d),b=(S.banco||[]).find(x=>x.m===key);if(b)return{pag:true,f:b.fecha,banco:true};return modo==='todos'?{pag:true,f:d.fecha}:{pag:false,f:d.fecha}}
 const lcMemo={};
