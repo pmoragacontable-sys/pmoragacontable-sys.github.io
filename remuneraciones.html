@@ -102,7 +102,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Remuneraciones</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 24-12-2026 · 15</p>
+  <h1>Remuneraciones</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 29-12-2026 · 18</p>
   <p class="sub">Trabajadores, liquidaciones, LRE, Previred, finiquitos, vacaciones, honorarios y control de asistencia.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -548,11 +548,23 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
     <p class="note" style="margin-top:6px">Puedes subir el LRE de la DT, un libro por trabajador (con RUT) o la plantilla de centralización con los totales de cada mes, útil para años antiguos sin LRE.</p>
     <p class="msg" id="msgRem"></p>
   </div>
+  <div class="panel" id="lcPanel">
+    <h2>Calcular liquidaciones del mes</h2>
+    <p class="note">Calcula la liquidación de cada trabajador activo con los datos de su ficha (sueldo base, bono fijo, colación, movilización, AFP, salud, contrato y gratificación) y los indicadores Previred del mes: AFP, salud, cesantía, impuesto único y aportes del empleador. Después puedes revisar y descargar cada liquidación abajo.</p>
+    <div class="grid">
+      <label>Mes<input id="lcPer" type="month" min="2000-01" max="2099-12"></label>
+      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="lcGrat" checked style="width:auto"> Pagar gratificación este mes (según la ficha de cada trabajador)</label>
+    </div>
+    <div class="scroll" style="margin-top:10px"><table class="stack" id="lcTab"></table></div>
+    <div class="row" style="margin-top:10px"><button class="btn acc" id="lcCalc" type="button">Calcular y guardar el mes</button></div>
+    <p class="msg" id="lcMsg"></p>
+  </div>
   <div class="panel">
     <h2>Ingreso manual del mes</h2>
     <div class="grid" id="rForm"></div>
-    <div class="row" style="margin-top:10px"><button class="btn" id="rCalcE" type="button">Calcular aportes del empleador</button><label style="flex-direction:row;align-items:center;gap:6px">Tasa mutual o ISL %<input id="rMutT" inputmode="decimal" style="max-width:80px"></label><label style="flex-direction:row;align-items:center;gap:6px">Contrato<select id="rCont"><option value="ind">Indefinido (AFC 2,4 %)</option><option value="fijo">Plazo fijo u obra (AFC 3 %)</option><option value="emp">Sin AFC</option></select></label></div>
-    <p class="note" id="rCalcN">Usa las tasas Previred del mes elegido sobre el imponible (sueldo, horas extras y gratificación). Si son varios trabajadores con distinto contrato o sobre el tope, revisa los montos.</p>
+    <div class="row" style="margin-top:10px"><button class="btn" id="rCalcE" type="button">Calcular liquidación</button><label style="flex-direction:row;align-items:center;gap:6px">Tasa mutual o ISL %<input id="rMutT" inputmode="decimal" style="max-width:80px"></label><label style="flex-direction:row;align-items:center;gap:6px">Contrato<select id="rCont"><option value="ind">Indefinido (AFC 2,4 %)</option><option value="fijo">Plazo fijo u obra (AFC 3 %)</option><option value="emp">Sin AFC</option></select></label></div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:10px"><label style="flex-direction:row;align-items:center;gap:6px">AFP<select id="rAfp"><option value="">(no calcular descuentos)</option><option>Capital</option><option>Cuprum</option><option>Habitat</option><option>PlanVital</option><option>ProVida</option><option>Modelo</option><option>Uno</option><option>No cotiza</option></select></label><label style="flex-direction:row;align-items:center;gap:6px">Salud<select id="rSal"><option value="Fonasa">Fonasa (7 %)</option><option value="isapre">Isapre</option></select></label><label style="flex-direction:row;align-items:center;gap:6px">Plan Isapre (UF)<input id="rPlanUF" inputmode="decimal" style="max-width:80px"></label><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="rGrat" style="width:auto"> Calcular gratificación (25 % con tope de 4,75 ingresos mínimos)</label></div>
+    <p class="note" id="rCalcN">Escribe el sueldo base, las horas extras, la colación y la movilización. Elige la AFP y la salud y toca «Calcular liquidación»: calcula la gratificación (si la marcas), AFP, salud, cesantía, impuesto único y los aportes del empleador con los indicadores Previred del mes. Es para un trabajador (o varios con las mismas condiciones); para varios trabajadores distintos usa «Calcular liquidaciones del mes».</p>
     <div class="kpis" id="rTot" style="margin-top:12px"></div>
     <div class="row" style="margin-top:12px"><button class="btn acc" id="rSave" type="button">Guardar mes</button><span class="note" id="rLiq"></span></div>
     <p class="msg" id="msgRem2"></p>
@@ -1432,7 +1444,7 @@ function resumen(docs,sm){const g={};docs.forEach(d=>{const r=g[d.tipo]=g[d.tipo
   const rows=Object.keys(g).sort((a,b)=>a-b);if(!rows.length)return sm?'<tr><td><b>SIN MOVIMIENTO</b> (declarado para este período)</td></tr>':'<tr><td>Sin documentos cargados.</td></tr>';
   const T={n:0,ex:0,neto:0,iva:0,total:0};rows.forEach(k=>Object.keys(T).forEach(x=>T[x]+=g[k][x]));
   return`<thead><tr><th>Tipo documento</th><th class="n">Cant.</th><th class="n">Exento</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Total</th></tr></thead><tbody>`+rows.map(k=>`<tr><td>${k} ${esc(TIPOS[k]||'')}</td><td class="n">${g[k].n}</td><td class="n">${fmt(g[k].ex)}</td><td class="n">${fmt(g[k].neto)}</td><td class="n">${fmt(g[k].iva)}</td><td class="n">${fmt(g[k].total)}</td></tr>`).join('')+`<tr class="tot"><td>Totales</td><td class="n">${T.n}</td><td class="n">${fmt(T.ex)}</td><td class="n">${fmt(T.neto)}</td><td class="n">${fmt(T.iva)}</td><td class="n">${fmt(T.total)}</td></tr></tbody>`}
-function render(){aplicarIVA();setTimeout(()=>{try{f30Render()}catch(x){console.error(x)}},0);for(const k in memo)delete memo[k];for(const k in f29Memo)delete f29Memo[k];renderEmp();
+function render(){aplicarIVA();setTimeout(()=>{try{lcRender()}catch(x){console.error(x)}},0);setTimeout(()=>{try{f30Render()}catch(x){console.error(x)}},0);for(const k in memo)delete memo[k];for(const k in f29Memo)delete f29Memo[k];renderEmp();
   const e=S.emp;e.per=String(e.per).slice(0,4);$('eRut').value=e.rut;$('eRaz').value=e.raz;$('eDir').value=e.dir||'';$('eRep').value=e.rep||'';$('eRepRut').value=e.repRut||'';$('eGiro').value=e.giro||'';renderSoc();(()=>{let d={};try{d=JSON.parse(localStorage.getItem('contDef')||'{}')}catch(x){}if(!e.cont&&d.n){e.cont=d.n;e.contRut=d.r||''}})();$('eLogoV').innerHTML=e.logo?`<img src="${e.logo}" alt="Logo" style="max-height:48px;max-width:160px;display:block;margin-top:6px;background:#fff;padding:4px;border-radius:6px"><a href="#" id="eLogoX">Quitar logo</a>`:'Sin logo. Usa una imagen PNG o JPG.';$('eCont').value=e.cont||'';$('eContRut').value=e.contRut||'';$('eFolio').value=e.folio||'';$('eFol').checked=!!e.foliar;
   let yrs='';for(let y=AÑO_ACT;y>=2016;y--)yrs+=`<option value="${y}">${y} (AT ${y+1})</option>`;$('ePer').innerHTML=yrs;$('ePer').value=e.per;
   const et=etapa(+e.per);S.regY=S.regY||{};if(S.regY[e.per]&&et.regs.includes(S.regY[e.per]))e.reg=S.regY[e.per];if(!et.regs.includes(e.reg))e.reg=et.regs[et.regs.length-1];$('eReg').innerHTML=et.regs.map(r=>`<option>${r}</option>`).join('');$('eReg').value=e.reg;$('regNota').textContent=et.nota;
@@ -2082,7 +2094,8 @@ const PREV_DEF={'2026-01':{uf:39706.07,utm:69751,tAFP:3569576,tIPS:2383678,tAFC:
  '2026-05':{uf:40610.69,utm:70588,tAFP:3654962,tIPS:2407212,tAFC:5490565,min:553553,sis:1.62,ci:0.1,ev:0.9,rp:0,af:AF1},'2026-06':{uf:40820.31,utm:71506,tAFP:3673828,tIPS:2436641,tAFC:5518906,min:553553,sis:1.62,ci:0.1,ev:0.9,rp:0,af:AF1},
  '2026-07':{uf:40844.79,utm:71649,tAFP:3676031,tIPS:2449219,tAFC:5522216,min:553553,sis:2.00,ci:0.1,ev:0.9,rp:0,af:AF1},'2026-08':{uf:40873.77,utm:71649,tAFP:3678639,tIPS:2450687,tAFC:5526134,min:553553,sis:1.78,ci:0.1,ev:0.72,rp:0.9,af:AF1},
  '2026-09':{uf:41057.20,utm:71721,tAFP:3695148,tIPS:2452426,tAFC:5550933,min:553553,sis:1.78,ci:0.1,ev:0.72,rp:0.9,af:AF1},'2026-10':{uf:41247.63,utm:72151,tAFP:3712287,tIPS:2463432,tAFC:5576680,min:553553,sis:1.78,ci:0.1,ev:0.72,rp:0.9,af:AF1},
- '2026-11':{uf:41439.89,utm:72440,tAFP:3729590,tIPS:2474858,tAFC:5602673,min:553553,sis:1.79,ci:0.1,ev:0.71,rp:0.9,af:AF1}};
+ '2026-11':{uf:41439.89,utm:72440,tAFP:3729590,tIPS:2474858,tAFC:5602673,min:553553,sis:1.79,ci:0.1,ev:0.71,rp:0.9,af:AF1},
+ '2026-12':{uf:41678.50,utm:72802,tAFP:3751065,tIPS:2500710,tAFC:5634933,min:553553,sis:1.79,ci:0.1,ev:0.71,rp:0.9,af:AF1}};
 const AFP_T0={6:11.45,11:11.16,13:11.44,14:11.27,19:10.46,103:10.58,33:11.44};
 const PREV_HIST={'2017-01':{uf:26318.21,utm:46229,tAFP:1992288,tIPS:1580879,tAFC:2987117,min:264000,sis:1.41,ci:0,ev:0,rp:0,af:[[10844,277016],[6655,404613],[2104,631058]],afp:{6:11.54,11:10.41,13:11.48,14:11.27,33:11.44,103:10.77}},
 '2017-02':{uf:26392.09,utm:46137,tAFP:1997881,tIPS:1579093,tAFC:2995502,min:264000,sis:1.41,ci:0,ev:0,rp:0,af:[[10844,277016],[6655,404613],[2104,631058]],afp:{6:11.54,11:10.41,13:11.48,14:11.27,33:11.44,103:10.77}},
@@ -2416,9 +2429,12 @@ $('fRem').addEventListener('change',async e=>{const fs=[...e.target.files];e.tar
 function rTotales(){const t={};RCAMPOS.forEach(([k])=>{const el=$('rf_'+k);t[k]=el?num(el.value):0});const T=remTot(t);$('rTot').innerHTML=`<div class="kpi"><span>Total haberes</span><strong>$${fmt(T.H)}</strong></div><div class="kpi"><span>Total descuentos</span><strong>$${fmt(T.D)}</strong></div><div class="kpi ${T.liq<0?'bad':''}"><span>Alcance líquido</span><strong>$${fmt(T.liq)}</strong></div><div class="kpi"><span>Aportes del empleador</span><strong>$${fmt(T.E)}</strong></div>`}
 $('rForm').addEventListener('input',rTotales);
 $('rCalcE').addEventListener('click',()=>{const per=$('rPer').value,I=per&&indMes(per),msg=$('msgRem2');msg.className='msg err';if(!I){msg.textContent=per?'Faltan los indicadores Previred de ese mes.':'Elige el mes arriba.';return}
+  {const gb=$('rGrat'),b0=num($('rf_base').value)+num($('rf_hext').value);if(gb.checked&&b0){const g=Math.round(Math.min(b0*0.25,4.75*(+I.min||0)/12));$('rf_grat').value=g;gb.dataset.auto=g}else if(!gb.checked&&gb.dataset.auto&&num($('rf_grat').value)===+gb.dataset.auto){$('rf_grat').value='';gb.dataset.auto=''}
+   const af=$('rAfp').value;if(af){const ti=['base','hext','grat'].reduce((s,k)=>s+num($('rf_'+k).value),0),bb=Math.min(ti,+I.tAFP||ti),bc=Math.min(ti,+I.tAFC||ti),cn=$('rCont').value;const afp=af==='No cotiza'?0:Math.round(bb*(10+(AFP_COM[af]||0))/100),s7=Math.round(bb*0.07),pl=num($('rPlanUF').value),sal=$('rSal').value==='isapre'&&pl?Math.max(s7,Math.round(pl*(+I.uf||0))):s7,ac=cn==='ind'?Math.round(bc*0.006):0;
+    $('rf_afp').value=afp;$('rf_salud').value=sal;$('rf_afcT').value=ac;$('rf_imp').value=iuMes(Math.max(0,ti-afp-Math.min(sal,s7)-ac),per)}}
   const imp=['base','hext','grat'].reduce((s,k)=>s+num($('rf_'+k).value),0);if(!imp){msg.textContent='Ingresa primero el sueldo imponible.';return}const b=Math.min(imp,I.tAFP),ba=Math.min(imp,I.tAFC),mt=num($('rMutT').value||'0,93'),ct=$('rCont').value;
   S.emp.mutT=$('rMutT').value||'0,93';const set=(k,v)=>$('rf_'+k).value=Math.round(v);set('sis',b*I.sis/100);{const af=num($('rf_afp').value),ta=af?Math.round(af/b*10000)/10000:0;set('ciE',ta?Math.round(b*(ta+(I.ci||0)/100))-Math.round(b*ta):b*(I.ci||0)/100)}set('ssoc',b*((I.ev||0)+(I.rp||0))/100);set('afcE',ct==='emp'?0:ba*(ct==='fijo'?.03:.024));set('mutual',b*mt/100);
-  msg.className='msg';msg.textContent=`Tasas de ${per}: SIS ${String(I.sis).replace('.',',')} %, cuenta individual ${String(I.ci||0).replace('.',',')} %, seguro social ${String(Math.round(((I.ev||0)+(I.rp||0))*100)/100).replace('.',',')} %, mutual ${String(mt).replace('.',',')} %.`;rTotales();save()});
+  msg.className='msg';msg.textContent=`Tasas de ${per}: SIS ${String(I.sis).replace('.',',')} %, cuenta individual ${String(I.ci||0).replace('.',',')} %, seguro social ${String(Math.round(((I.ev||0)+(I.rp||0))*100)/100).replace('.',',')} %, mutual ${String(mt).replace('.',',')} %.`;rTotales();$('rForm').dispatchEvent(new Event('input',{bubbles:true}));save()});
 $('rSave').addEventListener('click',()=>{const per=$('rPer').value,msg=$('msgRem2');msg.className='msg err';if(!per||!anioOk(per.slice(0,4))){msg.textContent='Elige el mes arriba (con un año válido).';return}const t={};RCAMPOS.forEach(([k])=>t[k]=num($('rf_'+k).value));const T=remTot(t);if(!T.H){msg.textContent='Ingresa al menos el sueldo.';return}
   S.rem=S.rem.filter(x=>x.per!==per);S.rem.push({id:'r'+per,per,n:num($('rf_n').value)||'',src:'manual',t});msg.className='msg';msg.textContent=`Guardado ${per}: líquido ${fmt(T.liq)}.`;S.emp.per=per.slice(0,4);save();render()});
 $('rForm').addEventListener('input',()=>{const t={};RCAMPOS.forEach(([k])=>t[k]=num($('rf_'+k).value));const T=remTot(t);$('rLiq').textContent=`Haberes ${fmt(T.H)} − descuentos ${fmt(T.D)} = líquido ${fmt(T.liq)} · aporte empleador ${fmt(T.E)}`});
@@ -3698,6 +3714,33 @@ $('psPasar').addEventListener('click',()=>{const per=$('psPer').value,m=$('psPMs
   if(r0)Object.assign(r0,{n:mm.n,t:mm.t,w:mm.w,det:true,comp,sem:true});else{S.rem=S.rem||[];S.rem.push({id:'r'+per,per,n:mm.n,src:'Pago semanal',t:mm.t,w:mm.w,lre:false,cen:false,det:true,comp,sem:true})}
   save();render();const liq=mm.w.filter(w=>enM(w.rut)).map(w=>{let d={};try{d=liqDatos(mm,w)}catch(_){}return`${(T[w.rut]||{}).nom||w.nom||w.rut}: saldo a pagar fin de mes $${fmt(d.liq||0)}`});
   $('psPMsg').className='msg ok';$('psPMsg').textContent=`✔ ${MESES[+per.slice(5)-1]} ${per.slice(0,4)} pasó a las liquidaciones. ${liq.join(' · ')}.`+(aviso.length?' Revisar: '+aviso.join('; ')+'.':'')});
+
+/* ---------- cálculo automático de liquidaciones desde las fichas ---------- */
+function lcActivos(){const G={};tbList().forEach(t=>{const k=rutK(t.rut);const o=G[k];if(!o){G[k]=t;return}const pri=(+t.base||0)>(+o.base||0)?t:o,sec=pri===t?o:t;const mz={...sec};Object.entries(pri).forEach(([a,b])=>{if(b!==''&&b!=null)mz[a]=b});mz.rut=pri.rut;G[k]=mz});return Object.values(G).filter(t=>(t.estado||'act')==='act').sort((a,b)=>(a.nom||'').localeCompare(b.nom||''))}
+function lcRender(){const tb=$('lcTab');if(!tb)return;if(!$('lcPer').value){const d=new Date();$('lcPer').value=d.toISOString().slice(0,7)}const W=lcActivos();
+  tb.innerHTML=W.length?'<thead><tr><th>Trabajador</th><th class="n">Sueldo base (ficha)</th><th>Gratificación (ficha)</th><th class="n">Días trabajados</th><th class="n">Horas extras $</th><th class="n">Bono del mes $</th><th class="n">Anticipo $</th></tr></thead><tbody>'+W.map(t=>`<tr><td>${esc(t.nom||t.rut)}<div class="note">${esc(t.rut)}</div></td><td class="n">${fmt(+t.base||0)}</td><td class="note">${t.grat==='no'?'No paga':t.grat==='art47'?'Art. 47 (anual)':t.grat==='conv'?'Convenida '+fmt(+t.gratM||0):'25 % con tope (art. 50)'}</td><td class="n"><input data-lc="${esc(t.rut)}" data-lf="dias" value="30" inputmode="numeric" style="max-width:70px"></td><td class="n"><input data-lc="${esc(t.rut)}" data-lf="hext" inputmode="numeric" style="max-width:110px"></td><td class="n"><input data-lc="${esc(t.rut)}" data-lf="bono" inputmode="numeric" style="max-width:110px"></td><td class="n"><input data-lc="${esc(t.rut)}" data-lf="antic" inputmode="numeric" style="max-width:110px"></td></tr>`).join('')+'</tbody>':'<tr><td>No hay trabajadores activos. Crea la ficha de cada trabajador en «Trabajadores» (con sueldo base, AFP, salud y contrato) y vuelve aquí.</td></tr>'}
+function lcCalcular(){const per=$('lcPer').value,m=$('lcMsg');m.className='msg err';if(!per){m.textContent='Elige el mes.';return}const I=indMes(per);if(!I){m.textContent='Faltan los indicadores Previred de ese mes (agrégalos en «Indicadores previsionales»).';return}
+  const W=lcActivos();if(!W.length){m.textContent='No hay trabajadores activos con ficha.';return}const conGrat=$('lcGrat').checked,val=(rut,f)=>{const el=[...document.querySelectorAll('[data-lc]')].find(x=>x.dataset.lc===rut&&x.dataset.lf===f);return el?num(el.value):0};
+  const head=['Período (AAAAMM)','RUT','Nombre','Sueldo base','Gratificación','Comisión de vendedores','Otros bonos imponibles','Horas extras','Colación','Movilización','Desgaste de herramientas','Otros no imponibles','AFP','Salud','AFC trabajador','Impuesto único','Préstamo CCAF (cuota)','Anticipos','Otros descuentos','SIS (empleador)','AFC empleador','Mutual (empleador)','Aporte empleador cuenta individual','Seguro social empleador','Días trabajados','Fecha de ingreso'],keys=['base','grat','comis','bonos','hext','colac','movil','herr','otrosNI','afp','salud','afcT','imp','ccaf','antic','otrosD','sis','afcE','mutual','ciE','ssoc'];
+  const rows=[head],aviso=[],ruts=new Set();
+  W.forEach(t=>{const rut=t.rut;ruts.add(rutK(rut));let di=val(rut,'dias');if(!di||di>30)di=30;const p=di/30,v={};
+    if(!+t.base)aviso.push(`${t.nom||rut}: la ficha no tiene sueldo base`);if(!t.afp)aviso.push(`${t.nom||rut}: la ficha no tiene AFP`);
+    v.base=Math.round((+t.base||0)*p);v.bonos=Math.round((+t.bonoF||0)*p)+val(rut,'bono');v.hext=val(rut,'hext');v.comis=0;v.colac=Math.round((+t.colac||0)*p);v.movil=Math.round((+t.movil||0)*p);v.herr=Math.round((+t.herr||0)*p);v.otrosNI=0;
+    const pre=v.base+v.comis+v.bonos+v.hext,gt=Math.round(4.75*(+I.min||0)/12);v.grat=!conGrat||t.grat==='no'||t.grat==='art47'?0:t.grat==='conv'?Math.round((+t.gratM||0)*p):Math.min(Math.round(pre*0.25),gt);
+    const ti=pre+v.grat,b=Math.min(ti,+I.tAFP||ti),ba=Math.min(ti,+I.tAFC||ti),cont=t.contrato||'ind';v.afp=t.afp&&t.afp!=='No cotiza'?Math.round(b*(10+(AFP_COM[t.afp]||0))/100):0;
+    const s7=Math.round(b*0.07);v.salud=t.sal==='No cotiza'?0:(t.sal&&t.sal!=='Fonasa'&&+t.planUF)?Math.max(s7,Math.round(+t.planUF*(+I.uf||0))):s7;v.afcT=cont==='ind'&&t.afc!=='no'?Math.round(ba*0.006):0;
+    v.imp=iuMes(Math.max(0,ti-v.afp-Math.min(v.salud,s7)-v.afcT),per);v.ccaf=0;v.antic=val(rut,'antic');v.otrosD=0;const ce=costoEmp(ti,per,cont);v.sis=ce.sis;v.afcE=ce.afcE;v.mutual=ce.mut;
+    rows.push([per.replace('-',''),rut,t.nom||'',...keys.map(k=>k==='ciE'||k==='ssoc'?'':v[k]||0),di,t.fing||''])});
+  const r0=(S.rem||[]).find(x=>x.per===per);
+  if(r0&&!(r0.w||[]).length&&!confirm(`${MESES[+per.slice(5)-1]} ${per.slice(0,4)} ya tiene un resumen manual sin trabajadores. ¿Lo reemplazo por las liquidaciones calculadas?`)){m.className='msg';m.textContent='No se cambió nada.';return}
+  if(r0)(r0.w||[]).forEach(w=>{if(ruts.has(rutK(w.rut)))return;const F=LQF.flatMap(g=>g[1]),v=Object.fromEntries(F.map(([k,,c])=>[k,lqVal(w,c)]));rows.push([per.replace('-',''),w.rut,w.nom||'',...keys.map(k=>v[k]||0),lqVal(w,'1115')||w.dias||'',(w.det||{})['1102']||''])});
+  let mm;try{mm=toRem(rows,per)[0]}catch(err){m.textContent=err.message;return}
+  S.rem=(S.rem||[]).filter(x=>x.per!==per);S.rem.push({id:'r'+per,per,n:mm.n,src:'Calculado desde fichas',t:mm.t,w:mm.w,lre:false,cen:false,det:true});S.emp.per=per.slice(0,4);save();render();
+  const liq=mm.w.filter(w=>ruts.has(rutK(w.rut))).map(w=>{let d={};try{d=liqDatos(mm,w)}catch(_){}return`${w.nom||w.rut}: líquido $${fmt(d.liq||0)}`});
+  m.className='msg ok';m.textContent=`✔ ${MESES[+per.slice(5)-1]} ${per.slice(0,4)} calculado${conGrat?'':' sin gratificación'}. ${liq.join(' · ')}. Revisa y descarga cada liquidación más abajo.`+(aviso.length?' Revisar: '+aviso.join('; ')+'.':'')}
+document.addEventListener('click',e=>{if(e.target.id==='lcCalc')lcCalcular()});
+document.addEventListener('change',e=>{if(e.target.id==='lcPer')lcRender()});
+
 
 }
 </script>
