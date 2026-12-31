@@ -134,7 +134,7 @@ input,select,textarea{border-radius:6px}.btn{border-radius:6px}.btn:hover{filter
 <body>
 <header class="top"><div class="topin">
   <button class="btn" id="bMenu" type="button" aria-expanded="false">☰ Menú</button>
-  <div class="marca"><h1>Contabilidad SII</h1><p class="note" id="verApp">Versión 30-12-2026 · 36</p></div>
+  <div class="marca"><h1>Contabilidad SII</h1><p class="note" id="verApp">Versión 30-12-2026 · 37</p></div>
   <div class="hide" id="empBar"><label>Empresa cliente<select id="selEmp"></select></label><button class="btn alt" id="bNuevaEmp" type="button">+ Nueva</button></div>
   <label class="topyr">Año comercial<select id="topPer"></select></label>
   <div class="toper">
@@ -816,11 +816,14 @@ input,select,textarea{border-radius:6px}.btn{border-radius:6px}.btn:hover{filter
     <div class="scroll" style="margin-top:10px"><table id="tFini"></table></div>
   </div>
   <div class="panel">
-    <h2>Contrato de trabajo y carta de aviso</h2>
+    <h2>Contrato de trabajo, anexo y carta de aviso</h2>
     <p class="note">Elige un trabajador: el documento se llena con los datos de su ficha (Trabajadores) y de la empresa. Completa lo que falte y revisa el texto antes de firmar.</p>
     <div class="grid" style="margin-top:10px">
       <label>Trabajador<select id="dcW"></select></label>
-      <label>Documento<select id="dcTipo"><option value="ct">Contrato de trabajo</option><option value="av">Carta de aviso de término de contrato</option></select></label>
+      <label>Documento<select id="dcTipo"><option value="ct">Contrato de trabajo</option><option value="av">Carta de aviso de término de contrato</option><option value="an">Anexo de contrato</option></select></label>
+      <label class="dcN hide">Fecha del anexo<input id="dcNf" type="date"></label>
+      <label class="dcN hide">Vigente a contar del<input id="dcNv" type="date"></label>
+      <label class="dcN hide" style="grid-column:1/-1">Cláusulas que se modifican o agregan<textarea id="dcNt" rows="4" placeholder="Ej: A contar del 1 de enero de 2027, el sueldo base mensual del trabajador será de $566.000."></textarea></label>
       <label class="dcC">Fecha del contrato<input id="dcFc" type="date"></label>
       <label class="dcC">Lugar donde presta los servicios<input id="dcLug" placeholder="Si se deja vacío: la dirección de la empresa"></label>
       <label class="dcC" style="grid-column:1/-1">Funciones del cargo<input id="dcFun" placeholder="Ej: atención de clientes, aseo y mantención del recinto, control de ingreso"></label>
@@ -2583,7 +2586,7 @@ $('tFini').addEventListener('click',e=>{const a=e.target.closest('[data-fio]'),d
 $('fiPdf').addEventListener('click',async()=>{const msg=$('fiMsg');msg.className='msg';const x=fiDatos(),o=calcFiniquito(x);if(!o.ok){msg.className='msg err';msg.textContent='Completa fechas y remuneración.';return}if(!window.jspdf||!window.jspdf.jsPDF){msg.textContent='No se pudo cargar el generador de PDF.';return}
   const rp=r=>{const m=String(r||'').replace(/[^0-9kK]/g,'');return m.length>1?m.slice(0,-1).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'-'+m.slice(-1).toUpperCase():r};x.rut=rp(x.rut);const e=S.emp,doc=pdfNuevo(false),W=doc.internal.pageSize.getWidth(),fd=s=>s?s.split('-').reverse().join('-'):'',cau=(CAUSALES.find(c=>c[0]===x.cau)||['',''])[1],reps=(e.rep?[[e.rep,e.repRut]]:socios().filter(z=>z.rep).map(z=>[z.n,z.r])).filter((z,i,a)=>z[0]&&a.findIndex(q=>(q[1]||q[0])===(z[1]||z[0]))===i);let y=50;
   doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('FINIQUITO DE CONTRATO DE TRABAJO',W/2,y,{align:'center'});y+=14;doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(110);doc.text('Borrador · debe firmarse y ratificarse ante ministro de fe',W/2,y,{align:'center'});doc.setTextColor(0);y+=22;
-  const P=t=>{doc.setFontSize(9.5);const l=doc.splitTextToSize(limpiaPdf(t),W-120);doc.text(l,60,y);y+=l.length*12.5+6};
+  const P=t=>{doc.setFontSize(9.5);const n=pdfParrafo(doc,limpiaPdf(t),60,y,W-120,12.5);y+=n*12.5+8};
   const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],fl=s=>{if(!s)return'________';const[a,m,d]=s.split('-');return`${+d} de ${MES[+m-1]} de ${a}`},TT=S.trab||{},TW=TT[Object.keys(TT).find(k=>rutFmt(k)===rutFmt(x.rut))]||{},com=e.comuna||((String(e.dir||'').match(/comuna\s+(?:de\s+)?([^,]+)/i)||[])[1]||'').trim(),domE=(e.dir||'________')+(e.comuna&&!/comuna/i.test(e.dir||'')?', comuna de '+e.comuna:''),domT=TW.dir?TW.dir+(TW.comuna&&!/comuna/i.test(TW.dir)?', comuna de '+TW.comuna:''):'________',nom=x.nom||'________',cp=cau.split(' · '),cArt=(cp[0]||'').replace(/^Art\.\s*/,''),cTxt=(cp[1]||cau).toLowerCase(),rep=reps.length?reps.map(z=>'don(a) '+z[0]+(z[1]?', RUT '+z[1]:'')).join(' y '):'don(a) ________',NP=()=>{if(y>doc.internal.pageSize.getHeight()-70){doc.addPage();y=60}};
   P(`En ${com||'________'}, a ${fl(x.fin)}, entre ${e.raz||'________'}, RUT ${e.rut||'________'}, en adelante, también, "la empresa" o "el empleador", representado por ${rep}, ambos domiciliados en ${domE}, por una parte; y por la otra, don(a) ${nom}, RUT ${x.rut||'________'}, domiciliado en ${domT}, en adelante, también, "el trabajador(a)", se deja testimonio y se ha acordado el finiquito que consta de las siguientes cláusulas:`);
   P(`PRIMERO: El trabajador prestó servicios al empleador${x.cargo?' como '+x.cargo:''} desde el ${fl(x.ini)} hasta el ${fl(x.fin)}, fecha esta última en que su contrato de trabajo ha terminado por ${cTxt}, causal señalada en el Código del Trabajo, artículo ${cArt}.`);
@@ -2620,10 +2623,11 @@ function dcDias(){const a=$('dcFec').value,b=$('dcFin').value;return a&&b?Math.r
 function dcCalc(t){const fin=$('dcFin').value,d=dcDias();return calcFiniquito({nom:t.nom,rut:t.rut,ini:t.fing,fin,cau:$('dcCau').value,rem:dcRemTot(t),remF:+t.base||0,uf:(indMes((fin||'').slice(0,7))||{}).uf||0,tope:90,tom:0,pend:0,aviso:d!=null&&d>=30,dias:0,otH:0,desc:0,afc:0})}
 function dcFaltan(t,tipo){const f=[],e=S.emp||{};if(!e.raz)f.push('razón social de la empresa');if(!e.rut)f.push('RUT de la empresa');if(!e.dir)f.push('dirección de la empresa');if(!e.rep&&!socios().some(z=>z.rep))f.push('representante legal');if(!t.dir)f.push('domicilio del trabajador');
   if(tipo==='ct'){if(!t.nac)f.push('nacionalidad');if(!t.fnac)f.push('fecha de nacimiento');if(!t.ecivil)f.push('estado civil');if(!t.cargo)f.push('cargo');if(!t.horas)f.push('horas semanales');if(!t.base)f.push('sueldo base');if(!t.afp)f.push('AFP');if(!t.sal)f.push('salud');if(t.contrato==='fijo'&&!t.fter)f.push('fecha de término del plazo fijo')}
+  else if(tipo==='an'){if(!$('dcNt').value.trim())f.push('cláusulas que se modifican');if(!$('dcNv').value)f.push('fecha de vigencia')}
   else{if(!$('dcFin').value)f.push('fecha de término');if(!$('dcHec').value.trim()&&!/^159-[1-4]/.test($('dcCau').value))f.push('hechos en que se funda la causal')}return f}
 function renderDocs(){if(!$('dcW'))return;if(!$('dcCau').options.length)$('dcCau').innerHTML=CAUSALES.filter(([k])=>!/^159-[123]/.test(k)).map(([k,t])=>`<option value="${k}">${t}</option>`).join('');
   const TT=S.trab||{},ks=Object.keys(TT).filter(k=>TT[k]&&TT[k].nom).sort((a,b)=>(TT[a].nom||'').localeCompare(TT[b].nom||'')),sw=$('dcW'),v0=sw.value;sw.innerHTML='<option value="">Elegir trabajador (desde su ficha)</option>'+ks.map(k=>`<option value="${esc(k)}">${esc(TT[k].nom)} · ${esc(k)}${TT[k].estado==='fin'?' (finiquitado)':''}</option>`).join('');sw.value=ks.includes(v0)?v0:'';
-  const tipo=$('dcTipo').value;document.querySelectorAll('.dcC').forEach(x=>x.classList.toggle('hide',tipo!=='ct'));document.querySelectorAll('.dcA').forEach(x=>x.classList.toggle('hide',tipo!=='av'));
+  const tipo=$('dcTipo').value;document.querySelectorAll('.dcC').forEach(x=>x.classList.toggle('hide',tipo!=='ct'));document.querySelectorAll('.dcA').forEach(x=>x.classList.toggle('hide',tipo!=='av'));document.querySelectorAll('.dcN').forEach(x=>x.classList.toggle('hide',tipo!=='an'));
   const t=dcTrab(),out=$('dcOut');if(!t){out.innerHTML=ks.length?'<p class="note">Elige un trabajador.</p>':'<p class="note">Aún no hay fichas de trabajadores. Créalas en la pestaña Trabajadores.</p>';return}
   const fal=dcFaltan(t,tipo);let h=`<p class="note">Datos de la ficha: <b>${esc(t.nom)}</b>, RUT ${esc(dcRp(t.rut))}${t.cargo?', '+esc(t.cargo):''}, ingreso ${t.fing?fdmy(t.fing):'—'}, sueldo base $${fmt(+t.base||0)}${t.colac?', colación $'+fmt(+t.colac):''}${t.movil?', movilización $'+fmt(+t.movil):''}.</p>`;
   if(fal.length)h+=`<p class="msg err" style="margin:6px 0">Falta: ${esc(fal.join(', '))}. Complétalo (aquí, en la ficha del trabajador o en Empresa) para que el documento no quede con espacios en blanco.</p>`;
@@ -2631,11 +2635,11 @@ function renderDocs(){if(!$('dcW'))return;if(!$('dcCau').options.length)$('dcCau
     if(/^161/.test(c)&&$('dcFin').value&&t.fing){const o=dcCalc(t),ind=o.det.filter(r=>/^Indemnización/.test(r[0]));h+=`<div class="scroll"><table><thead><tr><th>Indemnización que se ofrece en la carta (art. 169)</th><th>Detalle</th><th class="n">Monto</th></tr></thead><tbody>${ind.map(r=>`<tr><td>${r[0]}</td><td class="note">${r[1]}</td><td class="n">${fmt(Math.round(r[2]))}</td></tr>`).join('')||'<tr><td colspan="3" class="note">No corresponden indemnizaciones (menos de 1 año y aviso con 30 días).</td></tr>'}</tbody></table></div><p class="note">${o.T.y<1?'Menos de 1 año de servicio: no corresponde indemnización por años de servicio (art. 163). ':''}El feriado proporcional y los días trabajados se pagan en el finiquito.</p>`}
     h+='<p class="note">Entregar personalmente o enviar por carta certificada dentro de 3 días hábiles desde la separación (6 días si es caso fortuito), con copia a la Inspección del Trabajo (se puede hacer en Mi DT).</p>'}
   out.innerHTML=h}
-$('dcW').addEventListener('change',()=>{const t=dcTrab();if(t){const hoy=new Date().toISOString().slice(0,10);$('dcFc').value=t.fing||'';if(!$('dcFec').value)$('dcFec').value=hoy;$('dcFin').value=t.fter||'';const p=new Date();p.setDate(1);p.setMonth(p.getMonth()-1);if(!$('dcCot').value)$('dcCot').value=p.toISOString().slice(0,7);if(t.contrato==='fijo')$('dcCau').value='159-4';else if(t.contrato==='obra')$('dcCau').value='159-5';else $('dcCau').value='161-1'}renderDocs()});
-['dcTipo','dcCau','dcFec','dcFin','dcHec','dcFc'].forEach(i=>$(i).addEventListener('change',renderDocs));
+$('dcW').addEventListener('change',()=>{const t=dcTrab();if(t){const hoy=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);if(!$('dcNf').value)$('dcNf').value=hoy;if(!$('dcNt').value.trim()&&t.base)$('dcNt').value=`A contar de la fecha de vigencia de este anexo, el sueldo base mensual del trabajador será de $${fmt(+t.base)}.`;$('dcFc').value=t.fing||'';if(!$('dcFec').value)$('dcFec').value=hoy;$('dcFin').value=t.fter||'';const p=new Date();p.setDate(1);p.setMonth(p.getMonth()-1);if(!$('dcCot').value)$('dcCot').value=p.toISOString().slice(0,7);if(t.contrato==='fijo')$('dcCau').value='159-4';else if(t.contrato==='obra')$('dcCau').value='159-5';else $('dcCau').value='161-1'}renderDocs()});
+['dcTipo','dcCau','dcFec','dcFin','dcHec','dcFc','dcNf','dcNv','dcNt'].forEach(i=>$(i).addEventListener('change',renderDocs));
 $('dcPdf').addEventListener('click',async()=>{const msg=$('dcMsg');msg.className='msg';const t=dcTrab();if(!t){msg.className='msg err';msg.textContent='Elige un trabajador.';return}if(!window.jspdf||!window.jspdf.jsPDF){msg.textContent='No se pudo cargar el generador de PDF.';return}
   const tipo=$('dcTipo').value,{e,reps,com,dom,rep}=dcEmp(),doc=pdfNuevo(false),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),nom=t.nom||'________',rutT=dcRp(t.rut);let y=50;
-  const P=(x,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(9.5);const l=doc.splitTextToSize(limpiaPdf(x),W-120);if(y+l.length*12.5>H-60){doc.addPage();y=60}doc.text(l,60,y);y+=l.length*12.5+6};
+  const P=(x,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(9.5);const nl=String(limpiaPdf(x)).split('\n').reduce((a,g)=>a+doc.splitTextToSize(g.replace(/\s+/g,' ').trim(),W-120).length,0);if(y+nl*12.5>H-60){doc.addPage();y=60}const n=pdfParrafo(doc,limpiaPdf(x),60,y,W-120,12.5);y+=n*12.5+8};
   const firmas=(izq,der)=>{y+=55;if(y>H-110){doc.addPage();y=110}doc.setFont('helvetica','normal');doc.setFontSize(9);doc.line(80,y,260,y);doc.line(W-260,y,W-80,y);izq.forEach((x,i)=>doc.text(limpiaPdf(x),170,y+13+12*i,{align:'center'}));der.forEach((x,i)=>doc.text(limpiaPdf(x),W-170,y+13+12*i,{align:'center'}))};
   const emp=['EMPLEADOR',e.raz||'','RUT '+(e.rut||'')].concat(reps[0]?['p.p. '+reps[0][0]]:[]),trab=['TRABAJADOR',nom,'RUT '+rutT];
   if(tipo==='ct'){
@@ -2655,6 +2659,16 @@ $('dcPdf').addEventListener('click',async()=>{const msg=$('dcMsg');msg.className
     P('OCTAVO: El presente contrato se firma en dos ejemplares, quedando uno en poder de cada parte. El trabajador declara recibir su ejemplar en este acto.');
     firmas(trab,emp);
     await bajarPdf(doc,`Contrato_${rutT.replace(/\./g,'')}.pdf`,msg);return}
+  if(tipo==='an'){const nf=$('dcNf').value,nv=$('dcNv').value,nt=$('dcNt').value.trim();if(!nt){msg.className='msg err';msg.textContent='Escribe las cláusulas que se modifican.';return}
+    doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('ANEXO DE CONTRATO DE TRABAJO',W/2,y,{align:'center'});y+=26;
+    P(`En ${com||'________'}, a ${dcFl(nf)}, entre ${e.raz||'________'}, RUT ${e.rut||'________'}, representado por ${rep}, ambos con domicilio en ${dom}, en adelante "el empleador", por una parte; y por la otra, don(a) ${nom}, RUT ${rutT}, domiciliado(a) en ${dcDomT(t)}, en adelante "el trabajador", se acuerda el siguiente anexo de contrato de trabajo:`);
+    P(`PRIMERO: Las partes celebraron un contrato de trabajo con fecha ${dcFl(t.fing)}${t.cargo?', en virtud del cual el trabajador se desempeña como '+t.cargo:''}.`);
+    P(`SEGUNDO: Por el presente instrumento, las partes acuerdan modificar el contrato de trabajo en los siguientes términos: ${nt}`);
+    P(`TERCERO: Las modificaciones acordadas rigen a contar del ${dcFl(nv)}.`);
+    P('CUARTO: En todo lo no modificado por el presente anexo, se mantiene vigente el contrato de trabajo y sus anexos anteriores, los que forman un solo todo con este instrumento.');
+    P('QUINTO: El presente anexo se firma en dos ejemplares, quedando uno en poder de cada parte. El trabajador declara recibir su ejemplar en este acto.');
+    firmas(trab,emp);
+    await bajarPdf(doc,`Anexo_contrato_${rutT.replace(/\./g,'')}_${nv||nf}.pdf`,msg);return}
   const c=$('dcCau').value,cau=(CAUSALES.find(z=>z[0]===c)||['',''])[1],cp=cau.split(' · '),cArt=(cp[0]||'').replace(/^Art\.\s*/,''),cTxt=cp[1]||cau,fin=$('dcFin').value,fec=$('dcFec').value,hec=$('dcHec').value.trim(),cot=$('dcCot').value,dd=dcDias();
   if(!fin){msg.className='msg err';msg.textContent='Indica la fecha de término.';return}
   doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.text(limpiaPdf(`${com||'________'}, ${dcFl(fec)}`),W-60,y,{align:'right'});y+=24;
@@ -3462,6 +3476,7 @@ $('fEmp').addEventListener('submit',async e=>{e.preventDefault();if(!db)return;i
 /* ---------- archivos ---------- */
 async function guardarArchivo({filename,data}){if(downloads&&downloads.save)return downloads.save({filename,data});const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000)}
 /* ---------- reportes PDF ---------- */
+function pdfParrafo(doc,txt,x,y,w,lh){const out=[];String(txt).split('\n').forEach(seg=>{const L=doc.splitTextToSize(seg.replace(/\s+/g,' ').trim(),w);L.forEach((l,i)=>out.push([l.trim(),i<L.length-1]))});out.forEach(([l,j],k)=>{const yy=y+k*lh,ws=l.split(' ');if(!j||ws.length<2){doc.text(l,x,yy);return}const tw=ws.reduce((a,q)=>a+doc.getTextWidth(q),0),gap=(w-tw)/(ws.length-1);let cx=x;ws.forEach(q=>{doc.text(q,cx,yy);cx+=doc.getTextWidth(q)+gap})});return out.length}
 const limpiaPdf=t=>String(t??'').replace(/✓/g,'Sí').replace(/⚠/g,'!').replace(/×/g,'').replace(/[−–]/g,'-').replace(/ /g,' ').replace(/[^\x09\x0a\x0d\x20-\x7e -ÿ]/g,'').trim();
 const visEl=el=>el&&el.offsetParent!==null;
 const IMP=()=>{try{return Object.assign({papel:'letter',ori:'auto',marg:14,letra:100},JSON.parse(localStorage.getItem('impCfg')||'{}'))}catch(e){return{papel:'letter',ori:'auto',marg:14,letra:100}}};
