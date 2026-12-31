@@ -134,7 +134,7 @@ input,select,textarea{border-radius:6px}.btn{border-radius:6px}.btn:hover{filter
 <body>
 <header class="top"><div class="topin">
   <button class="btn" id="bMenu" type="button" aria-expanded="false">☰ Menú</button>
-  <div class="marca"><h1>Contabilidad SII</h1><p class="note" id="verApp">Versión 30-12-2026 · 37</p></div>
+  <div class="marca"><h1>Contabilidad SII</h1><p class="note" id="verApp">Versión 31-12-2026 · 38</p></div>
   <div class="hide" id="empBar"><label>Empresa cliente<select id="selEmp"></select></label><button class="btn alt" id="bNuevaEmp" type="button">+ Nueva</button></div>
   <label class="topyr">Año comercial<select id="topPer"></select></label>
   <div class="toper">
@@ -1030,6 +1030,20 @@ input,select,textarea{border-radius:6px}.btn{border-radius:6px}.btn:hover{filter
     <div class="scroll"><table class="lct stack" id="tAU"></table></div>
     <p class="note" id="auNota" style="margin-top:10px"></p>
   </div>
+  <div class="panel" id="ccPanel">
+    <h2>Centros de costo</h2>
+    <p class="note">Cada ingreso y gasto queda en un centro de costo (área del negocio). Se asigna solo con las reglas; puedes cambiar cualquier movimiento a mano. Las cuentas de balance no llevan centro de costo.</p>
+    <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:10px">
+      <div><h3 style="margin:0 0 6px">1. Centros</h3><div class="scroll"><table id="ccTL"></table></div><button class="btn alt" id="ccAdd" type="button" style="margin-top:6px">+ Agregar centro</button></div>
+      <div><h3 style="margin:0 0 6px">2. Reglas automáticas</h3><p class="note" style="margin:0 0 6px">Si la glosa, el nombre o el RUT del movimiento contiene el texto, va a ese centro. Se revisan en orden.</p><div class="scroll"><table id="ccTR"></table></div><button class="btn alt" id="ccAddR" type="button" style="margin-top:6px">+ Agregar regla</button>
+        <div class="grid" style="margin-top:8px"><label>Ingresos sin regla van a<select id="ccDefI"></select></label><label>Gastos sin regla van a<select id="ccDefE"></select></label></div></div>
+    </div>
+    <h3 style="margin:16px 0 6px">3. Estado de resultados por centro de costo</h3>
+    <div class="scroll"><table id="ccTE"></table></div>
+    <h3 style="margin:16px 0 6px">4. Movimientos y su centro</h3>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><label style="margin:0">Mostrar<select id="ccVer"><option value="todos">Todos</option><option value="d">Solo los que quedaron por defecto (sin regla)</option><option value="m">Solo los cambiados a mano</option></select></label><button class="btn alt" id="ccCsv" type="button">Descargar CSV</button><span class="msg" id="ccMsg" style="margin:0"></span></div>
+    <div class="scroll" style="max-height:520px;margin-top:8px"><table id="ccTM"></table></div>
+  </div>
 </section>
 
 <section data-v="dj" class="hide">
@@ -1586,7 +1600,7 @@ function resumen(docs,sm){const g={};docs.forEach(d=>{const r=g[d.tipo]=g[d.tipo
   const rows=Object.keys(g).sort((a,b)=>a-b);if(!rows.length)return sm?'<tr><td><b>SIN MOVIMIENTO</b> (declarado para este período)</td></tr>':'<tr><td>Sin documentos cargados.</td></tr>';
   const T={n:0,ex:0,neto:0,iva:0,total:0};rows.forEach(k=>Object.keys(T).forEach(x=>T[x]+=g[k][x]));
   return`<thead><tr><th>Tipo documento</th><th class="n">Cant.</th><th class="n">Exento</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Total</th></tr></thead><tbody>`+rows.map(k=>`<tr><td>${k} ${esc(TIPOS[k]||'')}</td><td class="n">${g[k].n}</td><td class="n">${fmt(g[k].ex)}</td><td class="n">${fmt(g[k].neto)}</td><td class="n">${fmt(g[k].iva)}</td><td class="n">${fmt(g[k].total)}</td></tr>`).join('')+`<tr class="tot"><td>Totales</td><td class="n">${T.n}</td><td class="n">${fmt(T.ex)}</td><td class="n">${fmt(T.neto)}</td><td class="n">${fmt(T.iva)}</td><td class="n">${fmt(T.total)}</td></tr></tbody>`}
-function render(){for(const k in asMemo)delete asMemo[k];setTimeout(()=>{try{lcRender()}catch(x){console.error(x)}},0);setTimeout(()=>{try{f30Render()}catch(x){console.error(x)}},0);try{rcRender()}catch(_){};aplicarIVA();for(const k in memo)delete memo[k];for(const k in f29Memo)delete f29Memo[k];renderEmp();
+function render(){for(const k in asMemo)delete asMemo[k];setTimeout(()=>{try{renderCC()}catch(x){console.error(x)}},0);setTimeout(()=>{try{lcRender()}catch(x){console.error(x)}},0);setTimeout(()=>{try{f30Render()}catch(x){console.error(x)}},0);try{rcRender()}catch(_){};aplicarIVA();for(const k in memo)delete memo[k];for(const k in f29Memo)delete f29Memo[k];renderEmp();
   const e=S.emp;e.per=String(e.per).slice(0,4);$('eRut').value=e.rut;$('eRaz').value=e.raz;$('eDir').value=e.dir||'';$('eRep').value=e.rep||'';$('eRepRut').value=e.repRut||'';$('eGiro').value=e.giro||'';renderSoc();(()=>{let d={};try{d=JSON.parse(localStorage.getItem('contDef')||'{}')}catch(x){}if(!e.cont&&d.n){e.cont=d.n;e.contRut=d.r||''}})();$('eLogoV').innerHTML=e.logo?`<img src="${e.logo}" alt="Logo" style="max-height:48px;max-width:160px;display:block;margin-top:6px;background:#fff;padding:4px;border-radius:6px"><a href="#" id="eLogoX">Quitar logo</a>`:'Sin logo. Usa una imagen PNG o JPG.';$('eCont').value=e.cont||'';$('eContRut').value=e.contRut||'';$('eFolio').value=e.folio||'';$('eFol').checked=!!e.foliar;
   let yrs='';for(let y=AÑO_ACT;y>=2016;y--)yrs+=`<option value="${y}">${y} (AT ${y+1})</option>`;$('ePer').innerHTML=yrs;$('ePer').value=e.per;$('topPer').innerHTML=yrs;$('topPer').value=e.per;
   const et=etapa(+e.per);S.regY=S.regY||{};if(S.regY[e.per]&&et.regs.includes(S.regY[e.per]))e.reg=S.regY[e.per];if(!et.regs.includes(e.reg))e.reg=et.regs[et.regs.length-1];$('eReg').innerHTML=et.regs.map(r=>`<option>${r}</option>`).join('');$('eReg').value=e.reg;$('regNota').textContent=et.nota;
@@ -2686,6 +2700,31 @@ $('dcPdf').addEventListener('click',async()=>{const msg=$('dcMsg');msg.className
   P('Sin otro particular, saluda atentamente a usted,');
   firmas(['RECIBÍ COPIA: TRABAJADOR',nom,'RUT '+rutT,'Fecha: ____/____/________'],emp);
   await bajarPdf(doc,`Carta_aviso_${rutT.replace(/\./g,'')}_${fin}.pdf`,msg)});
+
+/* ---------- centros de costo ---------- */
+function ccCfg(){const c=S.cc=S.cc||{};c.list=c.list||[];c.reglas=c.reglas||[];c.mov=c.mov||{};return c}
+const ccKey=l=>(l.rk||l.o||l.g||'')+'|'+l.c+'|'+l.f;
+const ccN=k=>{const x=ccCfg().list.find(z=>z.c===k);return x?x.c+' · '+x.n:(k||'Sin centro')};
+function ccDe(l){const C=ccCfg(),k=ccKey(l);if(C.mov[k])return[C.mov[k],'m'];const tx=((l.g||'')+' '+(l.rut||'')+' '+(l.o||'')).toUpperCase();
+  const esI=(l.h-l.d)>0;for(const r of C.reglas){const t=String(r.t||'').trim().toUpperCase();if(t&&r.cc&&tx.includes(t)&&(!r.k||r.k==='a'||(r.k==='i')===esI))return[r.cc,'r']}
+  if(/^X\|Centralizaci/i.test(l.o||'')&&/remuneraciones/i.test(l.o||'')){const cs=[...new Set(Object.values(S.trab||{}).filter(t=>t&&t.estado!=='fin').map(t=>String(t.ccosto||'').trim()).filter(Boolean))],m=cs.length===1&&C.list.find(z=>z.c.toUpperCase()===cs[0].toUpperCase()||z.n.toUpperCase()===cs[0].toUpperCase()||cs[0].toUpperCase().startsWith(z.c.toUpperCase()));if(m)return[m.c,'r']}
+  return[(l.h-l.d)>0?C.defI:C.defE,'d']}
+function ccLineas(y){return asientos(y,false).filter(l=>esRes(l.c)&&(Math.round(l.d)||Math.round(l.h)))}
+function renderCC(){if(!$('ccPanel'))return;const C=ccCfg(),y=+S.emp.per,opt=v=>'<option value="">—</option>'+C.list.map(z=>`<option value="${esc(z.c)}"${z.c===v?' selected':''}>${esc(z.c+' · '+z.n)}</option>`).join('');
+  $('ccTL').innerHTML='<thead><tr><th>Código</th><th>Nombre</th><th></th></tr></thead><tbody>'+(C.list.map((z,i)=>`<tr><td><input data-cl="c" data-i="${i}" value="${esc(z.c)}" style="width:80px"></td><td><input data-cl="n" data-i="${i}" value="${esc(z.n)}"></td><td><button class="btn alt" data-cld="${i}" type="button">Quitar</button></td></tr>`).join('')||'<tr><td colspan="3" class="note">Aún no hay centros. Agrega el primero.</td></tr>')+'</tbody>';
+  $('ccTR').innerHTML='<thead><tr><th>Texto que contiene</th><th>Aplica a</th><th>Centro</th><th></th></tr></thead><tbody>'+(C.reglas.map((r,i)=>`<tr><td><input data-cr="t" data-i="${i}" value="${esc(r.t||'')}" placeholder="Ej: AIRSOFT"></td><td><select data-cr="k" data-i="${i}"><option value="a"${(r.k||'a')==='a'?' selected':''}>Ingresos y gastos</option><option value="i"${r.k==='i'?' selected':''}>Solo ingresos</option><option value="e"${r.k==='e'?' selected':''}>Solo gastos</option></select></td><td><select data-cr="cc" data-i="${i}">${opt(r.cc)}</select></td><td><button class="btn alt" data-crd="${i}" type="button">Quitar</button></td></tr>`).join('')||'<tr><td colspan="4" class="note">Sin reglas.</td></tr>')+'</tbody>';
+  $('ccDefI').innerHTML=opt(C.defI);$('ccDefE').innerHTML=opt(C.defE);
+  const L=ccLineas(y),cols=[...C.list.map(z=>z.c),''],M={},TOT={};L.forEach(l=>{const[cc]=ccDe(l),k=C.list.some(z=>z.c===cc)?cc:'';(M[l.c]=M[l.c]||{})[k]=(M[l.c][k]||0)+l.h-l.d;TOT[k]=(TOT[k]||0)+l.h-l.d});
+  const usa=cols.filter(k=>k||TOT['']),ctas=Object.keys(M).sort((a,b)=>{const ia=String(a).startsWith('4')?0:1,ib=String(b).startsWith('4')?0:1;return ia-ib||(a<b?-1:1)}),ing=ctas.filter(c=>Object.values(M[c]).reduce((s,v)=>s+v,0)>0);
+  const fila=(c)=>`<tr><td>${esc(c)} ${esc(nom(c))}</td>${usa.map(k=>`<td class="n">${fmt(Math.round(M[c][k]||0))}</td>`).join('')}<td class="n"><b>${fmt(Math.round(Object.values(M[c]).reduce((s,v)=>s+v,0)))}</b></td></tr>`;
+  const sub=(lbl,cs)=>`<tr class="tot"><td>${lbl}</td>${usa.map(k=>`<td class="n">${fmt(Math.round(cs.reduce((s,c)=>s+(M[c][k]||0),0)))}</td>`).join('')}<td class="n">${fmt(Math.round(cs.reduce((s,c)=>s+Object.values(M[c]).reduce((a,v)=>a+v,0),0)))}</td></tr>`;
+  const gas=ctas.filter(c=>!ing.includes(c));
+  $('ccTE').innerHTML=L.length?`<thead><tr><th>Cuenta (${y})</th>${usa.map(k=>`<th class="n">${esc(k?ccN(k):'Sin centro')}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>${ing.map(fila).join('')}${sub('Total ingresos',ing)}${gas.map(fila).join('')}${sub('Total gastos',gas)}${sub('RESULTADO (utilidad + / pérdida −)',ctas)}</tbody>`:'<tbody><tr><td class="note">No hay ingresos ni gastos en '+y+'.</td></tr></tbody>';
+  const ver=$('ccVer').value;let n=0;const rows=L.map((l,i)=>{const[cc,o]=ccDe(l);if(ver!=='todos'&&o!==ver)return'';n++;return`<tr><td>${fdmy(l.f)}</td><td>${esc(l.g||'')}</td><td>${esc(l.c)} ${esc(nom(l.c))}</td><td class="n">${fmt(Math.round(l.h-l.d))}</td><td><select data-ccm="${esc(ccKey(l))}">${opt(cc)}</select> <span class="note">${o==='m'?'a mano':o==='r'?'regla':'por defecto'}</span></td></tr>`}).join('');
+  $('ccTM').innerHTML=`<thead><tr><th>Fecha</th><th>Glosa</th><th>Cuenta</th><th class="n">Monto (+ingreso / −gasto)</th><th>Centro</th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="note">Sin movimientos para mostrar.</td></tr>'}</tbody>`;$('ccMsg').textContent=n+' movimientos'}
+$('ccPanel').addEventListener('change',e=>{const t=e.target,C=ccCfg(),i=+t.dataset.i;if(t.dataset.cl){C.list[i][t.dataset.cl]=t.value.trim();if(t.dataset.cl==='c')C.list[i].c=C.list[i].c.toUpperCase()}else if(t.dataset.cr){C.reglas[i][t.dataset.cr]=t.dataset.cr==='t'?t.value.trim():t.value}else if(t.dataset.ccm!==undefined){if(t.value)C.mov[t.dataset.ccm]=t.value;else delete C.mov[t.dataset.ccm]}else if(t.id==='ccDefI')C.defI=t.value;else if(t.id==='ccDefE')C.defE=t.value;else if(t.id!=='ccVer')return;if(t.id!=='ccVer')save();renderCC()});
+$('ccPanel').addEventListener('click',e=>{const t=e.target,C=ccCfg();if(t.id==='ccAdd'){C.list.push({c:'CC'+(C.list.length+1),n:'Nuevo centro'});save();renderCC()}else if(t.id==='ccAddR'){C.reglas.push({t:'',cc:''});save();renderCC()}else if(t.dataset.cld!==undefined){C.list.splice(+t.dataset.cld,1);save();renderCC()}else if(t.dataset.crd!==undefined){C.reglas.splice(+t.dataset.crd,1);save();renderCC()}
+  else if(t.id==='ccCsv'){const y=+S.emp.per,L=ccLineas(y),[rr]=rutParts(S.emp.rut),lines=[['Fecha','Glosa','Cuenta','Nombre cuenta','Monto','Centro','Asignación'],...L.map(l=>{const[cc,o]=ccDe(l);return[fdmy(l.f),l.g||'',l.c,nom(l.c),Math.round(l.h-l.d),ccN(cc),o==='m'?'a mano':o==='r'?'regla':'por defecto']})].map(r=>r.map(v=>String(v??'').replace(/;/g,',')).join(';'));bajar(`Centros_de_costo_${rr}_${y}.csv`,'\ufeff'+lines.join('\r\n'),'text/csv')}});
 /* aportes del empleador de la reforma de pensiones (Ley 21.735, desde agosto 2025): si el archivo no los trae, se calculan con los indicadores del mes */
 /* Ley 21.735: ¿el empleador debe los aportes de la reforma? (Suplemento LRE DT dic. 2026, A.1.2) */
 function sspTrab(rut,per){const t=((S.trab||{})[rut])||{},ini='2025-08-01';if(t.ssp==='no')return{afecto:false,motivo:'marcado No en la ficha'};if(t.pens==='si'||t.pens==='invT')return{afecto:false,motivo:t.pens==='si'?'pensionado por vejez':'pensionado por invalidez total'};if(t.ex69==='si')return{afecto:false,motivo:'exento art. 69 DL 3.500'};
