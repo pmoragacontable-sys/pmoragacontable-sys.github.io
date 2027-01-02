@@ -102,7 +102,7 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <h1>Remuneraciones</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 01-01-2027 · 23</p>
+  <h1>Remuneraciones</h1><p class="note" id="verApp" style="margin:2px 0 0">Versión 01-01-2027 · 24</p>
   <p class="sub">Trabajadores, liquidaciones, LRE, Previred, finiquitos, vacaciones, honorarios y control de asistencia.</p>
   <div id="avisoApp"></div>
   <div class="emp" id="empLine"></div>
@@ -714,8 +714,12 @@ td input{min-height:36px;padding:5px 8px;margin:0;font-size:15px}
     <p class="note">Elige un trabajador: el documento se llena con los datos de su ficha (Trabajadores) y de la empresa. Completa lo que falte y revisa el texto antes de firmar.</p>
     <div class="grid" style="margin-top:10px">
       <label>Trabajador<select id="dcW"></select></label>
-      <label>Documento<select id="dcTipo"><option value="ct">Contrato de trabajo</option><option value="av">Carta de aviso de término de contrato</option><option value="an">Anexo de contrato</option></select></label>
-      <label class="dcN hide">Fecha del anexo<input id="dcNf" type="date"></label>
+      <label>Documento<select id="dcTipo"><option value="ct">Contrato de trabajo</option><option value="av">Carta de aviso de término de contrato</option><option value="an">Anexo de contrato</option><option value="ai">Anexo: anticipo de indemnización</option></select></label>
+      <label class="dcF2 hide">Fecha del anexo<input id="dcNf" type="date"></label>
+      <label class="dcI hide">Monto mensual del anticipo<input id="dcIm" inputmode="numeric" placeholder="Ej: 200.000"></label>
+      <label class="dcI hide">Desde el mes<input id="dcId" type="month"></label>
+      <label class="dcI hide">Hasta el mes<input id="dcIh" type="month"></label>
+      <label class="dcI hide" style="grid-column:1/-1">Cómo se calcula la indemnización voluntaria<input id="dcIc" value="en la misma forma y con los mismos topes de la indemnización legal del artículo 163 del Código del Trabajo"></label>
       <label class="dcN hide">Vigente a contar del<input id="dcNv" type="date"></label>
       <label class="dcN hide" style="grid-column:1/-1">Cláusulas que se modifican o agregan<textarea id="dcNt" rows="4" placeholder="Ej: A contar del 1 de enero de 2027, el sueldo base mensual del trabajador será de $566.000."></textarea></label>
       <label class="dcC">Fecha del contrato<input id="dcFc" type="date"></label>
@@ -2441,22 +2445,25 @@ const dcDomT=t=>t.dir?t.dir+(t.comuna&&!/comuna/i.test(t.dir)?', comuna de '+t.c
 const dcRemTot=t=>(+t.base||0)+(+t.bonoF||0)+(+t.colac||0)+(+t.movil||0)+(+t.herr||0)+(t.grat==='conv'?(+t.gratM||0):0);
 function dcDias(){const a=$('dcFec').value,b=$('dcFin').value;return a&&b?Math.round((new Date(b+'T00:00:00Z')-new Date(a+'T00:00:00Z'))/864e5):null}
 function dcCalc(t){const fin=$('dcFin').value,d=dcDias();return calcFiniquito({nom:t.nom,rut:t.rut,ini:t.fing,fin,cau:$('dcCau').value,rem:dcRemTot(t),remF:+t.base||0,uf:(indMes((fin||'').slice(0,7))||{}).uf||0,tope:90,tom:0,pend:0,aviso:d!=null&&d>=30,dias:0,otH:0,desc:0,afc:0})}
+const dcAnios=(t,f)=>{if(!t.fing||!f)return 0;let a=+f.slice(0,4)-+t.fing.slice(0,4);if(f.slice(5)<t.fing.slice(5))a--;return Math.max(0,a)};
 function dcFaltan(t,tipo){const f=[],e=S.emp||{};if(!e.raz)f.push('razón social de la empresa');if(!e.rut)f.push('RUT de la empresa');if(!e.dir)f.push('dirección de la empresa');if(!e.rep&&!socios().some(z=>z.rep))f.push('representante legal');if(!t.dir)f.push('domicilio del trabajador');
   if(tipo==='ct'){if(!t.nac)f.push('nacionalidad');if(!t.fnac)f.push('fecha de nacimiento');if(!t.ecivil)f.push('estado civil');if(!t.cargo)f.push('cargo');if(!t.horas)f.push('horas semanales');if(!t.base)f.push('sueldo base');if(!t.afp)f.push('AFP');if(!t.sal)f.push('salud');if(t.contrato==='fijo'&&!t.fter)f.push('fecha de término del plazo fijo')}
+  else if(tipo==='ai'){if(!$('dcNf').value)f.push('fecha del anexo');if(!t.fing)f.push('fecha de ingreso');if(!(num($('dcIm').value)>0))f.push('monto del anticipo');if(!$('dcId').value)f.push('mes de inicio');if(!$('dcIh').value)f.push('mes de término');if($('dcId').value&&$('dcIh').value&&$('dcIh').value<$('dcId').value)f.push('un mes de término posterior al de inicio');if(!$('dcIc').value.trim())f.push('cómo se calcula la indemnización')}
   else if(tipo==='an'){if(!$('dcNt').value.trim())f.push('cláusulas que se modifican');if(!$('dcNv').value)f.push('fecha de vigencia')}
   else{if(!$('dcFin').value)f.push('fecha de término');if(!$('dcHec').value.trim()&&!/^159-[1-4]/.test($('dcCau').value))f.push('hechos en que se funda la causal')}return f}
 function renderDocs(){if(!$('dcW'))return;if(!$('dcCau').options.length)$('dcCau').innerHTML=CAUSALES.filter(([k])=>!/^159-[123]/.test(k)).map(([k,t])=>`<option value="${k}">${t}</option>`).join('');
   const TT=S.trab||{},ks=Object.keys(TT).filter(k=>TT[k]&&TT[k].nom).sort((a,b)=>(TT[a].nom||'').localeCompare(TT[b].nom||'')),sw=$('dcW'),v0=sw.value;sw.innerHTML='<option value="">Elegir trabajador (desde su ficha)</option>'+ks.map(k=>`<option value="${esc(k)}">${esc(TT[k].nom)} · ${esc(k)}${TT[k].estado==='fin'?' (finiquitado)':''}</option>`).join('');sw.value=ks.includes(v0)?v0:'';
-  const tipo=$('dcTipo').value;document.querySelectorAll('.dcC').forEach(x=>x.classList.toggle('hide',tipo!=='ct'));document.querySelectorAll('.dcA').forEach(x=>x.classList.toggle('hide',tipo!=='av'));document.querySelectorAll('.dcN').forEach(x=>x.classList.toggle('hide',tipo!=='an'));
+  const tipo=$('dcTipo').value;document.querySelectorAll('.dcC').forEach(x=>x.classList.toggle('hide',tipo!=='ct'));document.querySelectorAll('.dcA').forEach(x=>x.classList.toggle('hide',tipo!=='av'));document.querySelectorAll('.dcN').forEach(x=>x.classList.toggle('hide',tipo!=='an'));document.querySelectorAll('.dcF2').forEach(x=>x.classList.toggle('hide',tipo!=='an'&&tipo!=='ai'));document.querySelectorAll('.dcI').forEach(x=>x.classList.toggle('hide',tipo!=='ai'));
   const t=dcTrab(),out=$('dcOut');if(!t){out.innerHTML=ks.length?'<p class="note">Elige un trabajador.</p>':'<p class="note">Aún no hay fichas de trabajadores. Créalas en la pestaña Trabajadores.</p>';return}
   const fal=dcFaltan(t,tipo);let h=`<p class="note">Datos de la ficha: <b>${esc(t.nom)}</b>, RUT ${esc(dcRp(t.rut))}${t.cargo?', '+esc(t.cargo):''}, ingreso ${t.fing?fdmy(t.fing):'—'}, sueldo base $${fmt(+t.base||0)}${t.colac?', colación $'+fmt(+t.colac):''}${t.movil?', movilización $'+fmt(+t.movil):''}.</p>`;
   if(fal.length)h+=`<p class="msg err" style="margin:6px 0">Falta: ${esc(fal.join(', '))}. Complétalo (aquí, en la ficha del trabajador o en Empresa) para que el documento no quede con espacios en blanco.</p>`;
   if(tipo==='av'){const d=dcDias(),c=$('dcCau').value;if(d!=null)h+=`<p class="note">Desde la carta hasta el término hay <b>${d} días</b>.${/^161/.test(c)?(d>=30?' Se da aviso con 30 días o más: no corresponde indemnización sustitutiva del aviso previo.':' Menos de 30 días: corresponde pagar la indemnización sustitutiva del aviso previo (art. 161).'):''}</p>`;
     if(/^161/.test(c)&&$('dcFin').value&&t.fing){const o=dcCalc(t),ind=o.det.filter(r=>/^Indemnización/.test(r[0]));h+=`<div class="scroll"><table><thead><tr><th>Indemnización que se ofrece en la carta (art. 169)</th><th>Detalle</th><th class="n">Monto</th></tr></thead><tbody>${ind.map(r=>`<tr><td>${r[0]}</td><td class="note">${r[1]}</td><td class="n">${fmt(Math.round(r[2]))}</td></tr>`).join('')||'<tr><td colspan="3" class="note">No corresponden indemnizaciones (menos de 1 año y aviso con 30 días).</td></tr>'}</tbody></table></div><p class="note">${o.T.y<1?'Menos de 1 año de servicio: no corresponde indemnización por años de servicio (art. 163). ':''}El feriado proporcional y los días trabajados se pagan en el finiquito.</p>`}
     h+='<p class="note">Entregar personalmente o enviar por carta certificada dentro de 3 días hábiles desde la separación (6 días si es caso fortuito), con copia a la Inspección del Trabajo (se puede hacer en Mi DT).</p>'}
+  if(tipo==='ai')h+='<p class="note"><b>Importante:</b> la Dirección del Trabajo no permite anticipar la indemnización legal por necesidades de la empresa o desahucio (art. 161). Por eso este anexo solo anticipa una indemnización voluntaria para otras causales, y no se descuenta de la legal. Un pago fijo todos los meses puede ser considerado sueldo encubierto: revísalo con un abogado laboral antes de firmar.</p>';
   out.innerHTML=h}
 $('dcW').addEventListener('change',()=>{const t=dcTrab();if(t){const hoy=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);if(!$('dcNf').value)$('dcNf').value=hoy;if(!$('dcNt').value.trim()&&t.base)$('dcNt').value=`A contar de la fecha de vigencia de este anexo, el sueldo base mensual del trabajador será de $${fmt(+t.base)}.`;$('dcFc').value=t.fing||'';if(!$('dcFec').value)$('dcFec').value=hoy;$('dcFin').value=t.fter||'';const p=new Date();p.setDate(1);p.setMonth(p.getMonth()-1);if(!$('dcCot').value)$('dcCot').value=p.toISOString().slice(0,7);if(t.contrato==='fijo')$('dcCau').value='159-4';else if(t.contrato==='obra')$('dcCau').value='159-5';else $('dcCau').value='161-1'}renderDocs()});
-['dcTipo','dcCau','dcFec','dcFin','dcHec','dcFc','dcNf','dcNv','dcNt'].forEach(i=>$(i).addEventListener('change',renderDocs));
+['dcIm','dcId','dcIh','dcIc','dcTipo','dcCau','dcFec','dcFin','dcHec','dcFc','dcNf','dcNv','dcNt'].forEach(i=>$(i).addEventListener('change',renderDocs));
 $('dcPdf').addEventListener('click',async()=>{const msg=$('dcMsg');msg.className='msg';const t=dcTrab();if(!t){msg.className='msg err';msg.textContent='Elige un trabajador.';return}if(!window.jspdf||!window.jspdf.jsPDF){msg.textContent='No se pudo cargar el generador de PDF.';return}
   const tipo=$('dcTipo').value,{e,reps,com,dom,rep}=dcEmp(),doc=pdfNuevo(false),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),nom=t.nom||'________',rutT=dcRp(t.rut);let y=50;
   const P=(x,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(9.5);const nl=String(limpiaPdf(x)).split('\n').reduce((a,g)=>a+doc.splitTextToSize(g.replace(/\s+/g,' ').trim(),W-120).length,0);if(y+nl*12.5>H-60){doc.addPage();y=60}const n=pdfParrafo(doc,limpiaPdf(x),60,y,W-120,12.5);y+=n*12.5+8};
@@ -2479,6 +2486,17 @@ $('dcPdf').addEventListener('click',async()=>{const msg=$('dcMsg');msg.className
     P('OCTAVO: El presente contrato se firma en dos ejemplares, quedando uno en poder de cada parte. El trabajador declara recibir su ejemplar en este acto.');
     firmas(trab,emp);
     await bajarPdf(doc,`Contrato_${rutT.replace(/\./g,'')}.pdf`,msg);return}
+  if(tipo==='ai'){const nf=$('dcNf').value,mo=num($('dcIm').value),d1=$('dcId').value,d2=$('dcIh').value,ca=$('dcIc').value.trim(),mm=p=>MESES[+p.slice(5)-1].toLowerCase()+' de '+p.slice(0,4),an=dcAnios(t,nf),fa=dcFaltan(t,tipo);if(fa.length){msg.className='msg err';msg.textContent='Falta: '+fa.join(', ')+'.';return}
+    doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('ANEXO DE CONTRATO DE TRABAJO',W/2,y,{align:'center'});y+=26;
+    P(`En ${com||'________'}, a ${dcFl(nf)}, entre ${e.raz||'________'}, RUT ${e.rut||'________'}, representado por ${rep}, ambos con domicilio en ${dom}, en adelante "el empleador", por una parte; y por la otra, don(a) ${nom}, RUT ${rutT}, domiciliado(a) en ${dcDomT(t)}, en adelante "el trabajador", se ha convenido el siguiente anexo de contrato de trabajo:`);
+    P(`PRIMERO: El trabajador declara tener contrato de trabajo con ${e.raz||'________'} desde el ${dcFl(t.fing)}${t.cargo?', desempeñándose como '+t.cargo:''}.`);
+    P(`SEGUNDO: El empleador pagará al trabajador la suma de $${fmt(mo)} mensuales, fija y no reajustable, desde el sueldo del mes de ${mm(d1)} hasta el del mes de ${mm(d2)}, salvo que se firme un nuevo anexo, como anticipo de la indemnización voluntaria por años de servicio que se pacta en la cláusula siguiente.`);
+    P(`TERCERO: ${an>=1?`En consideración a los ${an} año${an===1?'':'s'} de servicio continuo del trabajador, las`:'Las'} partes pactan una indemnización voluntaria por años de servicio, que se pagará también cuando el contrato termine por renuncia, mutuo acuerdo u otra causal que no dé derecho a la indemnización legal. Se calculará ${ca}.`);
+    P('CUARTO: Los anticipos recibidos se descontarán, en el finiquito, de la indemnización voluntaria pactada en la cláusula anterior, lo que el trabajador autoriza. No se descontarán de la indemnización legal que corresponda si el contrato termina por necesidades de la empresa o desahucio del empleador (artículo 161 del Código del Trabajo). Las liquidaciones de sueldo servirán de respaldo de los anticipos pagados.');
+    P('QUINTO: En todo lo no modificado por el presente anexo, se mantiene vigente el contrato de trabajo y sus anexos anteriores.');
+    P('SEXTO: El presente anexo se firma en dos ejemplares, quedando uno en poder de cada parte. El trabajador declara recibir su ejemplar en este acto.');
+    firmas(trab,emp);
+    await bajarPdf(doc,`Anexo_anticipo_indemnizacion_${rutT.replace(/\./g,'')}_${nf}.pdf`,msg);return}
   if(tipo==='an'){const nf=$('dcNf').value,nv=$('dcNv').value,nt=$('dcNt').value.trim();if(!nt){msg.className='msg err';msg.textContent='Escribe las cláusulas que se modifican.';return}
     doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('ANEXO DE CONTRATO DE TRABAJO',W/2,y,{align:'center'});y+=26;
     P(`En ${com||'________'}, a ${dcFl(nf)}, entre ${e.raz||'________'}, RUT ${e.rut||'________'}, representado por ${rep}, ambos con domicilio en ${dom}, en adelante "el empleador", por una parte; y por la otra, don(a) ${nom}, RUT ${rutT}, domiciliado(a) en ${dcDomT(t)}, en adelante "el trabajador", se acuerda el siguiente anexo de contrato de trabajo:`);
